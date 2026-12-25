@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protótipo do app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+.app{color-scheme:dark;--bg:#000;--tx:#f7f7f8;--mut:#a5a5ab;--chip:#2a2a2e;--up:#1a1a1d;--trk:rgba(255,255,255,.2);--red:#e3142a;--redtx:#ff4a57;--sh:0 16px 36px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.09);--shimg:0 14px 28px -8px rgba(0,0,0,.7);--amb:.6}
+.app.claro{color-scheme:light;--bg:#f6f6f7;--tx:#111113;--mut:#5d5d64;--chip:#e7e7ea;--up:#fff;--trk:rgba(0,0,0,.16);--red:#d90f25;--redtx:#c80d21;--sh:0 14px 34px rgba(24,24,40,.17),0 1px 3px rgba(24,24,40,.1);--shimg:0 14px 26px -10px rgba(24,24,40,.45);--amb:.42}
+.app button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+.app button,.app .cor{transition:transform .28s cubic-bezier(.3,1.6,.5,1),background-color .25s,color .25s}
+.app button:active{transform:scale(.95)}
+.app :focus-visible{outline:2px solid var(--redtx);outline-offset:2px}
+.app .rol{overflow:auto;scrollbar-width:none}.app .rol::-webkit-scrollbar{display:none}
+.app img{display:block;object-fit:cover}
+.app .arte{transition:width .42s cubic-bezier(.2,.85,.2,1),height .42s cubic-bezier(.2,.85,.2,1)}
+.pos{-webkit-appearance:none;appearance:none;display:block;width:100%;height:32px;margin:0;background:linear-gradient(var(--red),var(--red)) 0 50%/var(--p) 7px no-repeat,linear-gradient(var(--trk),var(--trk)) 0 50%/100% 7px no-repeat}
+.pos::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.pos::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+.up{animation:up .46s cubic-bezier(.2,.8,.2,1) backwards}.out{animation:out .18s ease-in forwards}
+.sobe{animation:sobe .46s cubic-bezier(.2,.9,.2,1) backwards}.desce{animation:desce .24s ease-in forwards}
+@keyframes up{from{opacity:0;transform:translateY(20px)}}@keyframes out{to{opacity:0;transform:translateY(10px)}}
+@keyframes sobe{from{transform:translateY(105%)}}@keyframes desce{to{transform:translateY(105%)}}
+@media (prefers-reduced-motion:reduce){.up,.out,.sobe,.desce{animation:none}.app .arte,.app button{transition:none}}
+</style>
+</helmet>
+<div class="{{ appCls }}" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--bg)">
+<div style="position: absolute; left: 0; top: 0; width: {{ rootW }}; height: {{ rootH }}; transform: scale({{ esc }}); transform-origin: 0 0; overflow: hidden; background: var(--bg); color: var(--tx); font-family: Onest, system-ui, sans-serif; font-size: 15px; line-height: 1.35">
+
+<div class="rol" style="position: absolute; inset: 0; padding: 26px 0 200px; box-sizing: border-box">
+<div class="{{ stageCls }}">
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 0 16px 0 20px">
+<button class="up" onClick="{{ abrirAno }}" aria-label="Mudar o ano" style="display: flex; align-items: center; gap: 10px; min-height: 48px">
+<span style="font-size: 30px; font-weight: 700; letter-spacing: -0.035em; line-height: 1">{{ rotulo }}</span>
+<span style="width: 28px; height: 28px; border-radius: 50%; background: var(--chip); display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.500l6 6 6-6"></path></svg></span>
+</button>
+<button class="up" onClick="{{ abrirAjustes }}" aria-label="Ajustes" style="width: 46px; height: 46px; border-radius: 50%; background: var(--chip); display: grid; place-items: center">
+<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 8h8M18 8h2M4 16h2M12 16h8"></path><circle cx="15" cy="8" r="2.6"></circle><circle cx="9" cy="16" r="2.6"></circle></svg>
+</button>
+</div>
+<div class="rol up" style="display: flex; gap: 8px; padding: 14px 20px 18px; animation-delay: .05s">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="4">
+<button onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="flex: none; height: 44px; padding: 0 18px; border-radius: 22px; font-weight: 600; background: {{ c.bg }}; color: {{ c.cor }}">{{ c.nome }}</button>
+</sc-for>
+<button onClick="{{ abrirCats }}" aria-label="Escolher categorias" style="flex: none; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: var(--chip)"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+
+<sc-if value="{{ destaque }}" hint-placeholder-val="{{ true }}">
+<button class="up" onClick="{{ destaque.tocar }}" style="position: relative; display: block; width: calc(100% - 40px); height: 252px; margin: 0 20px; border-radius: 28px; overflow: hidden; box-shadow: var(--shimg); animation-delay: .1s">
+<img src="{{ destaque.img }}" alt="" style="width: 100%; height: 252px">
+<span style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 38%, rgba(0,0,0,.78))"></span>
+<span style="position: absolute; left: 20px; right: 88px; bottom: 20px; color: #fff">
+<span style="display: block; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.18">{{ destaque.t }}</span>
+<span style="display: block; margin-top: 5px; font-size: 14px; color: #e2e2e4">{{ destaque.c }}, {{ destaque.a }}</span>
+</span>
+<span style="position: absolute; right: 18px; bottom: 18px; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0,0,0,.4)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8.5 6v12l9.5-6z"></path></svg></span>
+</button>
+</sc-if>
+
+<sc-if value="{{ temMusica }}" hint-placeholder-val="{{ true }}">
+<h2 class="up" style="margin: 32px 20px 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; animation-delay: .16s">Para ouvir</h2>
+<div class="rol" style="display: flex; gap: 14px; padding: 14px 20px 22px">
+<sc-for list="{{ musicas }}" as="m" hint-placeholder-count="3">
+<button class="up" onClick="{{ m.tocar }}" style="flex: none; width: 146px; animation-delay: {{ m.d }}">
+<img src="{{ m.img }}" alt="" style="width: 146px; height: 146px; border-radius: 22px; box-shadow: var(--shimg)">
+<span style="display: block; margin-top: 12px; font-weight: 600; line-height: 1.25">{{ m.t }}</span>
+<span style="display: block; margin-top: 2px; font-size: 14px; color: var(--mut)">{{ m.c }}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-for list="{{ grupos }}" as="g" hint-placeholder-count="2">
+<h2 class="up" style="margin: 22px 20px 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; animation-delay: .24s">{{ g.nome }}</h2>
+<sc-for list="{{ g.itens }}" as="v" hint-placeholder-count="3">
+<button class="up" onClick="{{ v.tocar }}" style="display: flex; gap: 14px; align-items: center; width: 100%; box-sizing: border-box; padding: 8px 20px; animation-delay: {{ v.d }}">
+<img src="{{ v.img }}" alt="" style="flex: none; width: 138px; height: 80px; border-radius: 18px">
+<span style="min-width: 0">
+<span style="display: block; font-weight: 600; line-height: 1.28">{{ v.t }}</span>
+<span style="display: block; margin-top: 4px; font-size: 14px; color: var(--mut)">{{ v.c }}, {{ v.a }}</span>
+</span>
+</button>
+</sc-for>
+</sc-for>
+<sc-if value="{{ vazio }}" hint-placeholder-val="{{ false }}">
+<p class="up" style="margin: 48px 20px; font-size: 17px; color: var(--mut)">Este protótipo não tem exemplos para esse filtro. Escolha outro ano ou categoria.</p>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ isBusca }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 20px 10px">
+<h1 class="up" style="margin: 8px 0 18px; font-size: 30px; font-weight: 700; letter-spacing: -0.035em; line-height: 1">Busca</h1>
+<input class="up" value="{{ q }}" onInput="{{ digitar }}" aria-label="Buscar" placeholder="Música, jogo, canal" style="width: 100%; box-sizing: border-box; height: 56px; border: 0; border-radius: 28px; padding: 0 22px; background: var(--chip); color: var(--tx); font: 500 16px Onest, system-ui, sans-serif">
+<button class="up" onClick="{{ abrirAno }}" style="height: 44px; padding: 0 18px; margin-top: 12px; border-radius: 22px; background: var(--chip); font-weight: 600; animation-delay: .06s">{{ rotulo }}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isBib }}" hint-placeholder-val="{{ false }}">
+<h1 class="up" style="margin: 8px 20px 20px; font-size: 30px; font-weight: 700; letter-spacing: -0.035em; line-height: 1">Favoritos</h1>
+</sc-if>
+
+<sc-if value="{{ temLista }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ lista }}" as="v" hint-placeholder-count="3">
+<button class="up" onClick="{{ v.tocar }}" style="display: flex; gap: 14px; align-items: center; width: 100%; box-sizing: border-box; padding: 8px 20px; animation-delay: {{ v.d }}">
+<img src="{{ v.img }}" alt="" style="flex: none; width: 138px; height: 80px; border-radius: 18px">
+<span style="min-width: 0">
+<span style="display: block; font-weight: 600; line-height: 1.28">{{ v.t }}</span>
+<span style="display: block; margin-top: 4px; font-size: 14px; color: var(--mut)">{{ v.c }}, {{ v.a }}</span>
+</span>
+</button>
+</sc-for>
+</sc-if>
+<sc-if value="{{ listaVazia }}" hint-placeholder-val="{{ false }}">
+<p class="up" style="margin: 24px 20px; color: var(--mut)">{{ msgVazia }}</p>
+</sc-if>
+</div>
+</div>
+
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 170px; pointer-events: none; background: linear-gradient(180deg, transparent, var(--bg) 78%)"></div>
+<div style="position: absolute; left: 12px; right: 12px; bottom: 16px; display: flex; flex-direction: column; align-items: center; gap: 10px">
+<div class="cor" style="position: relative; width: 100%; box-sizing: border-box; display: flex; align-items: center; height: 68px; padding: 0 8px 0 10px; border-radius: 24px; overflow: hidden; background: {{ atual.tom }}; color: #fff; box-shadow: var(--sh)">
+<button onClick="{{ abrirPlayer }}" aria-label="Abrir player" style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; height: 68px">
+<img src="{{ atual.img }}" alt="" style="flex: none; width: 48px; height: 48px; border-radius: 15px">
+<span style="min-width: 0">
+<span style="display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ atual.t }}</span>
+<span style="display: block; font-size: 14px; color: #dcdce0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ atual.c }}</span>
+</span>
+</button>
+<button onClick="{{ playPause }}" aria-label="{{ playLabel }}" style="width: 48px; height: 48px; display: grid; place-items: center">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="{{ playPath }}"></path></svg>
+</button>
+<button onClick="{{ proximo }}" aria-label="Próximo" style="width: 44px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M18.5 6v12M5.5 6.500l9 5.5-9 5.5z"></path></svg></button>
+<span aria-hidden="true" style="position: absolute; left: 22px; right: 22px; bottom: 0; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #fff {{ pct }}, rgba(255,255,255,.22) {{ pct }})"></span>
+</div>
+<div class="cor" style="display: flex; gap: 4px; padding: 6px; border-radius: 32px; background: var(--up); box-shadow: var(--sh)">
+<sc-for list="{{ abas }}" as="n" hint-placeholder-count="3">
+<button onClick="{{ n.ir }}" aria-pressed="{{ n.on }}" aria-label="{{ n.nome }}" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; min-width: 60px; padding: 0 18px; box-sizing: border-box; border-radius: 25px; font-weight: 600; background: {{ n.bg }}; color: {{ n.cor }}">
+<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ n.icone }}"></path></svg>
+<sc-if value="{{ n.on }}" hint-placeholder-val="{{ false }}"><span>{{ n.nome }}</span></sc-if></button>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{ player }}" hint-placeholder-val="{{ false }}">
+<div class="{{ playerCls }}" style="position: absolute; inset: 0; overflow: hidden; background: var(--bg); display: flex; flex-direction: column">
+<img src="{{ atual.img }}" alt="" style="position: absolute; left: -60px; top: -60px; width: 130%; height: 660px; filter: blur(56px) saturate(1.25); opacity: var(--amb); -webkit-mask-image: linear-gradient(#000 45%, transparent 96%); mask-image: linear-gradient(#000 45%, transparent 96%)">
+<div style="position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 22px 16px 0">
+<button onClick="{{ fecharPlayer }}" aria-label="Fechar player" style="width: 48px; height: 48px; border-radius: 50%; background: var(--up); display: grid; place-items: center"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"></path></svg></button>
+<span style="font-size: 14px; font-weight: 600">{{ dados }}</span>
+<button onClick="{{ abrirFila }}" aria-label="Abrir fila" style="width: 48px; height: 48px; border-radius: 50%; background: var(--up); display: grid; place-items: center"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h10M18 13v6M15 16h6"></path></svg></button>
+</div>
+<img class="arte" src="{{ atual.img }}" alt="" style="position: relative; flex: none; width: {{ arteW }}; height: {{ arteH }}; margin: 14px auto 0; border-radius: 26px; box-shadow: 0 22px 40px -14px rgba(0,0,0,.7)">
+<div style="position: relative; flex: none; display: flex; gap: 6px; padding: 14px 24px 4px">
+<sc-for list="{{ secoes }}" as="o" hint-placeholder-count="2">
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 40px; padding: 0 15px; border-radius: 20px; font-size: 14px; font-weight: 600; background: {{ o.bg }}; color: {{ o.cor }}">{{ o.nome }}</button>
+</sc-for>
+</div>
+<div class="rol" onScroll="{{ rolar }}" style="position: relative; flex: 1; min-height: 0; padding: 2px 0 30px; -webkit-mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 34px), transparent)">
+<div class="{{ secCls }}">
+<sc-if value="{{ secComent }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ coments }}" as="c" hint-placeholder-count="3">
+<div class="up" style="display: flex; gap: 12px; padding: 9px 24px; animation-delay: {{ c.d }}">
+<span aria-hidden="true" style="flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 600; background: {{ c.tom }}; color: #fff">{{ c.ini }}</span>
+<div style="min-width: 0"><div style="font-size: 14px; color: var(--mut)">{{ c.nome }}, {{ c.a }}</div><div style="margin-top: 2px">{{ c.txt }}</div></div>
+</div>
+</sc-for>
+<sc-if value="{{ semComent }}" hint-placeholder-val="{{ false }}"><p class="up" style="margin: 14px 24px; color: var(--mut)">Nenhum comentário desse período.</p></sc-if>
+</sc-if>
+<sc-if value="{{ temProximas }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{ proximas }}" as="v" hint-placeholder-count="3">
+<button class="up" onClick="{{ v.tocar }}" style="display: flex; gap: 14px; align-items: center; width: 100%; box-sizing: border-box; padding: 7px 24px; animation-delay: {{ v.d }}">
+<img src="{{ v.img }}" alt="" style="flex: none; width: 104px; height: 62px; border-radius: 16px">
+<span style="min-width: 0">
+<span style="display: block; font-weight: 600; line-height: 1.28">{{ v.t }}</span>
+<span style="display: block; margin-top: 3px; font-size: 14px; color: var(--mut)">{{ v.c }}, {{ v.a }}</span>
+</span>
+</button>
+</sc-for>
+</sc-if>
+<sc-if value="{{ temRecs }}" hint-placeholder-val="{{ true }}">
+<h2 class="up" style="margin: 18px 24px 6px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; animation-delay: .1s">Recomendados</h2>
+<sc-for list="{{ recs }}" as="v" hint-placeholder-count="3">
+<button class="up" onClick="{{ v.tocar }}" style="display: flex; gap: 14px; align-items: center; width: 100%; box-sizing: border-box; padding: 7px 24px; animation-delay: {{ v.d }}">
+<img src="{{ v.img }}" alt="" style="flex: none; width: 104px; height: 62px; border-radius: 16px">
+<span style="min-width: 0">
+<span style="display: block; font-weight: 600; line-height: 1.28">{{ v.t }}</span>
+<span style="display: block; margin-top: 3px; font-size: 14px; color: var(--mut)">{{ v.c }}, {{ v.a }}</span>
+</span>
+</button>
+</sc-for>
+</sc-if>
+</div>
+</div>
+<div class="up" style="position: relative; flex: none; padding: 14px 24px 22px; animation-delay: .08s">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; min-width: 0">
+<h1 style="margin: 0; font-size: 23px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.18">{{ atual.t }}</h1>
+<p style="margin: 5px 0 0; font-size: 16px; color: var(--mut)">{{ atual.c }}, {{ atual.a }}</p>
+</div>
+<button onClick="{{ favoritar }}" aria-label="Favoritar" aria-pressed="{{ fav }}" style="flex: none; width: 48px; height: 48px; margin-right: -10px; display: grid; place-items: center; color: {{ favCor }}"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="{{ favFill }}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20S4 15 4 9.200A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.200C20 15 12 20 12 20z"></path></svg></button>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-top: 22px">
+<button onClick="{{ anterior }}" aria-label="Anterior" style="width: 92px; height: 64px; border-radius: 32px; background: var(--up); box-shadow: var(--sh); display: grid; place-items: center"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5.5 6v12M18.5 6.500l-9 5.5 9 5.5z"></path></svg></button>
+<button onClick="{{ playPause }}" aria-label="{{ playLabel }}" style="width: 126px; height: 76px; border-radius: 38px; display: grid; place-items: center; background: var(--red); color: #fff; box-shadow: 0 16px 30px -8px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.3)"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="{{ playPath }}"></path></svg></button>
+<button onClick="{{ proximo }}" aria-label="Próximo" style="width: 92px; height: 64px; border-radius: 32px; background: var(--up); box-shadow: var(--sh); display: grid; place-items: center"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M18.5 6v12M5.5 6.500l9 5.5-9 5.5z"></path></svg></button>
+</div>
+<div style="margin-top: 20px">
+<input class="pos" type="range" min="0" max="200" value="{{ pos }}" onInput="{{ buscarPos }}" aria-label="Posição" style="--p: {{ pct }}">
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--mut)"><span style="width: 44px">{{ tempo }}</span>
+<button onClick="{{ trocarModo }}" aria-label="{{ modoLabel }}" style="height: 44px; padding: 0 8px; display: grid; place-items: center">
+<span style="display: flex; padding: 3px; border-radius: 16px; background: var(--up)">
+<span style="width: 34px; height: 26px; border-radius: 13px; display: grid; place-items: center; background: {{ mvBg }}; color: {{ mvCor }}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z"></path></svg></span>
+<span style="width: 34px; height: 26px; border-radius: 13px; display: grid; place-items: center; background: {{ maBg }}; color: {{ maCor }}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18v-5a8 8 0 0 1 16 0v5M4 14h3v6H4zM17 14h3v6h-3z"></path></svg></span>
+</span></button>
+<span style="width: 44px; text-align: right">3:20</span></div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.55)">
+<button onClick="{{ fecharAno }}" aria-label="Fechar painel" style="position: absolute; inset: 0; width: 100%; transform: none"></button>
+<div class="{{ sheetCls }}" role="dialog" aria-label="{{ sheetNome }}" style="position: absolute; left: 10px; right: 10px; bottom: 12px; padding: 22px 16px 16px; background: var(--up); border-radius: 34px; box-shadow: var(--sh)">
+<sc-if value="{{ sheetAno }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 0 6px; font-size: 34px; font-weight: 700; letter-spacing: -0.04em; line-height: 1">{{ rascunho }}</div>
+<div role="group" aria-label="Tipo de filtro" style="display: flex; gap: 8px; margin: 18px 0 14px">
+<sc-for list="{{ tipos }}" as="o" hint-placeholder-count="2">
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1; height: 44px; border-radius: 22px; text-align: center; font-weight: 600; background: {{ o.bg }}; color: {{ o.cor }}">{{ o.nome }}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{ anos }}" as="y" hint-placeholder-count="22">
+<button onClick="{{ y.pick }}" aria-pressed="{{ y.on }}" style="height: 46px; border-radius: 23px; text-align: center; font-size: 16px; font-weight: 600; background: {{ y.bg }}; color: {{ y.cor }}">{{ y.n }}</button>
+</sc-for>
+</div>
+<button onClick="{{ aplicar }}" style="width: 100%; height: 58px; margin-top: 14px; border-radius: 29px; background: var(--red); color: #fff; text-align: center; font-size: 16px; font-weight: 600">Mostrar vídeos</button>
+</sc-if>
+<sc-if value="{{ sheetCats }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0 6px 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em">Categorias</h2>
+<p style="margin: 0 6px 16px; color: var(--mut)">Escolha o que aparece no Início.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ todasCats }}" as="o" hint-placeholder-count="12">
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 44px; padding: 0 16px; border-radius: 22px; font-weight: 600; background: {{ o.bg }}; color: {{ o.cor }}">{{ o.nome }}</button>
+</sc-for>
+</div>
+<button onClick="{{ fecharAno }}" style="width: 100%; height: 58px; margin-top: 20px; border-radius: 29px; background: var(--red); color: #fff; text-align: center; font-size: 16px; font-weight: 600">Pronto</button>
+</sc-if>
+<sc-if value="{{ sheetAjustes }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0 6px 16px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em">Ajustes</h2>
+<div style="margin: 0 6px 8px; font-weight: 600">Tamanho dos elementos</div>
+<div role="group" aria-label="Tamanho dos elementos" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ tamanhos }}" as="o" hint-placeholder-count="4">
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 74px; border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px; font-weight: 600; background: {{ o.bg }}; color: {{ o.cor }}"><span style="font-size: {{ o.fs }}; line-height: 24px">Aa</span>{{ o.nome }}</button>
+</sc-for>
+</div>
+<div style="margin: 22px 6px 8px; font-weight: 600">Abrir por padrão em</div>
+<div role="group" aria-label="Abrir por padrão em" style="display: flex; gap: 6px">
+<sc-for list="{{ padroes }}" as="o" hint-placeholder-count="3">
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1; height: 46px; border-radius: 23px; text-align: center; font-weight: 600; background: {{ o.bg }}; color: {{ o.cor }}">{{ o.nome }}</button>
+</sc-for>
+</div>
+<p style="margin: 8px 6px 0; font-size: 14px; color: var(--mut)">{{ padraoTxt }}</p>
+<div style="margin: 22px 6px 8px; font-weight: 600">Tema</div>
+<div role="group" aria-label="Tema" style="display: flex; gap: 6px">
+<sc-for list="{{ temas }}" as="o" hint-placeholder-count="2">
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="flex: 1; height: 46px; border-radius: 23px; text-align: center; font-weight: 600; background: {{ o.bg }}; color: {{ o.cor }}">{{ o.nome }}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ sheetFila }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0 6px 10px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em">A seguir</h2>
+<div class="rol" style="max-height: 420px">
+<sc-for list="{{ fila }}" as="v" hint-placeholder-count="3">
+<button class="up" onClick="{{ v.tocar }}" style="display: flex; gap: 14px; align-items: center; width: 100%; box-sizing: border-box; padding: 7px 6px; animation-delay: {{ v.d }}">
+<img src="{{ v.img }}" alt="" style="flex: none; width: 104px; height: 62px; border-radius: 16px">
+<span style="min-width: 0">
+<span style="display: block; font-weight: 600; line-height: 1.28">{{ v.t }}</span>
+<span style="display: block; margin-top: 3px; font-size: 14px; color: var(--mut)">{{ v.c }}, {{ v.a }}</span>
+</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","default":"home","options":["home","ano","video","audio","comentarios","ajustes","cats"]},"tamanho":{"editor":"enum","default":"1","options":["0.8","0.9","1","1.1"]},"theme":{"editor":"enum","default":"escuro","options":["escuro","claro"]},"$preview":{"width":390,"height":844}}'>
+const V = [
+  ['Jocelyn Flores', 'XXXTENTACION', 2017, 'm', '/_blob/ae152c4efb255f5b4eca9db687d85a7f', '#1a3644'],
+  ['Nowadays', 'Lil Skies', 2017, 'm', '/_blob/e8276f52a456136da0c9f1c2103cd893', '#44272c'],
+  ['XO TOUR Llif3', 'Lil Uzi Vert', 2017, 'm', '/_blob/af41bdcc654933fbc2241da572f0f19c', '#44133f'],
+  ['HUMBLE.', 'Kendrick Lamar', 2017, 'm', '/_blob/db0fbd7e324ea0417586756a0a407409', '#443d30'],
+  ['Redbone', 'Childish Gambino', 2016, 'm', '/_blob/6323e6b5b94ed85b0eef33c0e6c5f8f3', '#2f4433'],
+  ['Blinding Lights', 'The Weeknd', 2020, 'm', '/_blob/c68ce36a742c32fe1c9308013ab74e82', '#44140c'],
+  ['Gangnam Style', 'PSY', 2012, 'm', '/_blob/c5019dfa2b4aa93680d388d5d99820a0', '#442f02'],
+  ['Rolling in the Deep', 'Adele', 2010, 'm', '/_blob/491ed6d9ef17423aebeeabd5f7afc58a', '#364244'],
+  ['Cuphead: a primeira ilha', 'Canal de exemplo', 2017, 'g', '/_blob/4131ffa31c2d3fbfb585003dcb8368bf', '#441f10'],
+  ['Hollow Knight: começo da jornada', 'Canal de exemplo', 2017, 'g', '/_blob/e9fe5c574e7accbfb54cdc459a0e87e9', '#1e3244'],
+  ['Rocket League: melhores gols', 'Canal de exemplo', 2016, 'g', '/_blob/669568d5d0e15f179575d7489eb01429', '#0e2944'],
+  ['GTA V: volta por Los Santos', 'Canal de exemplo', 2013, 'g', '/_blob/4324dfc812c3a17d63f535511161f411', '#441b40'],
+  ['Minecraft: a primeira noite', 'Canal de exemplo', 2011, 'g', '/_blob/496eaa120bcf56a01a1f977213de5ba1', '#224441'],
+  ['Elden Ring: explorando sem mapa', 'Canal de exemplo', 2022, 'g', '/_blob/cc31c7cbc731cebb6f8d6c2992a9ecde', '#44330f'],
+  ['Um dia andando por São Paulo', 'Canal de exemplo', 2017, 'vlog', '/_blob/30610ea1d71b2be7f12aca8ee57366f0', '#2f3b44'],
+  ['Pão caseiro sem complicar', 'Canal de exemplo', 2016, 'comida', '/_blob/5a10a4472664e96ba0816addb3959e6a', '#441c08'],
+  ['Como funciona um motor a jato', 'Canal de exemplo', 2014, 'ciencia', '/_blob/888da1313043be9cde48736f7e62e9f0', '#2b3a44'],
+  ['Trilha na Chapada Diamantina', 'Canal de exemplo', 2019, 'viagem', '/_blob/f8ea8bd94e01417dc017edab13d5be87', '#44443a'],
+  ['Montando uma mesa do zero', 'Canal de exemplo', 2024, 'diy', '/_blob/0d5b3cee2536ef690417fe44042890e5', '#442910']
+].map((x, i) => ({ id: i, t: x[0], c: x[1], a: x[2], k: x[3], img: x[4], tom: x[5] }));
+[['Improviso com a plateia', 2017, 'humor', 11], ['Tentando não rir com os amigos', 2015, 'humor', 6], ['Lances mais bonitos da rodada', 2017, 'esporte', 12], ['Primeira manobra de skate', 2014, 'esporte', 7], ['Celular novo: vale a pena?', 2017, 'tec', 16], ['Montando um PC gamer', 2016, 'tec', 10], ['Curta animado: o farol', 2016, 'anim', 9], ['Trailers que marcaram o ano', 2017, 'filme', 5], ['Por dentro de uma floresta', 2015, 'doc', 4], ['Violão do zero: primeira aula', 2013, 'aula', 18], ['Restaurando um carro antigo', 2016, 'carro', 13], ['Mudando de cidade', 2015, 'vlog', 17]]
+  .forEach((x) => V.push({ id: V.length, t: x[0], c: 'Canal de exemplo', a: x[1], k: x[2], img: V[x[3]].img, tom: V[x[3]].tom }));
+const CATS = [['m', 'Música'], ['g', 'Games'], ['humor', 'Humor'], ['vlog', 'Vlogs'], ['filme', 'Filmes e séries'], ['anim', 'Animação'], ['esporte', 'Esportes'], ['tec', 'Tecnologia'], ['ciencia', 'Ciência'], ['doc', 'Documentários'], ['comida', 'Culinária'], ['viagem', 'Viagem'], ['carro', 'Carros'], ['diy', 'Faça você mesmo'], ['aula', 'Aulas']];
+const C = [['Ana', 0, 'Botei no repeat e não consigo parar.', '#7a3b4e'], ['Léo', 0, 'Quem mais veio pela indicação de um amigo?', '#2f5b70'], ['Bia', 0, 'Isso aqui vai envelhecer muito bem.', '#4d5a2e'], ['Caio', 1, 'Um ano depois e continuo voltando.', '#6b4a23'], ['Duda', 3, 'Me lembra a época da escola.', '#514080'], ['Rafa', 6, 'Ainda por aqui.', '#2c6156']];
+const PLAY = 'M8 5.5v13l10.5-6.5z', PAUSE = 'M7 5.5h2.5v13H7zM14.5 5.5H17v13h-2.5z';
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const s = p.start || 'home';
+    this.state = { tema: p.theme || 'escuro', aba: 'home', cat: 'tudo', ano: 2017, tipo: 'ate', catsOn: ['m', 'g', 'humor', 'vlog', 'filme', 'anim', 'esporte', 'tec', 'ciencia'], rAno: 2017, rTipo: 'ate', q: '', id: 0, favs: [0, 8, 14], toca: false, pos: 76, sai: false, player: s === 'video' || s === 'audio' || s === 'comentarios', playerSai: false, sheet: s === 'ano' || s === 'ajustes' || s === 'cats' ? s : '', esc: Number(p.tamanho) || 1, padrao: 'auto', sec: s === 'comentarios' ? 'coment' : 'fila', secSai: false, rolou: false, sheetSai: false, modo: s === 'audio' ? 'audio' : 'video'};
+  }
+  componentDidMount() { this.rel = setInterval(() => { if (!this.state.toca) return; if (this.state.pos >= 200) this.passa(1); else this.setState((s) => ({ pos: s.pos + 1 })); }, 1000); }
+  componentWillUnmount() { clearInterval(this.rel); clearTimeout(this.tm); }
+  espera(ms, fn) { const r = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; clearTimeout(this.tm); this.tm = setTimeout(fn, r ? 0 : ms); }
+  troca(patch) { const alvo = patch.aba || this.state.aba || this.alvo || 'home'; this.alvo = alvo; this.setState({ sai: true }); this.espera(180, () => { this.setState({ ...patch, aba: '', sai: false }); this.tm = setTimeout(() => this.setState({ aba: alvo }), 20); }); }
+  tocar(id) { const p = this.state.padrao; this.setState({ modo: p === 'auto' ? (V[id].k === 'm' ? 'audio' : 'video') : p, rolou: false, id, pos: 0, toca: true, player: true, playerSai: false, sheet: '' }); }
+  daVez() { const m = V[this.state.id].k === 'm'; return this.filtra().filter((v) => (v.k === 'm') === m); }
+  passa(n) { const l = this.daVez(); const i = l.findIndex((v) => v.id === this.state.id); if (l.length) this.setState({ id: l[(i + n + l.length) % l.length].id, pos: 0 }); }
+  filtra() { const s = this.state; return V.filter((v) => s.tipo === 'ate' ? v.a <= s.ano : v.a === s.ano).sort((a, b) => b.a - a.a); }
+  mapa(l) { return l.map((v, i) => ({ ...v, d: (0.12 + Math.min(i, 6) * 0.05).toFixed(2) + 's', tocar: () => this.tocar(v.id) })); }
+  renderVals() {
+    const s = this.state, on = 'var(--tx)', off = 'var(--mut)';
+    const todos = this.filtra(), nome = (t, a) => (t === 'ate' ? 'Até ' : 'Só ') + a;
+    const cat = s.cat, de = (k) => todos.filter((v) => v.k === k);
+    const minhas = CATS.filter((c) => s.catsOn.includes(c[0])), vis = cat === 'tudo' ? todos.filter((v) => s.catsOn.includes(v.k)) : de(cat);
+    const dest = vis.find((v) => v.k !== 'm') || null;
+    const mus = (cat === 'tudo' && s.catsOn.includes('m')) || cat === 'm' ? this.mapa(de('m')) : [];
+    const grupos = minhas.filter((g) => g[0] !== 'm').filter((g) => cat === 'tudo' || cat === g[0]).map((g) => ({ nome: g[1], itens: this.mapa(de(g[0]).filter((v) => !dest || v.id !== dest.id)) })).filter((g) => g.itens.length);
+    const q = s.q.trim().toLowerCase();
+    const lista = s.aba === 'busca' ? todos.filter((v) => !q || (v.t + ' ' + v.c).toLowerCase().includes(q)) : s.aba === 'bib' ? V.filter((v) => s.favs.includes(v.id)) : [];
+    const fav = s.favs.includes(s.id), m = Math.floor(s.pos / 60), ss = String(s.pos % 60).padStart(2, '0');
+    const mudaModo = (x) => () => this.setState({ modo: x });
+    const fechaAno = (patch) => { this.setState({ sheetSai: true }); this.espera(240, () => { this.setState({ sheet: '', sheetSai: false }); if (patch) this.troca(patch); }); };
+    const vez = this.daVez(), at = vez.findIndex((v) => v.id === s.id), fila = vez.slice(at + 1).concat(vez.slice(0, Math.max(at, 0)));
+    const recs = todos.filter((v) => (v.k === 'm') !== (V[s.id].k === 'm')).slice(0, 6);
+    const W = 390 / s.esc, aud = s.modo === 'audio', aW = aud ? (s.rolou ? 96 : 192) : W - 48, aH = aud ? aW : Math.round(aW * 9 / 16);
+    const coments = C.map((c) => ({ nome: c[0], ini: c[0][0], a: V[s.id].a + c[1], txt: c[2], tom: c[3] })).filter((c) => s.tipo === 'ate' ? c.a <= s.ano : c.a === s.ano).map((c, i) => ({ ...c, d: (0.05 + i * 0.05).toFixed(2) + 's' }));
+    return {
+      appCls: 'app cor ' + s.tema, stageCls: s.sai ? 'out' : '', isHome: s.aba === 'home', isBusca: s.aba === 'busca', isBib: s.aba === 'bib',
+      rotulo: nome(s.tipo, s.ano), rotuloMin: nome(s.tipo, s.ano).toLowerCase(), rascunho: nome(s.rTipo, s.rAno),
+      abrirCats: () => this.setState({ sheet: 'cats', sheetSai: false }), sheetCats: s.sheet === 'cats',
+      todasCats: CATS.map((c) => { const lig = s.catsOn.includes(c[0]); return { nome: c[1], on: lig, bg: lig ? 'var(--tx)' : 'var(--chip)', cor: lig ? 'var(--bg)' : on, pick: () => this.setState({ cat: 'tudo', catsOn: lig ? s.catsOn.filter((x) => x !== c[0]) : [...s.catsOn, c[0]] }) }; }),
+      cats: [['tudo', 'Tudo'], ...minhas].map((c) => ({ nome: c[1], on: cat === c[0], bg: cat === c[0] ? 'var(--tx)' : 'var(--chip)', cor: cat === c[0] ? 'var(--bg)' : on, pick: () => { if (cat !== c[0]) this.troca({ cat: c[0] }); } })),
+      destaque: dest && this.mapa([dest])[0], temMusica: mus.length > 0, musicas: mus, grupos, vazio: !vis.length,
+      q: s.q, digitar: (e) => this.setState({ q: e.target.value }), lista: this.mapa(lista), temLista: lista.length > 0, listaVazia: (s.aba === 'busca' || s.aba === 'bib') && !lista.length,
+      msgVazia: s.aba === 'busca' ? 'Nada encontrado nesse período. Tente outro nome ou mude o ano.' : 'Toque no coração do player para guardar um vídeo aqui.',
+      abas: [['home', 'Início', 'M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z'], ['busca', 'Busca', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21'], ['bib', 'Biblioteca', 'M5 4v16M10 4v16M15 4.5l4.5 15']].map((n) => ({ nome: n[1], icone: n[2], on: s.aba === n[0], bg: s.aba === n[0] ? 'var(--tx)' : 'transparent', cor: s.aba === n[0] ? 'var(--bg)' : off, ir: () => { if (s.aba !== n[0]) this.troca({ aba: n[0] }); } })),
+      atual: V[s.id], playPath: s.toca ? PAUSE : PLAY, playLabel: s.toca ? 'Pausar' : 'Tocar', playPause: () => this.setState({ toca: !s.toca }),
+      player: s.player, playerCls: s.playerSai ? 'desce' : 'sobe', abrirPlayer: () => this.setState({ player: true, playerSai: false }), fecharPlayer: () => { this.setState({ playerSai: true }); this.espera(240, () => this.setState({ player: false, playerSai: false })); },
+      arteW: aW + 'px', arteH: aH + 'px', pct: (s.pos / 2) + '%', dados: s.modo === 'audio' ? 'Só áudio, menos dados' : 'Vídeo em 720p',
+      trocarModo: () => this.setState({ modo: aud ? 'video' : 'audio', rolou: false }), modoLabel: aud ? 'Mudar para vídeo' : 'Mudar para só áudio',
+      mvBg: aud ? 'transparent' : 'var(--trk)', mvCor: aud ? off : on, maBg: aud ? 'var(--trk)' : 'transparent', maCor: aud ? on : off,
+      rolar: (e) => { const y = e.target.scrollTop; if (y > 24 && !s.rolou) this.setState({ rolou: true }); else if (y <= 0 && s.rolou) this.setState({ rolou: false }); },
+      secoes: [['fila', 'A seguir'], ['coment', 'Comentários']].map((o) => ({ nome: o[1], on: s.sec === o[0], bg: s.sec === o[0] ? 'var(--trk)' : 'transparent', cor: s.sec === o[0] ? on : off, pick: () => { if (s.sec === o[0]) return; this.setState({ secSai: true }); this.espera(160, () => this.setState({ sec: o[0], secSai: false })); } })),
+      secCls: s.secSai ? 'out' : '', secComent: s.sec === 'coment', coments, semComent: !coments.length,
+      esc: s.esc, rootW: W + 'px', rootH: 844 / s.esc + 'px', sheetAjustes: s.sheet === 'ajustes', abrirAjustes: () => this.setState({ sheet: 'ajustes', sheetSai: false }),
+      tamanhos: [[.8, 'Mínimo', '15px'], [.9, 'Menor', '18px'], [1, 'Padrão', '21px'], [1.1, 'Maior', '24px']].map((o) => ({ nome: o[1], fs: o[2], on: s.esc === o[0], bg: s.esc === o[0] ? 'var(--tx)' : 'var(--chip)', cor: s.esc === o[0] ? 'var(--bg)' : on, pick: () => this.setState({ esc: o[0] }) })),
+      padroes: [['video', 'Vídeo'], ['auto', 'Automático'], ['audio', 'Áudio']].map((o) => ({ nome: o[1], on: s.padrao === o[0], bg: s.padrao === o[0] ? 'var(--tx)' : 'var(--chip)', cor: s.padrao === o[0] ? 'var(--bg)' : on, pick: () => this.setState({ padrao: o[0] }) })),
+      padraoTxt: { video: 'Tudo abre com imagem.', auto: 'Música abre em áudio, o resto em vídeo.', audio: 'Tudo abre só com som, gastando menos dados.' }[s.padrao],
+      temas: [['claro', 'Claro'], ['escuro', 'Escuro']].map((o) => ({ nome: o[1], on: s.tema === o[0], bg: s.tema === o[0] ? 'var(--tx)' : 'var(--chip)', cor: s.tema === o[0] ? 'var(--bg)' : on, pick: () => this.setState({ tema: o[0] }) })),
+      pos: s.pos, tempo: m + ':' + ss, buscarPos: (e) => this.setState({ pos: Number(e.target.value) }), anterior: () => this.passa(-1), proximo: () => this.passa(1),
+      fav, favCor: fav ? 'var(--redtx)' : on, favFill: fav ? 'currentColor' : 'none', favoritar: () => this.setState({ favs: fav ? s.favs.filter((x) => x !== s.id) : [...s.favs, s.id] }),
+      fila: this.mapa(fila), proximas: this.mapa(fila.slice(0, 3)), temProximas: s.sec === 'fila' && fila.length > 0, recs: this.mapa(recs), temRecs: s.sec === 'fila' && recs.length > 0,
+      sheet: !!s.sheet, sheetAno: s.sheet === 'ano', sheetFila: s.sheet === 'fila', sheetNome: s.sheet === 'fila' ? 'A seguir' : s.sheet === 'cats' ? 'Categorias' : s.sheet === 'ajustes' ? 'Ajustes' : 'Escolher ano', abrirFila: () => this.setState({ sheet: 'fila', sheetSai: false }), sheetCls: s.sheetSai ? 'desce' : 'sobe', abrirAno: () => this.setState({ sheet: 'ano', sheetSai: false, rAno: s.ano, rTipo: s.tipo }), fecharAno: () => fechaAno(null), aplicar: () => fechaAno({ ano: s.rAno, tipo: s.rTipo }),
+      tipos: [['ate', 'Até esse ano'], ['so', 'Só esse ano']].map((o) => ({ nome: o[1], on: s.rTipo === o[0], bg: s.rTipo === o[0] ? 'var(--tx)' : 'var(--chip)', cor: s.rTipo === o[0] ? 'var(--bg)' : on, pick: () => this.setState({ rTipo: o[0] }) })),
+      anos: Array.from({ length: 22 }, (_, i) => 2026 - i).map((n) => ({ n, on: n === s.rAno, bg: n === s.rAno ? 'var(--tx)' : 'transparent', cor: n === s.rAno ? 'var(--bg)' : on, pick: () => this.setState({ rAno: n }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

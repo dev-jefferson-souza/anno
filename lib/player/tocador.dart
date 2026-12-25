@@ -1,0 +1,212 @@
+import 'dart:async';
+
+import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+
+import '../dados/fonte_de_videos.dart';
+import '../diagnostico.dart';
+
+enum Modo { audio, video }
+
+/// Junta o player com a notificação e a tela de bloqueio.
+class Tocador extends BaseAudioHandler with SeekHandler {
+  Tocador(this._fonte) {
+    _ligarEventos();
+    unawaited(_prepararSessao());
+  }
+
+  final FonteDeVideos _fonte;
+  final player = Player(
+    configuration: const PlayerConfiguration(title: 'Anno'),
+  );
+  late final imagem = VideoController(player);
+
+  final modo = ValueNotifier(Modo.audio);
+  final atual = ValueNotifier<ItemVideo?>(null);
+  final carregando = ValueNotifier(false);
+  final erro = ValueNotifier<String?>(null);
+
+  Faixas? _faixas;
+  List<ItemVideo> _fila = const [];
+
+  /// Cada pedido novo invalida o anterior, para toques rápidos não se cruzarem.
+  int _pedido = 0;
+  bool _pausadoPelaSessao = false;
+
+  Future<void> tocar(ItemVideo item, List<ItemVideo> fila) async {
+    _fila = fila;
+    final meu = ++_pedido;
+    atual.value = item;
+    erro.value = null;
+    carregando.value = true;
+    _faixas = null;
+    mediaItem.add(MediaItem(
+      id: item.id,
+      title: item.titulo,
+      artist: item.canal,
+      artUri: item.capa,
+      duration: item.duracao,
+    ));
+    try {
+      await player.stop();
+      final f = await _fonte.faixas(item.id);
+      if (meu != _pedido) return;
+      _faixas = f;
+      await _abrir(meu, Duration.zero);
+    } catch (e) {
+      if (meu == _pedido) _falhar(e);
+    } finally {
+      if (meu == _pedido) carregando.value = false;
+    }
+  }
+
+  Future<void> trocarModo(Modo novo) async {
+    if (modo.value == novo) return;
+    modo.value = novo;
+    if (_faixas == null) return;
+    final meu = ++_pedido;
+    final onde = player.state.position;
+    carregando.value = true;
+    try {
+      await _abrir(meu, onde);
+    } catch (e) {
+      if (meu == _pedido) _falhar(e);
+    } finally {
+      if (meu == _pedido) carregando.value = false;
+    }
+  }
+
+  Future<void> _abrir(int meu, Duration onde) async {
+    final f = _faixas!;
+    final querVideo = modo.value == Modo.video;
+    final separado = querVideo && f.video != null && f.audio != null;
+    final principal =
+        separado ? f.video! : (querVideo ? f.junto ?? f.audio! : f.audio ?? f.junto!);
+
+    // Pouca coisa adiantada no áudio, para pular música não gastar dados.
+    final nativo = player.platform;
+    if (nativo is NativePlayer) {
+      await nativo.setProperty(
+          'demuxer-max-bytes', querVideo ? '16777216' : '2097152');
+    }
+
+    await (await AudioSession.instance).setActive(true);
+    await player.open(
+      Media(principal.url.toString(), start: onde),
+      play: !separado,
+    );
+    if (meu != _pedido) return;
+    if (separado) {
+      await player.setAudioTrack(AudioTrack.uri(f.audio!.url.toString()));
+      if (meu != _pedido) return;
+      await player.play();
+    }
+    anotar('Tocando ${querVideo ? "vídeo" : "áudio"}: '
+        '${principal.descricao}${separado ? " + ${f.audio!.descricao}" : ""}'
+        ', a partir de ${onde.inSeconds}s');
+  }
+
+  void _falhar(Object e) {
+    erro.value = '$e';
+    anotar('ERRO: $e');
+    _publicar();
+  }
+
+  @override
+  Future<void> play() => player.play();
+
+  @override
+  Future<void> pause() => player.pause();
+
+  @override
+  Future<void> seek(Duration position) => player.seek(position);
+
+  @override
+  Future<void> stop() async {
+    _pedido++;
+    await player.stop();
+    await super.stop();
+  }
+
+  @override
+  Future<void> skipToNext() => _pular(1);
+
+  @override
+  Future<void> skipToPrevious() => _pular(-1);
+
+  Future<void> _pular(int passo) async {
+    final i = _fila.indexWhere((v) => v.id == atual.value?.id);
+    final alvo = i + passo;
+    if (i < 0 || alvo < 0 || alvo >= _fila.length) return;
+    await tocar(_fila[alvo], _fila);
+  }
+
+  Future<void> _prepararSessao() async {
+    final s = await AudioSession.instance;
+    await s.configure(const AudioSessionConfiguration.music());
+    s.becomingNoisyEventStream.listen((_) => pause());
+    s.interruptionEventStream.listen((e) {
+      if (e.begin) {
+        if (e.type == AudioInterruptionType.duck) {
+          player.setVolume(40);
+        } else if (player.state.playing) {
+          _pausadoPelaSessao = true;
+          pause();
+        }
+      } else {
+        player.setVolume(100);
+        if (_pausadoPelaSessao && e.type != AudioInterruptionType.unknown) {
+          play();
+        }
+        _pausadoPelaSessao = false;
+      }
+    });
+  }
+
+  void _ligarEventos() {
+    player.stream.playing.listen((_) => _publicar());
+    player.stream.buffering.listen((_) => _publicar());
+    player.stream.duration.listen((d) {
+      final m = mediaItem.value;
+      if (m != null && d > Duration.zero) {
+        mediaItem.add(m.copyWith(duration: d));
+      }
+    });
+    // Um aviso por segundo basta: o sistema calcula o resto.
+    var ultimo = -1;
+    player.stream.position.listen((p) {
+      if (p.inSeconds == ultimo) return;
+      ultimo = p.inSeconds;
+      _publicar();
+    });
+    player.stream.completed.listen((fim) {
+      if (fim) skipToNext();
+    });
+    player.stream.error.listen((e) => anotar('Player: $e'));
+  }
+
+  void _publicar() {
+    final s = player.state;
+    playbackState.add(PlaybackState(
+      controls: [
+        MediaControl.skipToPrevious,
+        if (s.playing) MediaControl.pause else MediaControl.play,
+        MediaControl.skipToNext,
+      ],
+      systemActions: const {MediaAction.seek},
+      androidCompactActionIndices: const [0, 1, 2],
+      processingState: carregando.value
+          ? AudioProcessingState.loading
+          : s.buffering
+              ? AudioProcessingState.buffering
+              : AudioProcessingState.ready,
+      playing: s.playing,
+      updatePosition: s.position,
+      bufferedPosition: s.buffer,
+      speed: s.rate,
+    ));
+  }
+}
