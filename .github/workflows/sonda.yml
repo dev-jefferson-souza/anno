@@ -1,0 +1,13 @@
+name: Sonda
+on:
+  push:
+    branches: ['tmp/**']
+permissions:
+  contents: read
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 letras.py
