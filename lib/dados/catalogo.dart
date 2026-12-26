@@ -19,8 +19,7 @@ class Pagina<T> {
 }
 
 class Comentario {
-  const Comentario(this.autor, this.texto, this.quando,
-      {this.incerto = false});
+  const Comentario(this.autor, this.texto, this.quando, {this.incerto = false});
 
   final String autor;
   final String texto;

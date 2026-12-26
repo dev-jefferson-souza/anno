@@ -61,8 +61,7 @@ class _FolhaState extends State<_Folha> {
                       Text(
                           'Escolha o que aparece no Início. Segure uma para '
                           'trazer para a frente ou apagar.',
-                          style:
-                              Letras.detalhe.copyWith(color: c.textoSuave)),
+                          style: Letras.detalhe.copyWith(color: c.textoSuave)),
                     ]),
               ),
               const SizedBox(height: 16),
@@ -162,8 +161,8 @@ class CampoDeTexto extends StatelessWidget {
       textInputAction: acao,
       onSubmitted: aoEnviar,
       onChanged: aoMudar,
-      style: TextStyle(
-          fontSize: 16, fontWeight: FontWeight.w500, color: c.texto),
+      style:
+          TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: c.texto),
       decoration: InputDecoration(
         hintText: dica,
         hintStyle: TextStyle(color: c.textoSuave),
@@ -176,8 +175,7 @@ class CampoDeTexto extends StatelessWidget {
             borderSide: BorderSide.none),
         suffixIcon: botao == null
             ? null
-            : Padding(
-                padding: const EdgeInsets.only(right: 6), child: botao),
+            : Padding(padding: const EdgeInsets.only(right: 6), child: botao),
       ),
     );
   }

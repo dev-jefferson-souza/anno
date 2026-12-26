@@ -32,18 +32,25 @@ const categoriasPadrao = <Categoria>[
     'gameplay português {ano}',
     'melhores momentos games {ano}',
   ]),
-  Categoria('humor', 'Humor', ['humor {ano}', 'comédia vídeos engraçados {ano}']),
+  Categoria(
+      'humor', 'Humor', ['humor {ano}', 'comédia vídeos engraçados {ano}']),
   Categoria('vlogs', 'Vlogs', ['vlog {ano}', 'minha rotina vlog {ano}']),
-  Categoria('filmes', 'Filmes e séries', ['trailer {ano}', 'cenas de séries {ano}']),
+  Categoria(
+      'filmes', 'Filmes e séries', ['trailer {ano}', 'cenas de séries {ano}']),
   Categoria('animacao', 'Animação', ['animação curta', 'animated short film']),
-  Categoria('esportes', 'Esportes', ['melhores gols {ano}', 'esportes melhores momentos {ano}']),
-  Categoria('tecnologia', 'Tecnologia', ['review celular {ano}', 'tecnologia {ano}']),
-  Categoria('ciencia', 'Ciência', ['ciência curiosidades', 'como funciona ciência']),
-  Categoria('documentarios', 'Documentários', ['documentário completo', 'documentário']),
+  Categoria('esportes', 'Esportes',
+      ['melhores gols {ano}', 'esportes melhores momentos {ano}']),
+  Categoria(
+      'tecnologia', 'Tecnologia', ['review celular {ano}', 'tecnologia {ano}']),
+  Categoria(
+      'ciencia', 'Ciência', ['ciência curiosidades', 'como funciona ciência']),
+  Categoria('documentarios', 'Documentários',
+      ['documentário completo', 'documentário']),
   Categoria('culinaria', 'Culinária', ['receita fácil', 'receita como fazer']),
   Categoria('viagem', 'Viagem', ['viagem {ano}', 'mochilão viagem']),
   Categoria('carros', 'Carros', ['carros {ano}', 'restauração carro antigo']),
-  Categoria('faca', 'Faça você mesmo', ['faça você mesmo', 'diy como fazer em casa']),
+  Categoria(
+      'faca', 'Faça você mesmo', ['faça você mesmo', 'diy como fazer em casa']),
   Categoria('aulas', 'Aulas', ['aula completa', 'como aprender aula']),
 ];
 

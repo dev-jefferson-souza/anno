@@ -44,8 +44,8 @@ String? enderecoDosComentarios(Object? pagina) {
 ({List<Comentario> itens, String? proxima}) lerComentarios(Json resposta) {
   final itens = <Comentario>[];
   // Formato atual: o texto vem separado, em "mutations".
-  final mudancas = pegar(resposta,
-      const ['frameworkUpdates', 'entityBatchUpdate', 'mutations']);
+  final mudancas = pegar(
+      resposta, const ['frameworkUpdates', 'entityBatchUpdate', 'mutations']);
   for (final m in _lista(mudancas)) {
     final c = pegar(m, const ['payload', 'commentEntityPayload']);
     final texto = pegar(c, const ['properties', 'content', 'content']);
@@ -62,8 +62,8 @@ String? enderecoDosComentarios(Object? pagina) {
 
   String? proxima;
   for (final e in _lista(resposta['onResponseReceivedEndpoints'])) {
-    final leva = pegar(e,
-            const ['reloadContinuationItemsCommand', 'continuationItems']) ??
+    final leva = pegar(
+            e, const ['reloadContinuationItemsCommand', 'continuationItems']) ??
         pegar(e, const ['appendContinuationItemsAction', 'continuationItems']);
     for (final x in _lista(leva)) {
       final t = pegar(x, const [
@@ -72,8 +72,8 @@ String? enderecoDosComentarios(Object? pagina) {
       ]);
       if (t is String) proxima = t;
       // Formato antigo, caso ainda apareça.
-      final v = pegar(x,
-          const ['commentThreadRenderer', 'comment', 'commentRenderer']);
+      final v = pegar(
+          x, const ['commentThreadRenderer', 'comment', 'commentRenderer']);
       if (v != null) {
         itens.add(Comentario(
           '${pegar(v, const ['authorText', 'simpleText']) ?? ''}',

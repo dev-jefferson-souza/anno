@@ -60,7 +60,6 @@ int? lerVistas(String texto) {
   }
   final n = double.tryParse(m.group(1)!.replaceAll(',', '.'));
   if (n == null) return null;
-  return (n *
-          switch (un) { 'mil' || 'k' => 1e3, 'mi' || 'm' => 1e6, _ => 1e9 })
+  return (n * switch (un) { 'mil' || 'k' => 1e3, 'mi' || 'm' => 1e6, _ => 1e9 })
       .round();
 }

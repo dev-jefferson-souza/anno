@@ -16,9 +16,9 @@ String detalhesDe(ItemVideo v) {
   return quando == null ? v.canal : '${v.canal}, $quando';
 }
 
-Future<void> abrirNoYoutube(String id) => launchUrl(
-    Uri.parse('https://www.youtube.com/watch?v=$id'),
-    mode: LaunchMode.externalApplication);
+Future<void> abrirNoYoutube(String id) =>
+    launchUrl(Uri.parse('https://www.youtube.com/watch?v=$id'),
+        mode: LaunchMode.externalApplication);
 
 class LinhaDeVideo extends StatelessWidget {
   const LinhaDeVideo(this.video,
@@ -117,9 +117,7 @@ class CartaoDeMusica extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(video.titulo,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Letras.item),
+              maxLines: 2, overflow: TextOverflow.ellipsis, style: Letras.item),
           const SizedBox(height: 2),
           Text(video.canal,
               maxLines: 1,
@@ -165,7 +163,8 @@ class CartaoDeDestaque extends StatelessWidget {
                 left: 20,
                 right: 18,
                 bottom: 18,
-                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                child:
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Expanded(
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,8 +173,8 @@ class CartaoDeDestaque extends StatelessWidget {
                           Text(video.titulo,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: Letras.secao.copyWith(
-                                  color: Colors.white, height: 1.18)),
+                              style: Letras.secao
+                                  .copyWith(color: Colors.white, height: 1.18)),
                           const SizedBox(height: 5),
                           Text(detalhesDe(video),
                               maxLines: 1,
@@ -358,7 +357,9 @@ class _BarrinhasState extends State<_Barrinhas>
                   Container(
                     width: 3.5,
                     height: 8 +
-                        11 * sin((_c.value * (1 + i % 2) + i * .23) * 2 * pi).abs(),
+                        11 *
+                            sin((_c.value * (1 + i % 2) + i * .23) * 2 * pi)
+                                .abs(),
                     margin: const EdgeInsets.symmetric(horizontal: 1.5),
                     decoration: BoxDecoration(
                         color: Colors.white,

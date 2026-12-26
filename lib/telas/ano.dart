@@ -31,8 +31,8 @@ class _FolhaDoAnoState extends State<_FolhaDoAno> {
         children: [
           Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(p.rotulo,
-                  style: Letras.titulo.copyWith(fontSize: 34))),
+              child:
+                  Text(p.rotulo, style: Letras.titulo.copyWith(fontSize: 34))),
           const SizedBox(height: 18),
           Escolha<bool>(
             opcoes: const [false, true],

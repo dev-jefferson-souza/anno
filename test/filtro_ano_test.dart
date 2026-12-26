@@ -37,8 +37,7 @@ void main() {
 
   test('data relativa que cruza a virada fica em dúvida', () {
     expect(const Periodo(2017).decidir('8 years ago', natal), Decisao.duvida);
-    expect(
-        const Periodo(2017, somente: true).decidir('9 years ago', natal),
+    expect(const Periodo(2017, somente: true).decidir('9 years ago', natal),
         Decisao.duvida);
   });
 

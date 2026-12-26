@@ -81,7 +81,8 @@ class _Topo extends StatelessWidget {
                   height: 28,
                   decoration: BoxDecoration(
                       color: Cores.de(context).badge, shape: BoxShape.circle),
-                  child: const Icon(Icons.keyboard_arrow_down_rounded, size: 22),
+                  child:
+                      const Icon(Icons.keyboard_arrow_down_rounded, size: 22),
                 ),
               ]),
             ),
@@ -106,7 +107,8 @@ class _Badges extends StatelessWidget {
     final inicio = Anno.de(context).inicio;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(Medidas.margem, 12, Medidas.margem, 14),
+      padding:
+          const EdgeInsets.fromLTRB(Medidas.margem, 12, Medidas.margem, 14),
       child: Row(children: [
         Etiqueta(
             texto: 'Tudo',
@@ -139,7 +141,10 @@ class _Tudo extends StatelessWidget {
   Widget build(BuildContext context) {
     final inicio = Anno.de(context).inicio;
     final musica = ligadas.where((c) => c.ehMusica).firstOrNull;
-    final outras = [for (final c in ligadas) if (!c.ehMusica) c];
+    final outras = [
+      for (final c in ligadas)
+        if (!c.ehMusica) c
+    ];
     final recomendados = inicio.recomendados;
     if (ligadas.isEmpty) {
       return ListView(children: [
@@ -220,10 +225,8 @@ class _ParaOuvir extends StatelessWidget {
           return const SizedBox.shrink();
         }
         final b = Anno.de(context).biblioteca;
-        final itens = lista.itens
-            .where((v) => !b.escondido(v.id))
-            .take(12)
-            .toList();
+        final itens =
+            lista.itens.where((v) => !b.escondido(v.id)).take(12).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const _Titulo('Para ouvir'),
           SizedBox(
@@ -246,8 +249,8 @@ class _ParaOuvir extends StatelessWidget {
                       chave: 'ouvir ${itens[i].id}',
                       ordem: i,
                       child: CartaoDeMusica(itens[i],
-                          onTap: () => Anno.de(context)
-                              .tocar(itens[i], lista.itens)),
+                          onTap: () =>
+                              Anno.de(context).tocar(itens[i], lista.itens)),
                     ),
             ),
           ),

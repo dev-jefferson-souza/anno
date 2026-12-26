@@ -35,8 +35,7 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
           Aparece(
             ordem: 1,
             child: Padding(
-              padding:
-                  const EdgeInsets.fromLTRB(Medidas.margem, 10, 12, 8),
+              padding: const EdgeInsets.fromLTRB(Medidas.margem, 10, 12, 8),
               child: Row(children: [
                 Etiqueta(
                     texto: 'Favoritos',
@@ -69,8 +68,8 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
                           : 'Toque no coração do player para guardar um '
                               'vídeo aqui.'))
                   : ListView.builder(
-                      padding: const EdgeInsets.only(
-                          bottom: Medidas.reservaDoDock),
+                      padding:
+                          const EdgeInsets.only(bottom: Medidas.reservaDoDock),
                       itemCount: itens.length,
                       itemBuilder: (context, i) => Aparece(
                         key: ValueKey(itens[i].id),
@@ -98,8 +97,8 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
               children: [
                 const Padding(
                     padding: EdgeInsets.fromLTRB(6, 0, 6, 18),
-                    child: Text('Limpar todo o histórico?',
-                        style: Letras.folha)),
+                    child:
+                        Text('Limpar todo o histórico?', style: Letras.folha)),
                 BotaoCheio(
                     texto: 'Limpar',
                     onTap: () {

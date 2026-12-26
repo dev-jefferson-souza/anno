@@ -46,7 +46,8 @@ class Ajustes extends ChangeNotifier {
             somente: _p.getBool('somente') ?? false),
         _ligadas = _p.getStringList('categorias') ?? categoriasIniciais,
         _proprias = [
-          for (final j in _p.getStringList('categoriasProprias') ?? const [])
+          for (final j
+              in _p.getStringList('categoriasProprias') ?? const <String>[])
             Categoria.deJson(jsonDecode(j) as Map<String, Object?>)
         ];
 
@@ -90,12 +91,18 @@ class Ajustes extends ChangeNotifier {
   }
 
   void alternarCategoria(String id) => _salvarLigadas(_ligadas.contains(id)
-      ? [for (final x in _ligadas) if (x != id) x]
+      ? [
+          for (final x in _ligadas)
+            if (x != id) x
+        ]
       : [..._ligadas, id]);
 
   /// Leva para o começo da lista.
-  void trazerParaFrente(String id) =>
-      _salvarLigadas([id, for (final x in _ligadas) if (x != id) x]);
+  void trazerParaFrente(String id) => _salvarLigadas([
+        id,
+        for (final x in _ligadas)
+          if (x != id) x
+      ]);
 
   void confirmarGostos() => _salvarLigadas(_ligadas);
 
@@ -104,16 +111,25 @@ class Ajustes extends ChangeNotifier {
     if (limpo.isEmpty) return;
     final id = 'minha:${limpo.toLowerCase()}';
     if (todas.every((c) => c.id != id)) {
-      _proprias = [..._proprias, Categoria(id, limpo, [limpo], propria: true)];
+      _proprias = [
+        ..._proprias,
+        Categoria(id, limpo, [limpo], propria: true)
+      ];
       _salvarProprias();
     }
     if (!_ligadas.contains(id)) _salvarLigadas([..._ligadas, id]);
   }
 
   void apagarCategoria(String id) {
-    _proprias = [for (final c in _proprias) if (c.id != id) c];
+    _proprias = [
+      for (final c in _proprias)
+        if (c.id != id) c
+    ];
     _salvarProprias();
-    _salvarLigadas([for (final x in _ligadas) if (x != id) x]);
+    _salvarLigadas([
+      for (final x in _ligadas)
+        if (x != id) x
+    ]);
   }
 
   Modo modoPara(ItemVideo v) => switch (_abrirEm) {
@@ -168,7 +184,10 @@ class Biblioteca extends ChangeNotifier {
 
   void alternarFavorito(ItemVideo v) {
     _favoritos = ehFavorito(v.id)
-        ? [for (final x in _favoritos) if (x.id != v.id) x]
+        ? [
+            for (final x in _favoritos)
+              if (x.id != v.id) x
+          ]
         : [v, ..._favoritos];
     _gravar('favoritos', _favoritos);
   }
@@ -186,14 +205,18 @@ class Biblioteca extends ChangeNotifier {
   }
 
   void lembrarBusca(String termo) {
-    _buscas =
-        [termo, ..._buscas.where((b) => b != termo)].take(_maximoDeBuscas).toList();
+    _buscas = [termo, ..._buscas.where((b) => b != termo)]
+        .take(_maximoDeBuscas)
+        .toList();
     _p.setStringList('buscas', _buscas);
     notifyListeners();
   }
 
   void esquecerBusca(String termo) {
-    _buscas = [for (final b in _buscas) if (b != termo) b];
+    _buscas = [
+      for (final b in _buscas)
+        if (b != termo) b
+    ];
     _p.setStringList('buscas', _buscas);
     notifyListeners();
   }

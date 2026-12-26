@@ -58,8 +58,7 @@ class CatalogoYoutube implements Catalogo {
     return _pagina(r, periodo, canalId);
   }
 
-  Pagina<ItemVideo> _pagina(
-      yt.SearchList r, Periodo periodo, String? canalId) {
+  Pagina<ItemVideo> _pagina(yt.SearchList r, Periodo periodo, String? canalId) {
     final agora = DateTime.now();
     return Pagina(
       [
@@ -193,16 +192,15 @@ class CatalogoYoutube implements Catalogo {
     });
   }
 
-  Future<Json> _pedir(Json dados) =>
-      _naFila(() => _http.sendPost('next', {
-            'context': {
-              'client': {
-                'clientName': 'WEB',
-                'clientVersion': '2.20250312.04.00',
-                'hl': 'pt',
-                'gl': 'BR',
-              },
-            },
-            ...dados,
-          }));
+  Future<Json> _pedir(Json dados) => _naFila(() => _http.sendPost('next', {
+        'context': {
+          'client': {
+            'clientName': 'WEB',
+            'clientVersion': '2.20250312.04.00',
+            'hl': 'pt',
+            'gl': 'BR',
+          },
+        },
+        ...dados,
+      }));
 }

@@ -39,8 +39,7 @@ class SliverDeVideos extends StatelessWidget {
           itemBuilder: (context, i) {
             if (i >= itens.length) return const LinhaCarregando();
             if (i >= itens.length - 4 && lista.temMais) {
-              WidgetsBinding.instance
-                  .addPostFrameCallback((_) => lista.mais());
+              WidgetsBinding.instance.addPostFrameCallback((_) => lista.mais());
             }
             final v = itens[i];
             return Aparece(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -52,7 +53,7 @@ class ListaPaginada<T> extends ChangeNotifier {
     carregando = true;
     erro = null;
     // Pode ser chamado durante a montagem de uma tela.
-    Future.microtask(_avisar);
+    unawaited(Future.microtask(_avisar));
     try {
       final p = await pedido();
       final novos = [
@@ -112,9 +113,8 @@ class EstadoDoInicio extends ChangeNotifier {
     notifyListeners();
   }
 
-  ListaPaginada<ItemVideo> lista(Categoria c) =>
-      _porCategoria[c.id] ??= listaDeVideos(
-          () => _recomendador.daCategoria(c, _periodo, _sorteio));
+  ListaPaginada<ItemVideo> lista(Categoria c) => _porCategoria[c.id] ??=
+      listaDeVideos(() => _recomendador.daCategoria(c, _periodo, _sorteio));
 
   /// Sai do que a pessoa viu e favoritou. `null` enquanto não há nada.
   ListaPaginada<ItemVideo>? get recomendados {

@@ -11,9 +11,7 @@ import '../diagnostico.dart';
 import 'reprodutor.dart';
 
 /// Junta o player com a notificação e a tela de bloqueio.
-class Tocador extends BaseAudioHandler
-    with SeekHandler
-    implements Reprodutor {
+class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   Tocador(this._fonte) {
     _ligarEventos();
     unawaited(_prepararSessao());
@@ -158,7 +156,7 @@ class Tocador extends BaseAudioHandler
   Widget imagem({bool comControles = false}) => Video(
         controller: imagemDoPlayer,
         fill: const Color(0xFF000000),
-        controls: comControles ? AdaptiveVideoControls : NoVideoControls,
+        controls: comControles ? AdaptiveVideoControls : null,
         pauseUponEnteringBackgroundMode: false,
       );
 
@@ -203,8 +201,7 @@ class Tocador extends BaseAudioHandler
     _geracao++;
     _imagemId = null;
     qualidadeAtual.value = null;
-    qualidades.value =
-        junto ? const [] : [for (final v in f.videos) v.altura];
+    qualidades.value = junto ? const [] : [for (final v in f.videos) v.altura];
 
     await _folga(junto && querVideo);
     await (await AudioSession.instance).setActive(true);
@@ -234,8 +231,8 @@ class Tocador extends BaseAudioHandler
   }
 
   /// Pouca coisa adiantada no áudio, para pular música não gastar dados.
-  Future<void> _folga(bool video) async => _nativo?.setProperty(
-      'demuxer-max-bytes', video ? '16777216' : '2097152');
+  Future<void> _folga(bool video) async =>
+      _nativo?.setProperty('demuxer-max-bytes', video ? '16777216' : '2097152');
 
   Faixa? _faixaPara(int teto) {
     final f = _faixas!;
@@ -271,8 +268,8 @@ class Tocador extends BaseAudioHandler
         // Último recurso: o arquivo com tudo junto.
         qualidades.value = const [];
         _somNaBase = false;
-        await player.open(
-            Media(f.junto!.url.toString(), start: player.state.position));
+        await player
+            .open(Media(f.junto!.url.toString(), start: player.state.position));
         qualidadeAtual.value = 360;
       }
     }
@@ -283,9 +280,8 @@ class Tocador extends BaseAudioHandler
     if (n == null || !vale() || qualidadeAtual.value == f.altura) return;
     final antiga = _imagemId;
     // A nova é aberta antes de sair a antiga, então a tela não apaga.
-    await n
-        .command(['video-add', '${f.url}', 'select'])
-        .timeout(const Duration(seconds: 12));
+    await n.command(['video-add', '${f.url}', 'select']).timeout(
+        const Duration(seconds: 12));
     String? nova;
     for (var i = 0; i < 40; i++) {
       final id = await n.getProperty('vid');

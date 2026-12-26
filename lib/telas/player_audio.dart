@@ -33,8 +33,7 @@ class _CarrosselDeCapasState extends State<CarrosselDeCapas> {
   Reprodutor get r => widget.r;
   List<ItemVideo> get _fila =>
       r.fila.value.isEmpty ? [r.atual.value!] : r.fila.value;
-  int get _onde =>
-      max(0, _fila.indexWhere((v) => v.id == r.atual.value?.id));
+  int get _onde => max(0, _fila.indexWhere((v) => v.id == r.atual.value?.id));
 
   @override
   void initState() {
@@ -300,43 +299,47 @@ class FaixaDeAcoes extends StatelessWidget {
                 fundo: Colors.transparent,
                 cor: ligado ? c.destaque : c.textoSuave,
                 onTap: f);
-        return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          botao(Icons.shuffle_rounded, 'Embaralhar a fila', false, () {
-            r.embaralhar();
-            _avisar(context, 'Fila embaralhada');
-          }),
-          botao(
-              rep == Repetir.uma
-                  ? Icons.repeat_one_rounded
-                  : Icons.repeat_rounded,
-              switch (rep) {
-                Repetir.nao => 'Repetir desligado',
-                Repetir.fila => 'Repetindo a fila',
-                Repetir.uma => 'Repetindo esta',
-              },
-              rep != Repetir.nao,
-              () => r.mudarRepeticao(
-                  Repetir.values[(rep.index + 1) % Repetir.values.length])),
-          meio,
-          Apertavel(
-            onTap: () => _velocidade(context),
-            rotulo: 'Velocidade ${_nome(vel)}',
-            child: ExcludeSemantics(
-              child: SizedBox(
-                width: 44,
-                child: Text(_nome(vel),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    style: Letras.botao.copyWith(
-                        fontSize: 14,
-                        color: vel == 1 ? c.textoSuave : c.destaque)),
+        return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              botao(Icons.shuffle_rounded, 'Embaralhar a fila', false, () {
+                r.embaralhar();
+                _avisar(context, 'Fila embaralhada');
+              }),
+              botao(
+                  rep == Repetir.uma
+                      ? Icons.repeat_one_rounded
+                      : Icons.repeat_rounded,
+                  switch (rep) {
+                    Repetir.nao => 'Repetir desligado',
+                    Repetir.fila => 'Repetindo a fila',
+                    Repetir.uma => 'Repetindo esta',
+                  },
+                  rep != Repetir.nao,
+                  () => r.mudarRepeticao(
+                      Repetir.values[(rep.index + 1) % Repetir.values.length])),
+              meio,
+              Apertavel(
+                onTap: () => _velocidade(context),
+                rotulo: 'Velocidade ${_nome(vel)}',
+                child: ExcludeSemantics(
+                  child: SizedBox(
+                    width: 44,
+                    child: Text(_nome(vel),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        style: Letras.botao.copyWith(
+                            fontSize: 14,
+                            color: vel == 1 ? c.textoSuave : c.destaque)),
+                  ),
+                ),
               ),
-            ),
-          ),
-          botao(sono ? Icons.bedtime_rounded : Icons.bedtime_outlined,
-              sono ? 'Timer ligado' : 'Timer para dormir', sono,
-              () => _sono(context)),
-        ]);
+              botao(
+                  sono ? Icons.bedtime_rounded : Icons.bedtime_outlined,
+                  sono ? 'Timer ligado' : 'Timer para dormir',
+                  sono,
+                  () => _sono(context)),
+            ]);
       },
     );
   }

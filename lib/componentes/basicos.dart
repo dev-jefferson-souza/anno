@@ -39,7 +39,10 @@ class Etiqueta extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Cores.de(context);
     final (fundo, letra) = discreta
-        ? (ativa ? c.trilho : Colors.transparent, ativa ? c.texto : c.textoSuave)
+        ? (
+            ativa ? c.trilho : Colors.transparent,
+            ativa ? c.texto : c.textoSuave
+          )
         : (ativa ? c.texto : c.badge, ativa ? c.fundo : c.texto);
     return Apertavel(
       onTap: onTap,
@@ -49,12 +52,14 @@ class Etiqueta extends StatelessWidget {
         duration: const Duration(milliseconds: 250),
         height: discreta ? 40 : 44,
         width: larga ? double.infinity : null,
-        padding: EdgeInsets.symmetric(
-            horizontal: larga ? 6 : (discreta ? 15 : 18)),
+        padding:
+            EdgeInsets.symmetric(horizontal: larga ? 6 : (discreta ? 15 : 18)),
         alignment: larga ? Alignment.center : null,
         decoration: BoxDecoration(
             color: fundo, borderRadius: BorderRadius.circular(24)),
-        child: larga ? _texto(letra) : Center(widthFactor: 1, child: _texto(letra)),
+        child: larga
+            ? _texto(letra)
+            : Center(widthFactor: 1, child: _texto(letra)),
       ),
     );
   }
@@ -127,8 +132,8 @@ class BotaoRedondo extends StatelessWidget {
           height: lado,
           decoration: BoxDecoration(
               color: fundo ?? Cores.de(context).badge, shape: BoxShape.circle),
-          child: Icon(icone,
-              size: tamanho, color: cor ?? Cores.de(context).texto),
+          child:
+              Icon(icone, size: tamanho, color: cor ?? Cores.de(context).texto),
         ),
       );
 }
@@ -167,7 +172,8 @@ class Aviso extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
               horizontal: Medidas.margem, vertical: 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(texto,
                 style: TextStyle(
                     fontSize: 16, color: Cores.de(context).textoSuave)),

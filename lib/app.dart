@@ -21,8 +21,8 @@ class AnnoApp extends StatelessWidget {
             theme: montarTema(Brightness.light),
             darkTheme: montarTema(Brightness.dark),
             themeMode: anno.ajustes.escuro ? ThemeMode.dark : ThemeMode.light,
-            builder: (context, filho) => Escala(
-                fator: anno.ajustes.tamanho.fator, child: filho!),
+            builder: (context, filho) =>
+                Escala(fator: anno.ajustes.tamanho.fator, child: filho!),
             home: const Casca(),
           ),
         ),

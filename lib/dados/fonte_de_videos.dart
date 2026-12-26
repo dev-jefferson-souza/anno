@@ -75,7 +75,11 @@ class Faixa {
 
 /// Endereços para tocar um vídeo. Eles vencem, então não devem ser guardados.
 class Faixas {
-  const Faixas({required this.origem, this.audio, this.video, this.junto,
+  const Faixas(
+      {required this.origem,
+      this.audio,
+      this.video,
+      this.junto,
       this.videos = const []});
 
   /// Qual acesso ao YouTube funcionou. Aparece no diagnóstico.
