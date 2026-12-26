@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../componentes/basicos.dart';
 import '../componentes/dock.dart';
@@ -25,6 +26,10 @@ class _TelaCheiaState extends State<TelaCheia> {
   @override
   void initState() {
     super.initState();
+    unawaited(SystemChrome.setPreferredOrientations(
+        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
+    unawaited(
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
     _agendar();
   }
 
@@ -38,6 +43,9 @@ class _TelaCheiaState extends State<TelaCheia> {
   @override
   void dispose() {
     _some?.cancel();
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    unawaited(
+        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]));
     super.dispose();
   }
 

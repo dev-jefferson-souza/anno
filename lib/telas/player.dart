@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../componentes/basicos.dart';
 import '../componentes/capa.dart';
@@ -245,20 +244,12 @@ class _Arte extends StatelessWidget {
     );
   }
 
-  Future<void> _telaCheia(BuildContext context) async {
-    await SystemChrome.setPreferredOrientations(
-        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    if (context.mounted) {
-      await Navigator.of(context).push(PageRouteBuilder<void>(
+  Future<void> _telaCheia(BuildContext context) =>
+      Navigator.of(context).push(PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => TelaCheia(r),
         transitionsBuilder: (_, a, __, f) =>
             FadeTransition(opacity: a, child: f),
       ));
-    }
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  }
 }
 
 class _ASeguir extends StatelessWidget {
