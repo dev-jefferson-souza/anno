@@ -1,4 +1,5 @@
 """Prepara a pasta android/ criada pelo `flutter create`."""
+import shutil
 from pathlib import Path
 
 p = Path("android/app/src/main/AndroidManifest.xml")
@@ -43,3 +44,6 @@ trocar(
     </application>""",
 )
 p.write_text(s)
+
+shutil.copytree("ferramentas/icone/res", "android/app/src/main/res",
+                dirs_exist_ok=True)

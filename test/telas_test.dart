@@ -24,11 +24,11 @@ void main() {
 
   testWidgets('toca uma música, abre o player e troca o modo', (t) async {
     final b = await Bancada.montar(t);
-    await b.tocarEm(find.text('XO TOUR Llif3'));
+    await b.tocarEm(find.text('Jocelyn Flores (Audio)'));
     expect(b.reprodutor.modo.value, Modo.audio);
     await b.foto('tocando');
-    await b.tocarEm(find.text('LIL UZI VERT').last);
-    expect(find.text('HUMBLE.'), findsOneWidget);
+    await b.tocarEm(find.text('XXXTENTACION').last);
+    expect(find.text('XO TOUR Llif3'), findsOneWidget);
     await b.foto('player_audio');
     await b.tocarEm(find.bySemanticsLabel('Mudar para vídeo'));
     expect(b.reprodutor.modo.value, Modo.video);
@@ -37,9 +37,9 @@ void main() {
     expect(find.text('Botei no repeat e não consigo parar.'), findsOneWidget);
     await b.foto('comentarios');
     await b.tocarEm(find.bySemanticsLabel('Favoritar'));
-    expect(b.anno.biblioteca.ehFavorito('2'), isTrue);
+    expect(b.anno.biblioteca.ehFavorito('0'), isTrue);
     await b.tocarEm(find.bySemanticsLabel('Próximo').last);
-    expect(b.reprodutor.atual.value!.titulo, 'HUMBLE.');
+    expect(b.reprodutor.atual.value!.id, '1');
   });
 
   testWidgets('game abre em vídeo no Automático', (t) async {

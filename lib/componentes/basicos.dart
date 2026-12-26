@@ -49,7 +49,8 @@ class Etiqueta extends StatelessWidget {
         duration: const Duration(milliseconds: 250),
         height: discreta ? 40 : 44,
         width: larga ? double.infinity : null,
-        padding: EdgeInsets.symmetric(horizontal: discreta ? 15 : 18),
+        padding: EdgeInsets.symmetric(
+            horizontal: larga ? 6 : (discreta ? 15 : 18)),
         alignment: larga ? Alignment.center : null,
         decoration: BoxDecoration(
             color: fundo, borderRadius: BorderRadius.circular(24)),

@@ -28,6 +28,7 @@ Future<void> main() async {
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'dev.jefferson.videos.tocando',
       androidNotificationChannelName: 'Tocando agora',
+      androidNotificationIcon: 'drawable/ic_notificacao',
       // Mantém o serviço vivo na pausa. O Android 12+ pode barrar a volta.
       androidStopForegroundOnPause: false,
     ),
