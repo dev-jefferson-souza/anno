@@ -46,7 +46,8 @@ class Ajustes extends ChangeNotifier {
             somente: _p.getBool('somente') ?? false),
         _ligadas = _p.getStringList('categorias') ?? categoriasIniciais,
         _proprias = [
-          for (final j in _p.getStringList('categoriasProprias') ?? const <String>[])
+          for (final j
+              in _p.getStringList('categoriasProprias') ?? const <String>[])
             Categoria.deJson(jsonDecode(j) as Map<String, Object?>)
         ];
 
