@@ -96,9 +96,15 @@ class CatalogoFalso implements Catalogo {
 
   @override
   Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo p) async =>
-      const Pagina([
-        Comentario('@ana', 'Botei no repeat e não consigo parar.', 'há 9 anos'),
-        Comentario(
+      Pagina([
+        Comentario('@ana', 'Botei no repeat e não consigo parar.', 'há 9 anos',
+            curtidas: '852 mil',
+            respostas: () async => const Pagina([
+                  Comentario('@canal', 'Obrigado por ouvir!', 'há 9 anos',
+                      curtidas: '3', doCanal: true),
+                  Comentario('@bia', 'Eu também.', 'há 9 anos'),
+                ])),
+        const Comentario(
             '@leo', 'Quem mais veio pela indicação de um amigo?', 'há 9 anos'),
       ]);
 }

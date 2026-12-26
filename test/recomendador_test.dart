@@ -166,6 +166,14 @@ void main() {
     expect(fala(v('Futures market', 'Finance'), 'Future'), isFalse);
   });
 
+  test('limpeza de texto', () {
+    expect(simples("  Matuê - É Sal!! (Clipe  Oficial) "),
+        'matue e sal clipe oficial');
+    expect(simples(r"A$AP Rocky's P.O.W"), 'asap rockys pow');
+    expect(simples('日本語'), '');
+    expect(simples(''), '');
+  });
+
   test('clipe, áudio e letra da mesma música viram um', () {
     final notas = {
       v('Lil Skies - Nowadays ft. Landon Cube (Official Music Video)',

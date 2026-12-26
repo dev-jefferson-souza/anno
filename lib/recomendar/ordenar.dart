@@ -11,27 +11,61 @@ const _acentos = {
   'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ç': 'c', 'ñ': 'n', r'$': 's',
 };
 
+final _prontas = <String, String>{};
+
 /// Minúsculas, sem acento e sem pontuação.
-String simples(String s) => s
-    .toLowerCase()
-    .split('')
-    .map((c) => _acentos[c] ?? c)
-    .join()
-    .replaceAll(RegExp(r"['’.]"), '')
-    .replaceAll(RegExp('[^a-z0-9]+'), ' ')
-    .trim();
+///
+/// Os mesmos títulos e nomes passam por aqui milhares de vezes ao montar as
+/// recomendações, na mesma linha que desenha a tela. Por isso guarda.
+String simples(String s) {
+  final pronta = _prontas[s];
+  if (pronta != null) return pronta;
+  if (_prontas.length > 6000) _prontas.clear();
+  return _prontas[s] = _simplificar(s);
+}
+
+String _simplificar(String s) {
+  final saida = StringBuffer();
+  var espaco = false;
+  for (final r in s.toLowerCase().runes) {
+    final bruto = String.fromCharCode(r);
+    if (bruto == "'" || bruto == '’' || bruto == '.') continue;
+    final c = _acentos[bruto] ?? bruto;
+    final n = c.codeUnitAt(0);
+    final vale = c.length == 1 &&
+        ((n >= 0x61 && n <= 0x7a) || (n >= 0x30 && n <= 0x39));
+    if (!vale) {
+      espaco = saida.isNotEmpty;
+      continue;
+    }
+    if (espaco) saida.write(' ');
+    espaco = false;
+    saida.write(c);
+  }
+  return saida.toString();
+}
+
+/// Título e canal já limpos, uma vez por vídeo.
+final _limpos = Expando<({String frase, String canal})>();
+
+({String frase, String canal}) _limpo(ItemVideo v) => _limpos[v] ??= (
+      frase: ' ${simples(v.titulo)} ${simples(v.canal)} ',
+      canal: simples(v.canal).replaceAll(' ', ''),
+    );
+
+final _nomes = <String, ({String frase, String junto})>{};
 
 /// O vídeo é mesmo de quem foi buscado? Olha título e canal.
 bool fala(ItemVideo v, String nome) {
-  final n = simples(nome);
-  if (n.isEmpty) return false;
-  if (' ${simples(v.titulo)} ${simples(v.canal)} '.contains(' $n ')) {
-    return true;
-  }
+  final n = _nomes[nome] ??= (
+    frase: ' ${simples(nome)} ',
+    junto: simples(nome).replaceAll(' ', ''),
+  );
+  if (n.junto.isEmpty) return false;
+  final l = _limpo(v);
+  if (l.frase.contains(n.frase)) return true;
   // Canais costumam juntar tudo: "LilPumpVEVO".
-  final junto = n.replaceAll(' ', '');
-  return junto.length > 5 &&
-      simples(v.canal).replaceAll(' ', '').startsWith(junto);
+  return n.junto.length > 5 && l.canal.startsWith(n.junto);
 }
 
 final _naoEhFaixa = RegExp(

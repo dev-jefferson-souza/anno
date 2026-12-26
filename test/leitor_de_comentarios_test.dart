@@ -61,4 +61,116 @@ void main() {
     expect(const Periodo(2017).decidir('há 2 meses (editado)', natal),
         Decisao.fora);
   });
+
+  test('curtidas, foto, dono do canal e onde estão as respostas', () {
+    final r = lerComentarios({
+      'onResponseReceivedEndpoints': [
+        {
+          'reloadContinuationItemsCommand': {
+            'continuationItems': [
+              {
+                'commentThreadRenderer': {
+                  'commentViewModel': {
+                    'commentViewModel': {'commentId': 'A'}
+                  },
+                  'replies': {
+                    'commentRepliesRenderer': {
+                      'contents': [
+                        {
+                          'continuationItemRenderer': {
+                            'continuationEndpoint': {
+                              'continuationCommand': {'token': 'RESP'}
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+            ]
+          }
+        }
+      ],
+      'frameworkUpdates': {
+        'entityBatchUpdate': {
+          'mutations': [
+            for (final id in ['A', 'B'])
+              {
+                'payload': {
+                  'commentEntityPayload': {
+                    'properties': {
+                      'commentId': id,
+                      'content': {'content': 'Texto $id'},
+                      'publishedTime': 'há 9 anos',
+                      'replyLevel': 0,
+                    },
+                    'author': {
+                      'displayName': '@x',
+                      'avatarThumbnailUrl': 'https://exemplo.test/f',
+                      'isCreator': id == 'A',
+                    },
+                    'toolbar': {'likeCountNotliked': '852 mil'},
+                  }
+                }
+              }
+          ]
+        }
+      },
+    });
+    final [a, b] = r.itens;
+    expect(a.tokenDasRespostas, 'RESP');
+    expect(b.tokenDasRespostas, isNull);
+    expect(a.curtidas, '852 mil');
+    expect(a.foto!.host, 'exemplo.test');
+    expect(a.doCanal, isTrue);
+    expect(r.proxima, isNull, reason: 'as respostas não são a próxima leva');
+  });
+
+  test('respostas: só o segundo nível, e o botão de mostrar mais', () {
+    final resposta = <String, dynamic>{
+      'onResponseReceivedEndpoints': [
+        {
+          'appendContinuationItemsAction': {
+            'continuationItems': [
+              {
+                'continuationItemRenderer': {
+                  'button': {
+                    'buttonRenderer': {
+                      'command': {
+                        'continuationCommand': {'token': 'MAIS'}
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      'frameworkUpdates': {
+        'entityBatchUpdate': {
+          'mutations': [
+            for (final n in [0, 1])
+              {
+                'payload': {
+                  'commentEntityPayload': {
+                    'properties': {
+                      'content': {'content': 'Nível $n'},
+                      'publishedTime': 'há 9 anos',
+                      'replyLevel': n,
+                    },
+                    'author': {'displayName': '@x'},
+                  }
+                }
+              }
+          ]
+        }
+      },
+    };
+    final r = lerRespostas(resposta);
+    expect(r.itens.single.texto, 'Nível 1');
+    expect(r.proxima, 'MAIS');
+    expect(lerComentarios(resposta).itens.single.texto, 'Nível 0');
+  });
 }

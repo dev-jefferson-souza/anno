@@ -393,6 +393,27 @@ void main() {
     expect(Ajustes(await SharedPreferences.getInstance()).maisVistos, isTrue);
   });
 
+  testWidgets('comentários em tela cheia, com respostas', (t) async {
+    final b = await Bancada.montar(t);
+    await b.anno.tocar(musicas[1], musicas);
+    await b.assentar();
+    await b.tocarEm(find.text('Lil Skies').last);
+    expect(find.bySemanticsLabel('Comentários em tela cheia'), findsNothing);
+    await b.tocarEm(find.text('Comentários'));
+    await b.tocarEm(find.bySemanticsLabel('Comentários em tela cheia'));
+    expect(find.text('852 mil'), findsOneWidget);
+    // Só quem tem resposta mostra o botão.
+    expect(find.text('Ver respostas'), findsOneWidget);
+    await b.tocarEm(find.bySemanticsLabel('Ver respostas'));
+    expect(find.text('Obrigado por ouvir!'), findsOneWidget);
+    await b.foto('comentarios_cheio');
+    await b.tocarEm(find.bySemanticsLabel('Esconder respostas'));
+    expect(find.text('Obrigado por ouvir!'), findsNothing);
+    await b.tocarEm(find.bySemanticsLabel('Fechar comentários'));
+    await b.foto('comentarios_metade');
+    expect(find.bySemanticsLabel('Fechar player'), findsOneWidget);
+  });
+
   testWidgets('tema claro', (t) async {
     final b = await Bancada.montar(t, guardado: {'escuro': false});
     await b.anno.tocar(musicas[1], musicas);
