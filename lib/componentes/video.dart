@@ -8,6 +8,7 @@ import '../dados/fonte_de_videos.dart';
 import '../dados/textos.dart';
 import '../diagnostico.dart';
 import '../estado/anno.dart';
+import '../telas/playlists.dart';
 import '../tema/tema.dart';
 import 'basicos.dart';
 import 'capa.dart';
@@ -24,11 +25,17 @@ Future<void> abrirNoYoutube(String id) =>
 
 class LinhaDeVideo extends StatelessWidget {
   const LinhaDeVideo(this.video,
-      {super.key, required this.onTap, this.compacta = false});
+      {super.key,
+      required this.onTap,
+      this.compacta = false,
+      this.naPlaylist});
 
   final ItemVideo video;
   final VoidCallback onTap;
   final bool compacta;
+
+  /// Dentro de uma playlist, segurar oferece tirar dela.
+  final String? naPlaylist;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +43,8 @@ class LinhaDeVideo extends StatelessWidget {
     final largura = compacta ? 104.0 : 138.0;
     return Apertavel(
       onTap: onTap,
-      onLongPress: () => abrirOpcoes(context, video),
+      onLongPress: () =>
+          abrirOpcoes(context, video, naPlaylist: naPlaylist),
       garantirToque: false,
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -218,7 +226,8 @@ Future<void> abrirCanal(Anno anno, NavigatorState tela, ItemVideo v) async {
 }
 
 /// Segurar um vídeo abre isto.
-Future<void> abrirOpcoes(BuildContext context, ItemVideo v) {
+Future<void> abrirOpcoes(BuildContext context, ItemVideo v,
+    {String? naPlaylist}) {
   final anno = Anno.de(context);
   final favorito = anno.biblioteca.ehFavorito(v.id);
   // Guardado antes: o contexto da folha morre junto com ela.
@@ -250,8 +259,19 @@ Future<void> abrirOpcoes(BuildContext context, ItemVideo v) {
                       : Icons.favorite_border_rounded,
                   favorito ? 'Tirar dos favoritos' : 'Favoritar',
                   () => fechar(() => anno.biblioteca.alternarFavorito(v))),
+              _Opcao(
+                  Icons.playlist_add_rounded,
+                  'Adicionar à playlist',
+                  () => fechar(
+                      () => unawaited(adicionarAPlaylist(tela.context, v)))),
+              if (naPlaylist != null)
+                _Opcao(
+                    Icons.playlist_remove_rounded,
+                    'Tirar desta playlist',
+                    () => fechar(() =>
+                        anno.biblioteca.alternarNaPlaylist(naPlaylist, v))),
               if (anno.reprodutor.atual.value != null)
-                _Opcao(Icons.playlist_add_rounded, 'Tocar a seguir',
+                _Opcao(Icons.queue_play_next_rounded, 'Tocar a seguir',
                     () => fechar(() => anno.reprodutor.tocarASeguir(v))),
               _Opcao(Icons.account_circle_outlined, 'Ver ${v.canal}',
                   () => fechar(() => unawaited(abrirCanal(anno, tela, v)))),

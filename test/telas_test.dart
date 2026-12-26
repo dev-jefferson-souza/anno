@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:videos/dados/fonte_de_videos.dart';
 import 'package:videos/estado/guardado.dart';
 import 'package:videos/player/reprodutor.dart';
@@ -126,7 +127,7 @@ void main() {
     b.anno.biblioteca
       ..alternarFavorito(musicas[0])
       ..alternarFavorito(outros[1]);
-    await b.tocarEm(find.bySemanticsLabel('Favoritos'));
+    await b.tocarEm(find.bySemanticsLabel('Sua lista'));
     await b.foto('favoritos');
     await t.longPress(find.text('Hollow Knight: começo da jornada'));
     await b.assentar();
@@ -181,6 +182,82 @@ void main() {
     expect(altura(), lessThan(cheia / 2));
     await b.foto('player_audio_rolado');
   });
+
+  testWidgets('playlist: cria pelo vídeo, ordena, tira e apaga', (t) async {
+    final b = await Bancada.montar(t);
+    await t.longPress(find.text('Jocelyn Flores (Audio)'));
+    await b.assentar();
+    await b.tocarEm(find.text('Adicionar à playlist'));
+    await t.enterText(find.byType(TextField), 'Viagem');
+    await b.tocarEm(find.bySemanticsLabel('Criar playlist'));
+    await b.foto('playlist_adicionar');
+    await b.tocarEm(find.text('Pronto'));
+    final bib = b.anno.biblioteca;
+    final id = bib.playlists.single.id;
+    expect(bib.playlists.single.nome, 'Viagem');
+    expect(bib.playlists.single.itens.single.id, '0');
+    [...musicas.skip(1), outros[1]]
+        .forEach((v) => bib.alternarNaPlaylist(id, v));
+
+    await b.tocarEm(find.bySemanticsLabel('Sua lista'));
+    await b.tocarEm(find.text('Playlists'));
+    await b.foto('playlists');
+    await b.tocarEm(find.text('Viagem'));
+    await b.foto('playlist');
+
+    // Arrasta a primeira para o terceiro lugar.
+    final alca =
+        find.bySemanticsLabel(RegExp(r'Mover Jocelyn Flores')).hitTestable();
+    final dedo = await t.startGesture(t.getCenter(alca));
+    for (var i = 0; i < 10; i++) {
+      await dedo.moveBy(const Offset(0, 21));
+      await t.pump(const Duration(milliseconds: 30));
+    }
+    await b.foto('playlist_arrastando');
+    await dedo.up();
+    await b.assentar();
+    expect([for (final v in bib.playlist(id)!.itens) v.id].take(3),
+        ['1', '2', '0']);
+
+    await b.tocarEm(find.text('Tocar'));
+    expect(b.reprodutor.atual.value!.id, '1');
+    expect(b.reprodutor.fila.value.length, 5);
+
+    // Sobrevive a fechar o app.
+    final salvas = Biblioteca(await SharedPreferences.getInstance());
+    expect(salvas.playlist(id)!.itens.length, 5);
+
+    await b.tocarEm(find.bySemanticsLabel('Opções da playlist'));
+    await b.tocarEm(find.text('Apagar playlist'));
+    await b.tocarEm(find.text('Apagar'));
+    expect(bib.playlists, isEmpty);
+    expect(find.text('Nova playlist'), findsOneWidget);
+  });
+
+  for (final tamanho in [Tamanho.minimo, Tamanho.padrao]) {
+    testWidgets('categorias: segurar e arrastar, ${tamanho.nome}', (t) async {
+      final b =
+          await Bancada.montar(t, guardado: {'tamanho': tamanho.name});
+      final mais = find.bySemanticsLabel('Escolher categorias');
+      await t.ensureVisible(mais);
+      await b.assentar();
+      await b.tocarEm(mais);
+      final dedo =
+          await t.startGesture(t.getCenter(find.text('Vlogs').hitTestable()));
+      await t.pump(const Duration(milliseconds: 700));
+      final alvo = t.getCenter(find.text('Música').hitTestable());
+      await dedo.moveTo(alvo);
+      await t.pump(const Duration(milliseconds: 60));
+      if (tamanho == Tamanho.padrao) await b.foto('categorias_arrastando');
+      await dedo.up();
+      await b.assentar();
+      expect([for (final c in b.anno.ajustes.ligadas) c.id],
+          ['vlogs', 'musica', 'games', 'humor', 'filmes']);
+      // Tocar continua tirando do Início.
+      await b.tocarEm(find.text('Vlogs').hitTestable());
+      expect(b.anno.ajustes.ligadas.first.id, 'musica');
+    });
+  }
 
   testWidgets('tema claro', (t) async {
     final b = await Bancada.montar(t, guardado: {'escuro': false});

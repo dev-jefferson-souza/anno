@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../dados/categorias.dart';
 import '../dados/filtro_ano.dart';
 import '../dados/fonte_de_videos.dart';
+import '../dados/playlist.dart';
 import '../dados/textos.dart';
 import '../player/reprodutor.dart';
 
@@ -97,11 +98,11 @@ class Ajustes extends ChangeNotifier {
         ]
       : [..._ligadas, id]);
 
-  /// Leva para o começo da lista.
-  void trazerParaFrente(String id) => _salvarLigadas([
-        id,
+  /// Guarda a ordem que a pessoa arrastou.
+  void ordenarCategorias(List<String> ids) => _salvarLigadas([
+        ...ids.where(_ligadas.contains),
         for (final x in _ligadas)
-          if (x != id) x
+          if (!ids.contains(x)) x
       ]);
 
   void confirmarGostos() => _salvarLigadas(_ligadas);
@@ -150,17 +151,22 @@ class Ajustes extends ChangeNotifier {
   }
 }
 
-/// Favoritos, histórico e buscas recentes, salvos no aparelho.
+/// Favoritos, playlists, histórico e buscas recentes, salvos no aparelho.
 class Biblioteca extends ChangeNotifier {
   Biblioteca(this._p)
       : _favoritos = _ler(_p, 'favoritos'),
         _historico = _ler(_p, 'historico'),
+        _playlists = [
+          for (final j in _p.getStringList('playlists') ?? const <String>[])
+            Playlist.deJson(jsonDecode(j) as Map<String, Object?>)
+        ],
         _buscas = _p.getStringList('buscas') ?? const [],
         _escondidos = {...?_p.getStringList('escondidos')};
 
   final SharedPreferences _p;
   List<ItemVideo> _favoritos;
   List<ItemVideo> _historico;
+  List<Playlist> _playlists;
   List<String> _buscas;
   final Set<String> _escondidos;
 
@@ -218,6 +224,54 @@ class Biblioteca extends ChangeNotifier {
         if (b != termo) b
     ];
     _p.setStringList('buscas', _buscas);
+    notifyListeners();
+  }
+
+  // ---- Playlists
+
+  List<Playlist> get playlists => _playlists;
+
+  Playlist? playlist(String id) =>
+      _playlists.where((p) => p.id == id).firstOrNull;
+
+  /// Devolve o id da nova.
+  String criarPlaylist(String nome) {
+    final id = '${DateTime.now().microsecondsSinceEpoch}';
+    _guardarPlaylists([Playlist(id, nome.trim()), ..._playlists]);
+    return id;
+  }
+
+  void renomearPlaylist(String id, String nome) =>
+      _mudarPlaylist(id, (p) => p.copia(nome: nome.trim()));
+
+  void apagarPlaylist(String id) => _guardarPlaylists([
+        for (final p in _playlists)
+          if (p.id != id) p
+      ]);
+
+  /// Põe no fim, ou tira se já estava.
+  void alternarNaPlaylist(String id, ItemVideo v) => _mudarPlaylist(
+        id,
+        (p) => p.copia(
+          itens: p.tem(v.id)
+              ? [
+                  for (final x in p.itens)
+                    if (x.id != v.id) x
+                ]
+              : [...p.itens, v],
+        ),
+      );
+
+  void moverNaPlaylist(String id, int de, int para) =>
+      _mudarPlaylist(id, (p) => p.copia(itens: mover(p.itens, de, para)));
+
+  void _mudarPlaylist(String id, Playlist Function(Playlist) f) =>
+      _guardarPlaylists([for (final p in _playlists) p.id == id ? f(p) : p]);
+
+  void _guardarPlaylists(List<Playlist> lista) {
+    _playlists = lista;
+    _p.setStringList(
+        'playlists', [for (final p in lista) jsonEncode(p.paraJson())]);
     notifyListeners();
   }
 

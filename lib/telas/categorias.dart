@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../componentes/basicos.dart';
+import '../componentes/ordenar_etiquetas.dart';
 import '../estado/anno.dart';
 import '../tema/tema.dart';
 
@@ -43,6 +44,10 @@ class _FolhaState extends State<_Folha> {
       listenable: ajustes,
       builder: (context, _) {
         final ligadas = {for (final x in ajustes.ligadas) x.id};
+        final outras = [
+          for (final x in ajustes.todas)
+            if (!ligadas.contains(x.id)) x
+        ];
         return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -59,21 +64,39 @@ class _FolhaState extends State<_Folha> {
                           style: Letras.folha),
                       const SizedBox(height: 4),
                       Text(
-                          'Escolha o que aparece no Início. Segure uma para '
-                          'trazer para a frente ou apagar.',
+                          'No Início, nesta ordem. Segure e arraste para mudar, '
+                          'ou toque para tirar.',
                           style: Letras.detalhe.copyWith(color: c.textoSuave)),
                     ]),
               ),
               const SizedBox(height: 16),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final x in ajustes.todas)
-                  Etiqueta(
-                    texto: x.nome,
-                    ativa: ligadas.contains(x.id),
-                    onTap: () => ajustes.alternarCategoria(x.id),
-                    onLongPress: () => _segurar(x.id, x.nome, x.propria),
-                  ),
-              ]),
+              EtiquetasOrdenaveis(
+                itens: [
+                  for (final x in ajustes.ligadas) (id: x.id, nome: x.nome)
+                ],
+                aoTocar: ajustes.alternarCategoria,
+                aoOrdenar: ajustes.ordenarCategorias,
+              ),
+              if (outras.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 18, 6, 10),
+                  child: Text(
+                      outras.any((x) => x.propria)
+                          ? 'Fora do Início. Segure uma sua para apagar.'
+                          : 'Fora do Início',
+                      style: Letras.detalhe.copyWith(color: c.textoSuave)),
+                ),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final x in outras)
+                    Etiqueta(
+                      texto: x.nome,
+                      ativa: false,
+                      onTap: () => ajustes.alternarCategoria(x.id),
+                      onLongPress:
+                          x.propria ? () => _apagar(x.id, x.nome) : null,
+                    ),
+                ]),
+              ],
               const SizedBox(height: 16),
               CampoDeTexto(
                 controle: _nova,
@@ -94,7 +117,7 @@ class _FolhaState extends State<_Folha> {
     );
   }
 
-  Future<void> _segurar(String id, String nome, bool propria) {
+  Future<void> _apagar(String id, String nome) {
     final ajustes = Anno.de(context).ajustes;
     return abrirFolha<void>(
       context,
@@ -105,27 +128,20 @@ class _FolhaState extends State<_Folha> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 0, 6, 14),
-                  child: Text(nome, style: Letras.folha)),
-              Etiqueta(
-                  texto: 'Trazer para a frente',
-                  ativa: false,
-                  larga: true,
+                  padding: const EdgeInsets.fromLTRB(6, 0, 6, 18),
+                  child: Text('Apagar "$nome"?', style: Letras.folha)),
+              BotaoCheio(
+                  texto: 'Apagar',
                   onTap: () {
-                    ajustes.trazerParaFrente(id);
+                    ajustes.apagarCategoria(id);
                     Navigator.pop(context);
                   }),
-              if (propria) ...[
-                const SizedBox(height: 8),
-                Etiqueta(
-                    texto: 'Apagar',
-                    ativa: false,
-                    larga: true,
-                    onTap: () {
-                      ajustes.apagarCategoria(id);
-                      Navigator.pop(context);
-                    }),
-              ],
+              const SizedBox(height: 8),
+              Etiqueta(
+                  texto: 'Cancelar',
+                  ativa: false,
+                  larga: true,
+                  onTap: () => Navigator.pop(context)),
             ]),
       ),
     );

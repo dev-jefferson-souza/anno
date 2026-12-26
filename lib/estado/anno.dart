@@ -33,6 +33,9 @@ class Anno {
   final aba = ValueNotifier(0);
   final canal = ValueNotifier<CanalAberto?>(null);
 
+  /// Id da playlist aberta. O canal pode abrir por cima dela.
+  final playlist = ValueNotifier<String?>(null);
+
   Future<void> tocar(ItemVideo v, List<ItemVideo> fila) =>
       reprodutor.tocar(v, fila, modo: ajustes.modoPara(v));
 
