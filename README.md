@@ -1,3 +1,5 @@
+<img src="ferramentas/icone/anno.svg" width="96" alt="Logo do Anno, a letra a com uma barra vermelha">
+
 # Anno
 
 O YouTube até o ano que você escolher. Marque **Até 2017** e a busca, o Início, as recomendações e os comentários param ali.
