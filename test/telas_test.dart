@@ -257,7 +257,9 @@ void main() {
       await t.drag(tela, const Offset(0, -1500));
       await b.assentar();
       expect(find.text('Para ouvir'), findsNothing);
-      await t.drag(tela, const Offset(0, 1500));
+      // Como o dedo: a faixa volta a existir no meio do caminho.
+      await t.timedDrag(
+          tela, const Offset(0, 1500), const Duration(milliseconds: 600));
       await b.assentar();
     }
 
