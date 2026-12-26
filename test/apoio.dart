@@ -77,6 +77,10 @@ class CatalogoFalso implements Catalogo {
       Pagina(outros);
 
   @override
+  Future<({String id, String nome})?> donoDe(ItemVideo item) async =>
+      (id: 'dono', nome: item.canal);
+
+  @override
   Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo p) async =>
       const Pagina([
         Comentario('@ana', 'Botei no repeat e não consigo parar.', 'há 9 anos'),
@@ -250,6 +254,22 @@ class Bancada {
     await assentar();
   }
 
-  Future<void> foto(String nome) =>
-      expectLater(find.byType(AnnoApp), matchesGoldenFile('telas/$nome.png'));
+  /// Com as sombras de verdade. O teste costuma trocá-las por blocos.
+  Future<void> foto(String nome) async {
+    Future<void> sombras(bool reais) async {
+      debugDisableShadows = !reais;
+      void repintar(RenderObject o) {
+        o.markNeedsPaint();
+        o.visitChildren(repintar);
+      }
+
+      repintar(t.renderObject(find.byType(AnnoApp)));
+      await t.pump();
+    }
+
+    await sombras(true);
+    await expectLater(
+        find.byType(AnnoApp), matchesGoldenFile('telas/$nome.png'));
+    await sombras(false);
+  }
 }

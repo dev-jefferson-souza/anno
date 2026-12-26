@@ -36,5 +36,8 @@ abstract interface class Catalogo {
   Future<List<String>> sugestoes(String inicio);
   Future<List<ItemVideo>> relacionados(ItemVideo item, Periodo periodo);
   Future<Pagina<ItemVideo>> canal(String id, String nome, Periodo periodo);
+
+  /// Quem publicou, quando o item não sabe.
+  Future<({String id, String nome})?> donoDe(ItemVideo item);
   Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo periodo);
 }

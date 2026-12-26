@@ -3,15 +3,27 @@ import 'package:flutter/material.dart';
 import '../tema/tema.dart';
 import 'movimento.dart';
 
-List<BoxShadow> sombraAlta(Cores c) =>
-    [BoxShadow(color: c.sombra, blurRadius: 36, offset: const Offset(0, 14))];
+List<BoxShadow> _luz(Cores c, double forca) => [
+      if (c.brilho.a > 0)
+        BoxShadow(
+            color: c.brilho,
+            blurRadius: 14 * forca,
+            offset: Offset(-4 * forca, -5 * forca)),
+    ];
+
+/// Peças que flutuam: dock, folhas e botões do player.
+List<BoxShadow> sombraAlta(Cores c) => [
+      ..._luz(c, 1),
+      BoxShadow(color: c.sombra, blurRadius: 32, offset: const Offset(0, 14)),
+    ];
 
 List<BoxShadow> sombraDeCapa(Cores c) => [
+      ..._luz(c, .9),
       BoxShadow(
           color: c.sombra,
-          blurRadius: 24,
-          spreadRadius: -8,
-          offset: const Offset(0, 14))
+          blurRadius: 26,
+          spreadRadius: -4,
+          offset: const Offset(0, 14)),
     ];
 
 /// Badge de categoria, filtro ou opção.
@@ -227,7 +239,8 @@ Future<T?> abrirFolha<T>(BuildContext context, String nome, Widget conteudo) =>
               child: DecoratedBox(
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(Medidas.cantoFolha),
-                    boxShadow: sombraAlta(c)),
+                    // Sobre o fundo escurecido, o brilho do claro sobra.
+                    boxShadow: [BoxShadow(color: c.sombra, blurRadius: 32)]),
                 child: Material(
                   color: c.elevada,
                   clipBehavior: Clip.antiAlias,
@@ -235,7 +248,8 @@ Future<T?> abrirFolha<T>(BuildContext context, String nome, Widget conteudo) =>
                       borderRadius: BorderRadius.circular(Medidas.cantoFolha),
                       side: BorderSide(color: c.brilhoDaBorda)),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
+                    constraints:
+                        const BoxConstraints(minWidth: 520, maxWidth: 520),
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
                       child: conteudo,

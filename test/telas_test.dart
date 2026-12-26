@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:videos/dados/fonte_de_videos.dart';
 import 'package:videos/estado/guardado.dart';
 import 'package:videos/player/reprodutor.dart';
+import 'package:videos/telas/player_audio.dart';
 
 import 'apoio.dart';
 
@@ -132,6 +134,63 @@ void main() {
     await b.tocarEm(find.text('Ver Canal de exemplo'));
     expect(find.bySemanticsLabel('Voltar'), findsOneWidget);
     await b.foto('canal');
+  });
+
+  testWidgets('do player, os três pontos levam ao canal', (t) async {
+    final b = await Bancada.montar(t);
+    await b.anno.tocar(musicas[1], musicas);
+    await b.assentar();
+    await b.tocarEm(find.text('Lil Skies').last);
+    await b.tocarEm(find.bySemanticsLabel('Opções'));
+    await b.tocarEm(find.text('Ver Lil Skies'));
+    expect(find.bySemanticsLabel('Fechar player'), findsNothing);
+    expect(find.bySemanticsLabel('Voltar'), findsOneWidget);
+    expect(find.text('Hollow Knight: começo da jornada'), findsOneWidget);
+    // Item antigo, salvo sem saber de quem é.
+    b.anno.canal.value = null;
+    await b.assentar();
+    await b.anno.tocar(
+        ItemVideo(
+            id: '3',
+            titulo: 'Sem dono',
+            canal: 'Alguém',
+            capa: Uri.parse('https://exemplo.test/3')),
+        const []);
+    await b.assentar();
+    await b.tocarEm(find.text('Alguém').last);
+    await b.tocarEm(find.bySemanticsLabel('Ver Alguém'));
+    expect(b.anno.canal.value?.id, 'dono');
+  });
+
+  testWidgets('rolar a lista encolhe a capa sem animar a entrada', (t) async {
+    final b = await Bancada.montar(t);
+    await b.anno.tocar(musicas[0], musicas);
+    await b.assentar();
+    await b.tocarEm(find.text('XXXTENTACION').last);
+    final antes = t.element(find.byType(PageView));
+    double altura() => t.getSize(find.byType(CapasQueEncolhem)).height;
+    final cheia = altura();
+    await t.drag(find.text('XO TOUR Llif3'), const Offset(0, -160));
+    await t.pump();
+    // Mesmo elemento o tempo todo: só o tamanho muda.
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.element(find.byType(PageView)), same(antes));
+    }
+    await b.assentar();
+    expect(altura(), lessThan(cheia / 2));
+    await b.foto('player_audio_rolado');
+  });
+
+  testWidgets('tema claro', (t) async {
+    final b = await Bancada.montar(t, guardado: {'escuro': false});
+    await b.anno.tocar(musicas[1], musicas);
+    await b.assentar();
+    await b.foto('claro_inicio');
+    await b.tocarEm(find.text('Lil Skies').last);
+    await b.foto('claro_player');
+    await b.tocarEm(find.bySemanticsLabel('Timer para dormir'));
+    await b.foto('claro_folha');
   });
 
   // Nada pode estourar em celular pequeno, em nenhum tamanho.

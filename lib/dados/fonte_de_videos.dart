@@ -37,6 +37,19 @@ class ItemVideo {
         visualizacoes: visualizacoes,
       );
 
+  /// Dentro do próprio canal, o YouTube não repete de quem é o vídeo.
+  ItemVideo doCanal(String id, String nome) => ItemVideo(
+        id: this.id,
+        titulo: titulo,
+        canal: canal.isEmpty ? nome : canal,
+        capa: capa,
+        duracao: duracao,
+        dataTexto: dataTexto,
+        canalId: canalId ?? id,
+        musica: musica,
+        visualizacoes: visualizacoes,
+      );
+
   Map<String, Object?> paraJson() => {
         'id': id,
         'titulo': titulo,

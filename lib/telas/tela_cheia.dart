@@ -107,7 +107,7 @@ class _TelaCheiaState extends State<TelaCheia> {
               Color(0xCC000000),
             ]))))),
         SafeArea(
-          minimum: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+          minimum: const EdgeInsets.fromLTRB(44, 20, 44, 32),
           child: Column(children: [
             Row(children: [
               BotaoRedondo(

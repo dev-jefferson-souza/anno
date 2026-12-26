@@ -12,6 +12,7 @@ class Cores {
     required this.acao,
     required this.destaque,
     required this.sombra,
+    required this.brilho,
     required this.brilhoDaBorda,
     required this.luzAmbiente,
   });
@@ -29,10 +30,17 @@ class Cores {
   /// Vermelho para ícone e texto sobre o fundo.
   final Color destaque;
   final Color sombra;
+
+  /// No claro a sombra se inverte: a peça recebe luz por cima e só um toque
+  /// azulado embaixo. No escuro não existe.
+  final Color brilho;
   final Color brilhoDaBorda;
 
   /// Força da capa desfocada atrás do player.
   final double luzAmbiente;
+
+  /// Detalhe por cima da cor da capa, onde o texto suave some.
+  Color get textoDoFlutuante => texto.withValues(alpha: .78);
 
   static const escuro = Cores(
     fundo: Color(0xFF000000),
@@ -44,22 +52,24 @@ class Cores {
     acao: Color(0xFFE3142A),
     destaque: Color(0xFFFF4A57),
     sombra: Color(0x99000000),
+    brilho: Color(0x00FFFFFF),
     brilhoDaBorda: Color(0x17FFFFFF),
     luzAmbiente: .6,
   );
 
   static const claro = Cores(
-    fundo: Color(0xFFF6F6F7),
-    texto: Color(0xFF111113),
-    textoSuave: Color(0xFF5D5D64),
-    badge: Color(0xFFE7E7EA),
+    fundo: Color(0xFFEEF0F4),
+    texto: Color(0xFF14161C),
+    textoSuave: Color(0xFF565B68),
+    badge: Color(0xFFDFE3EA),
     elevada: Color(0xFFFFFFFF),
-    trilho: Color(0x29000000),
+    trilho: Color(0x2414161C),
     acao: Color(0xFFD90F25),
-    destaque: Color(0xFFC80D21),
-    sombra: Color(0x2B181828),
-    brilhoDaBorda: Color(0x00FFFFFF),
-    luzAmbiente: .42,
+    destaque: Color(0xFFC30C20),
+    sombra: Color(0x33667089),
+    brilho: Color(0xF2FFFFFF),
+    brilhoDaBorda: Color(0xB3FFFFFF),
+    luzAmbiente: .5,
   );
 
   static Cores de(BuildContext context) =>
