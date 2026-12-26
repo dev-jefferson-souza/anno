@@ -4,6 +4,16 @@ Nome do app: **Anno** (provisório). Identificador interno: `dev.jefferson.video
 
 App pessoal em Flutter, para Android (APK) e iPhone (IPA via SideStore), que mostra só vídeos até um ano, ou só de um ano. Sem login, sem servidor, sem anúncios próprios e sem custo. Não será publicado em loja.
 
+**Situação:** Fases 0 a 4 escritas. Falta o dono testar no celular e a Fase 5 (iPhone).
+
+**Mudanças em relação ao plano abaixo**
+
+- A extração das faixas (`fonte_explode.dart` e `solucionador_quickjs.dart`) é mantida pelo dono do projeto.
+- Busca, relacionados, canal e comentários ficam em `catalogo_youtube.dart`, atrás da interface `Catalogo`.
+- Sem Riverpod e sem Drift: `ChangeNotifier` e `shared_preferences` bastam.
+- A busca confia nas datas de `before:` e `after:` e não abre mais vídeo por vídeo.
+- A qualidade do vídeo ainda não tem ajuste. O teto é 720p.
+
 ## Como trabalhar neste plano
 
 - Tudo é feito pelo Opus, em sequência. Faça **uma fase por vez** e pare no portão de cada uma. Só o dono do projeto pode testar no celular.
