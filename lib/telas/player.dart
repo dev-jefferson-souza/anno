@@ -90,6 +90,8 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
                 _topo(r),
                 const SizedBox(height: 14),
                 GestureDetector(
+                  // Senão a capa inteira herda o nome do botão dentro dela.
+                  excludeFromSemantics: true,
                   onVerticalDragEnd: (d) {
                     if ((d.primaryVelocity ?? 0) > 300) Navigator.pop(context);
                   },
