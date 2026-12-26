@@ -39,7 +39,9 @@ jobs:
         run: pipx run ruff==0.14.5 check ferramentas
       - name: Lint dos workflows
         run: |
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.8/scripts/download-actionlint.bash) 1.7.8
+          # O GitHub às vezes devolve 503 aqui. Insiste antes de reprovar.
+          curl -fsSL --retry 6 --retry-all-errors -o /tmp/baixar.bash https://raw.githubusercontent.com/rhysd/actionlint/v1.7.8/scripts/download-actionlint.bash
+          for i in 1 2 3 4; do bash /tmp/baixar.bash 1.7.8 && break; sleep $((i * 5)); done
           ./actionlint -color
 
   testes:
