@@ -20,7 +20,8 @@ class TelaDeInicio extends StatelessWidget {
   Widget build(BuildContext context) {
     final anno = Anno.de(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([anno.ajustes, anno.inicio]),
+      listenable:
+          Listenable.merge([anno.ajustes, anno.inicio, anno.biblioteca]),
       builder: (context, _) {
         final periodo = anno.ajustes.periodo;
         final ligadas = anno.ajustes.ligadas;
@@ -218,7 +219,11 @@ class _ParaOuvir extends StatelessWidget {
         if (lista.vazia || (lista.erro != null && lista.itens.isEmpty)) {
           return const SizedBox.shrink();
         }
-        final itens = lista.itens.take(12).toList();
+        final b = Anno.de(context).biblioteca;
+        final itens = lista.itens
+            .where((v) => !b.escondido(v.id))
+            .take(12)
+            .toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const _Titulo('Para ouvir'),
           SizedBox(
@@ -270,7 +275,12 @@ class _Secao extends StatelessWidget {
     return ListenableBuilder(
       listenable: lista,
       builder: (context, _) {
-        final itens = lista.itens.skip(pular).take(quantos).toList();
+        final b = Anno.de(context).biblioteca;
+        final itens = lista.itens
+            .skip(pular)
+            .where((v) => !b.escondido(v.id))
+            .take(quantos)
+            .toList();
         if (itens.isEmpty && !lista.carregando && lista.comecou) {
           return const SizedBox.shrink();
         }

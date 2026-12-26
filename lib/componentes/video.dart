@@ -240,6 +240,8 @@ Future<void> abrirOpcoes(BuildContext context, ItemVideo v) {
                           Navigator.of(context).popUntil((r) => r.isFirst);
                           anno.canal.value = (id: v.canalId!, nome: v.canal);
                         })),
+              _Opcao(Icons.not_interested_rounded, 'Não quero ver isso',
+                  () => fechar(() => anno.biblioteca.esconder(v.id))),
               _Opcao(Icons.open_in_new_rounded, 'Abrir no YouTube',
                   () => fechar(() => abrirNoYoutube(v.id))),
             ]);

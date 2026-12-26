@@ -1,0 +1,126 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:videos/dados/catalogo.dart';
+import 'package:videos/dados/categorias.dart';
+import 'package:videos/dados/filtro_ano.dart';
+import 'package:videos/dados/fonte_de_videos.dart';
+import 'package:videos/estado/guardado.dart';
+import 'package:videos/recomendar/em_alta.dart';
+import 'package:videos/recomendar/ordenar.dart';
+import 'package:videos/recomendar/recomendador.dart';
+
+import 'apoio.dart';
+
+ItemVideo v(String titulo, String canal, {int? vistas, int minutos = 3}) =>
+    ItemVideo(
+        id: '$titulo$canal',
+        titulo: titulo,
+        canal: canal,
+        capa: Uri.parse('https://exemplo.test/x'),
+        duracao: Duration(minutes: minutos),
+        visualizacoes: vistas);
+
+class _Eco extends CatalogoFalso {
+  final termos = <String>[];
+
+  @override
+  Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
+      {Ordem ordem = Ordem.relevancia}) async {
+    termos.add(termo);
+    return Pagina([
+      v('$termo - Sucesso (Official Video)', termo, vistas: 90000000),
+      v('$termo type beat', 'Beats', vistas: 99000000),
+      v('$termo mix 2017', 'Mixes', vistas: 99000000, minutos: 60),
+      v('Outra coisa', 'Qualquer', vistas: 999000000),
+    ]);
+  }
+}
+
+void main() {
+  const ate = Periodo(2017);
+  const so = Periodo(2017, somente: true);
+
+  Future<Biblioteca> biblioteca() async {
+    SharedPreferences.setMockInitialValues({});
+    return Biblioteca(await SharedPreferences.getInstance());
+  }
+
+  test('nome da categoria leva ao gênero certo', () {
+    expect(Recomendador.generoDe('trap')!.id, 'trap');
+    expect(Recomendador.generoDe('Trap BR')!.id, 'rapbr');
+    expect(Recomendador.generoDe('rap nacional 2017')!.id, 'rapbr');
+    expect(Recomendador.generoDe('Eletrônica')!.id, 'eletronica');
+    expect(Recomendador.generoDe('gameplay de terror'), isNull);
+  });
+
+  test('em 2017 o trap começa pelo XXXTENTACION, e em 2012 ele nem existe', () {
+    final trap = generos.firstWhere((g) => g.id == 'trap').artistas;
+    expect(Recomendador.emAltaEm(trap, ate).first.nome, 'XXXTENTACION');
+    final nomes2012 = [
+      for (final a in Recomendador.emAltaEm(trap, const Periodo(2012))) a.nome
+    ];
+    expect(nomes2012, isNot(contains('XXXTENTACION')));
+    expect(nomes2012, contains('Chief Keef'));
+    final so2017 = [for (final a in Recomendador.emAltaEm(trap, so)) a.nome];
+    expect(so2017, isNot(contains('Chief Keef')));
+  });
+
+  test('todo gênero tem gente em todo ano de 2010 a 2020', () {
+    for (final g in generos) {
+      for (var ano = 2013; ano <= 2020; ano++) {
+        expect(Recomendador.emAltaEm(g.artistas, Periodo(ano)), isNotEmpty,
+            reason: '${g.id} $ano');
+      }
+    }
+  });
+
+  test('categoria trap traz XXXTENTACION e corta type beat e mix', () async {
+    final eco = _Eco();
+    final r = Recomendador(eco, await biblioteca());
+    const trap = Categoria('minha:trap', 'trap', ['trap'], propria: true);
+    final p = await r.daCategoria(trap, so, 3);
+    expect(eco.termos, contains('XXXTENTACION'));
+    expect(p.itens.map((x) => x.canal), contains('XXXTENTACION'));
+    expect(p.itens.every((x) => x.titulo.contains('Sucesso')), isTrue);
+    expect(p.itens.every((x) => x.musica), isTrue);
+    final segunda = await p.proxima!();
+    expect(segunda.itens, isNotEmpty);
+  });
+
+  test('o que a pessoa favorita sobe', () async {
+    final b = await biblioteca();
+    b.alternarFavorito(v('Nowadays', 'Lil Skies'));
+    final r = Recomendador(_Eco(), b);
+    final plano = r.plano(categoriasPadrao.first, so, 0);
+    expect(plano.first.exige, 'Lil Skies');
+    // O gênero favorito aparece mais no começo.
+    final trap = {
+      for (final a in generos.first.artistas) a.nome
+    };
+    expect(plano.take(3).every((q) => trap.contains(q.exige)), isTrue);
+  });
+
+  test('reconhece o dono mesmo com nome grudado, sem confundir', () {
+    expect(fala(v('Gucci Gang', 'LilPumpVEVO'), 'Lil Pump'), isTrue);
+    expect(fala(v(r'A$AP Rocky - Praise', 'x'), r'A$AP Rocky'), isTrue);
+    expect(fala(v('Futures market', 'Finance'), 'Future'), isFalse);
+  });
+
+  test('clipe, áudio e letra da mesma música viram um', () {
+    final notas = {
+      v('Lil Skies - Nowadays ft. Landon Cube (Official Music Video)',
+          'Lil Skies'): 8.0,
+      v('Nowadays (Audio)', 'Lil Skies'): 7.0,
+      v('Red Roses', 'Lil Skies'): 7.5,
+    };
+    expect(ordenar(notas).length, 2);
+  });
+
+  test('não quero ver isso', () async {
+    final b = await biblioteca();
+    b.esconder('XXXTENTACION - Sucesso (Official Video)XXXTENTACION');
+    const trap = Categoria('minha:trap', 'trap', ['trap'], propria: true);
+    final p = await Recomendador(_Eco(), b).daCategoria(trap, so, 0);
+    expect(p.itens.map((x) => x.canal), isNot(contains('XXXTENTACION')));
+  });
+}

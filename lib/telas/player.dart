@@ -59,7 +59,7 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
     _rolou = false;
     final p = anno.ajustes.periodo;
     _relacionados = listaDeVideos(() async {
-      final r = await anno.catalogo.relacionados(v, p);
+      final r = await anno.recomendador.parecidos(v, p);
       // Mantém a música tocando quando a fila acaba.
       if (anno.reprodutor.atual.value?.id == v.id &&
           proximos(anno.reprodutor).length < 3) {

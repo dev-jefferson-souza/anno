@@ -7,6 +7,7 @@ import '../dados/categorias.dart';
 import '../dados/filtro_ano.dart';
 import '../dados/fonte_de_videos.dart';
 import '../diagnostico.dart';
+import '../recomendar/recomendador.dart';
 import 'guardado.dart';
 
 /// Lista que carrega aos poucos. Só busca quando alguém pede.
@@ -87,12 +88,12 @@ ListaPaginada<ItemVideo> listaDeVideos(
 
 /// O que o Início mostra. Refaz tudo quando o período muda.
 class EstadoDoInicio extends ChangeNotifier {
-  EstadoDoInicio(this._catalogo, this._ajustes, this._biblioteca)
+  EstadoDoInicio(this._recomendador, this._ajustes, this._biblioteca)
       : _periodo = _ajustes.periodo {
     _ajustes.addListener(_conferir);
   }
 
-  final Catalogo _catalogo;
+  final Recomendador _recomendador;
   final Ajustes _ajustes;
   final Biblioteca _biblioteca;
   Periodo _periodo;
@@ -101,6 +102,7 @@ class EstadoDoInicio extends ChangeNotifier {
   int _sorteio = Random().nextInt(1000);
   final _porCategoria = <String, ListaPaginada<ItemVideo>>{};
   ListaPaginada<ItemVideo>? _recomendados;
+  Set<String> _base = const {};
 
   /// `null` é "Tudo".
   String? _categoria;
@@ -111,52 +113,22 @@ class EstadoDoInicio extends ChangeNotifier {
   }
 
   ListaPaginada<ItemVideo> lista(Categoria c) =>
-      _porCategoria[c.id] ??= listaDeVideos(() async {
-        final p = await _catalogo.buscar(
-            c.termoPara(_periodo.ano, _sorteio), _periodo);
-        return c.ehMusica ? _marcarMusica(p) : p;
-      });
-
-  static Pagina<ItemVideo> _marcarMusica(Pagina<ItemVideo> p) => Pagina(
-        [for (final v in p.itens) v.comoMusica()],
-        p.proxima == null
-            ? null
-            : () async => _marcarMusica(await p.proxima!()),
-      );
+      _porCategoria[c.id] ??= listaDeVideos(
+          () => _recomendador.daCategoria(c, _periodo, _sorteio));
 
   /// Sai do que a pessoa viu e favoritou. `null` enquanto não há nada.
   ListaPaginada<ItemVideo>? get recomendados {
-    if (_recomendados == null && _sementes.isNotEmpty) {
-      _recomendados = listaDeVideos(() async => Pagina(await _recomendar()));
+    final vistos = [for (final v in _biblioteca.historico.take(12)) v.id];
+    final novos = vistos.where((id) => !_base.contains(id)).length;
+    final temBase = vistos.isNotEmpty || _biblioteca.favoritos.isNotEmpty;
+    // Refaz quando o gosto recente mudou de verdade, não a cada vídeo.
+    if (temBase && (_recomendados == null || novos >= 5)) {
+      _base = vistos.toSet();
+      final p = _periodo;
+      _recomendados =
+          listaDeVideos(() async => Pagina(await _recomendador.paraVoce(p)));
     }
     return _recomendados;
-  }
-
-  List<ItemVideo> get _sementes => {
-        for (final v in [
-          ..._biblioteca.historico.take(6),
-          ..._biblioteca.favoritos.take(10),
-        ])
-          v.id: v
-      }.values.toList();
-
-  Future<List<ItemVideo>> _recomendar() async {
-    final sementes = _sementes..shuffle(Random(_sorteio));
-    final grupos = await Future.wait(sementes.take(2).map((v) => _catalogo
-        .relacionados(v, _periodo)
-        .catchError((Object _) => <ItemVideo>[])));
-    final recentes = {for (final v in _biblioteca.historico.take(30)) v.id};
-    final saida = <String, ItemVideo>{};
-    // Intercala as sementes, para uma não dominar.
-    final maior = grupos.fold(0, (m, g) => max(m, g.length));
-    for (var i = 0; i < maior; i++) {
-      for (final g in grupos) {
-        if (i < g.length && !recentes.contains(g[i].id)) {
-          saida.putIfAbsent(g[i].id, () => g[i]);
-        }
-      }
-    }
-    return saida.values.take(12).toList();
   }
 
   Future<void> atualizar() async {

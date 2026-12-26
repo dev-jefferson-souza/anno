@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../dados/catalogo.dart';
 import '../dados/fonte_de_videos.dart';
 import '../player/reprodutor.dart';
+import '../recomendar/recomendador.dart';
 import 'guardado.dart';
 import 'listas.dart';
 
@@ -16,13 +17,16 @@ class Anno {
     required this.biblioteca,
     required this.catalogo,
     required this.reprodutor,
-  }) : inicio = EstadoDoInicio(catalogo, ajustes, biblioteca);
+  }) : recomendador = Recomendador(catalogo, biblioteca) {
+    inicio = EstadoDoInicio(recomendador, ajustes, biblioteca);
+  }
 
   final Ajustes ajustes;
   final Biblioteca biblioteca;
   final Catalogo catalogo;
   final Reprodutor reprodutor;
-  final EstadoDoInicio inicio;
+  final Recomendador recomendador;
+  late final EstadoDoInicio inicio;
 
   final aba = ValueNotifier(0);
   final canal = ValueNotifier<CanalAberto?>(null);

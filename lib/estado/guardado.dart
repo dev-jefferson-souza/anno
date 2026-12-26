@@ -131,12 +131,14 @@ class Biblioteca extends ChangeNotifier {
   Biblioteca(this._p)
       : _favoritos = _ler(_p, 'favoritos'),
         _historico = _ler(_p, 'historico'),
-        _buscas = _p.getStringList('buscas') ?? const [];
+        _buscas = _p.getStringList('buscas') ?? const [],
+        _escondidos = {...?_p.getStringList('escondidos')};
 
   final SharedPreferences _p;
   List<ItemVideo> _favoritos;
   List<ItemVideo> _historico;
   List<String> _buscas;
+  final Set<String> _escondidos;
 
   static const _maximoDeHistorico = 200;
   static const _maximoDeBuscas = 12;
@@ -144,6 +146,15 @@ class Biblioteca extends ChangeNotifier {
   List<ItemVideo> get favoritos => _favoritos;
   List<ItemVideo> get historico => _historico;
   List<String> get buscas => _buscas;
+
+  /// "Não quero ver isso": some das recomendações.
+  bool escondido(String id) => _escondidos.contains(id);
+
+  void esconder(String id) {
+    _escondidos.add(id);
+    _p.setStringList('escondidos', _escondidos.toList());
+    notifyListeners();
+  }
 
   bool ehFavorito(String id) => _favoritos.any((v) => v.id == id);
 

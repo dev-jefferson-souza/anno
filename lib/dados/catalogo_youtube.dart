@@ -62,43 +62,16 @@ class CatalogoYoutube implements Catalogo {
 
   @override
   Future<List<ItemVideo>> relacionados(ItemVideo item, Periodo periodo) async {
-    final achados = <String, ItemVideo>{};
-    void juntar(Iterable<ItemVideo> lista) {
-      for (final v in lista) {
-        if (v.id != item.id) {
-          achados.putIfAbsent(
-              v.id, () => item.musica && pareceMusica(v) ? v.comoMusica() : v);
-        }
-      }
-    }
-
-    // Em "só esse ano" quase todo relacionado fica em dúvida. A busca, que
-    // filtra pela data exata, resolve melhor.
-    if (!periodo.somente) {
-      try {
-        final r = await _yt.videos.getRelatedVideos(await _abrir(item.id));
-        juntar([
-          for (final v in r ?? const <yt.Video>[])
-            if (!v.isLive &&
-                periodo.decidir(v.uploadDateRaw, DateTime.now()) ==
-                    Decisao.dentro)
-              _item(v),
-        ]);
-      } catch (e) {
-        anotar('Relacionados de ${item.id} falhou: $e');
-      }
-    }
-    if (achados.length < 8) {
-      juntar((await buscar(_assunto(item), periodo)).itens);
-    }
-    return achados.values.toList();
-  }
-
-  /// Em "Artista - Faixa" busca o artista. No resto, o próprio canal.
-  String _assunto(ItemVideo v) {
-    final corte = v.titulo.indexOf(' - ');
-    if (pareceMusica(v) && corte > 1) return v.titulo.substring(0, corte);
-    return v.canal.replaceAll(RegExp(r' - Topic$|VEVO$'), '');
+    // Em "só esse ano" quase todo relacionado fica em dúvida de data.
+    // O recomendador completa com buscas, que filtram pela data exata.
+    if (periodo.somente) return const [];
+    final r = await _yt.videos.getRelatedVideos(await _abrir(item.id));
+    return [
+      for (final v in r ?? const <yt.Video>[])
+        if (!v.isLive &&
+            periodo.decidir(v.uploadDateRaw, DateTime.now()) == Decisao.dentro)
+          _item(v),
+    ];
   }
 
   @override
@@ -161,5 +134,6 @@ class CatalogoYoutube implements Catalogo {
         capa: Uri.parse(v.thumbnails.mediumResUrl),
         duracao: v.duration,
         dataTexto: v.uploadDateRaw,
+        visualizacoes: v.engagement.viewCount,
       );
 }

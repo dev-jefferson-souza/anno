@@ -10,6 +10,7 @@ class ItemVideo {
     this.dataTexto,
     this.canalId,
     this.musica = false,
+    this.visualizacoes,
   });
 
   final String id;
@@ -22,6 +23,7 @@ class ItemVideo {
 
   /// Veio de uma área de música. Decide o modo Automático.
   final bool musica;
+  final int? visualizacoes;
 
   ItemVideo comoMusica() => ItemVideo(
         id: id,
@@ -32,6 +34,7 @@ class ItemVideo {
         dataTexto: dataTexto,
         canalId: canalId,
         musica: true,
+        visualizacoes: visualizacoes,
       );
 
   Map<String, Object?> paraJson() => {
