@@ -12,7 +12,8 @@ void main() {
       Trecho(s(12), s(20)),
     ]);
     expect(saltos.destino(Duration.zero), s(20));
-    expect(saltos.destino(s(5)), isNull, reason: 'a pessoa voltou de propósito');
+    expect(saltos.destino(s(5)), isNull,
+        reason: 'a pessoa voltou de propósito');
     expect(saltos.destino(s(100)), isNull);
     expect(saltos.destino(s(201)), s(230));
   });

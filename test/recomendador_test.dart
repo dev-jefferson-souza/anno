@@ -29,6 +29,7 @@ class _Eco extends CatalogoFalso {
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
       {Ordem ordem = Ordem.relevancia}) async {
     termos.add(termo);
+    if (falha != null) throw falha!;
     return Pagina([
       v('$termo - Sucesso (Official Video)', termo, vistas: 90000000),
       v('$termo type beat', 'Beats', vistas: 99000000),
@@ -173,9 +174,21 @@ void main() {
     expect(b.itens.first.visualizacoes, a.itens.first.visualizacoes);
     await g.buscar('Migos', ate);
     expect(eco.termos.length, 2);
+    // Ano que já acabou vale um mês. O atual, poucos dias.
+    const atual = Periodo(2026);
+    await g.buscar('Migos', atual);
     agora = agora.add(const Duration(days: 5));
     await g.buscar('Migos', so);
     expect(eco.termos.length, 3);
+    await g.buscar('Migos', atual);
+    expect(eco.termos.length, 4);
+    agora = agora.add(const Duration(days: 30));
+    await g.buscar('Migos', so);
+    expect(eco.termos.length, 5);
+    // Se o YouTube falhar, serve o que já tinha.
+    agora = agora.add(const Duration(days: 60));
+    eco.falha = Exception('barrado');
+    expect((await g.buscar('Migos', so)).itens, isNotEmpty);
   });
 
   test('não quero ver isso', () async {

@@ -39,7 +39,10 @@ class _TelaCheiaState extends State<TelaCheia> {
   void _agendar() {
     _some?.cancel();
     _some = Timer(const Duration(seconds: 3), () {
-      if (mounted && widget.r.tocando.value) setState(() => _visiveis = false);
+      if (!mounted) return;
+      // Com uma folha aberta por cima, os controles esperam.
+      if (!(ModalRoute.of(context)?.isCurrent ?? true)) return _agendar();
+      if (widget.r.tocando.value) setState(() => _visiveis = false);
     });
   }
 
@@ -171,8 +174,7 @@ class _TelaCheiaState extends State<TelaCheia> {
         builder: (context, _) {
           final f = b.ehFavorito(v.id);
           return BotaoRedondo(
-              icone:
-                  f ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              icone: f ? Icons.favorite_rounded : Icons.favorite_border_rounded,
               rotulo: f ? 'Tirar dos favoritos' : 'Favoritar',
               tamanho: 26,
               fundo: Colors.transparent,

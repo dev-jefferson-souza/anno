@@ -31,8 +31,7 @@ class CatalogoGuardado implements Catalogo {
     final chave = '$_prefixo${periodo.rotulo}|${ordem.name}|$termo';
     final salvo = _p.getString(chave);
     final velho = salvo == null ? null : _abrir(salvo);
-    final validade =
-        periodo.fim.isBefore(_agora()) ? _doPassado : _doAnoAtual;
+    final validade = periodo.fim.isBefore(_agora()) ? _doPassado : _doAnoAtual;
     if (velho != null && _agora().difference(velho.quando) < validade) {
       return Pagina(velho.itens);
     }

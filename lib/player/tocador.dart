@@ -171,8 +171,8 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
       _faixas = f;
       // Se já se sabe que o começo é conversa, nem abre nele.
       final pula = pularSemMusica && this.modo.value == Modo.audio;
-      await _abrir(
-          meu, (pula ? _saltos?.destino(Duration.zero) : null) ?? Duration.zero);
+      await _abrir(meu,
+          (pula ? _saltos?.destino(Duration.zero) : null) ?? Duration.zero);
     } catch (e) {
       if (meu == _pedido) _falhar(e);
     } finally {
