@@ -129,9 +129,7 @@ class _Aviso extends StatelessWidget {
               borderRadius: BorderRadius.circular(22)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(
-                frente
-                    ? Icons.fast_forward_rounded
-                    : Icons.fast_rewind_rounded,
+                frente ? Icons.fast_forward_rounded : Icons.fast_rewind_rounded,
                 size: 22,
                 color: Colors.white),
             const SizedBox(width: 8),
