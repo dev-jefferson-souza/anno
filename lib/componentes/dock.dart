@@ -79,13 +79,13 @@ class _Flutuante extends StatelessWidget {
                                   Text(v.titulo,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: Letras.item
-                                          .copyWith(color: c.texto)),
+                                      style:
+                                          Letras.item.copyWith(color: c.texto)),
                                   Text(v.canal,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: Letras.detalhe.copyWith(
-                                          color: c.textoDoFlutuante)),
+                                      style: Letras.detalhe
+                                          .copyWith(color: c.textoDoFlutuante)),
                                 ]),
                           ),
                         ]),

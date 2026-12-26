@@ -226,14 +226,14 @@ class CatalogoYoutube implements Catalogo {
 
   Future<Json> _pedir(Json dados, {String acao = 'next'}) =>
       _naFila(() => _http.sendPost(acao, {
-        'context': {
-          'client': {
-            'clientName': 'WEB',
-            'clientVersion': '2.20250312.04.00',
-            'hl': 'pt',
-            'gl': 'BR',
-          },
-        },
-        ...dados,
-      }));
+            'context': {
+              'client': {
+                'clientName': 'WEB',
+                'clientVersion': '2.20250312.04.00',
+                'hl': 'pt',
+                'gl': 'BR',
+              },
+            },
+            ...dados,
+          }));
 }

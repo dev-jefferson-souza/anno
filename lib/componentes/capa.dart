@@ -103,6 +103,7 @@ class _TomDaCapaState extends State<TomDaCapa> {
   Widget build(BuildContext context) => TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: _tom),
         duration: const Duration(milliseconds: 420),
-        builder: (context, cor, _) => widget.builder(context, cor ?? _tom ?? _padrao),
+        builder: (context, cor, _) =>
+            widget.builder(context, cor ?? _tom ?? _padrao),
       );
 }
