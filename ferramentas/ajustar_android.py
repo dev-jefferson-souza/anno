@@ -59,5 +59,5 @@ propriedades.write_text(
 codigo = Path("android/app/src/main/kotlin/dev/jefferson/videos")
 if not codigo.is_dir():
     raise SystemExit(f"O modelo do Flutter mudou, não achei: {codigo}")
-shutil.copy("ferramentas/android/Anno.kt", codigo)
-shutil.copy("ferramentas/android/proguard-rules.pro", "android/app")
+shutil.copy("ferramentas/nativo/Anno.kt", codigo)
+shutil.copy("ferramentas/nativo/proguard-rules.pro", "android/app")
