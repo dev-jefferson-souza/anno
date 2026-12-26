@@ -77,6 +77,25 @@ class Recomendador {
   final Biblioteca _biblioteca;
   final Random _sorte;
 
+  /// O que já apareceu no Início desde que o app abriu.
+  final _mostrados = <String>{};
+
+  /// Ao atualizar, estes vão para o fim das próximas levas. Não somem: se não
+  /// houver outros, voltam a aparecer.
+  void jaMostrados(Iterable<String> ids) {
+    for (final id in ids) {
+      _mostrados
+        ..remove(id)
+        ..add(id);
+    }
+    while (_mostrados.length > 400) {
+      _mostrados.remove(_mostrados.first);
+    }
+  }
+
+  /// Maior que qualquer diferença de nota.
+  double _repetido(ItemVideo v) => _mostrados.contains(v.id) ? -100 : 0;
+
   static const _porRodada = 3;
 
   /// Uma leva só volta com menos que isto depois de tentar algumas rodadas.
@@ -201,10 +220,22 @@ class Recomendador {
       );
 
   /// O plano de buscas de uma categoria, do mais importante ao resto.
-  List<Consulta> plano(Categoria c, Periodo p, int sorteio) => _aprofundar([
-        for (final q in _base(c, p, sorteio))
-          if (q.exige == null || _biblioteca.gostoDe(q.exige!) >= 0) q
-      ]);
+  ///
+  /// [variar] troca a ordem entre vizinhos. Quem é mais importante continua
+  /// no começo, mas não é sempre o mesmo nome que abre a lista.
+  List<Consulta> plano(Categoria c, Periodo p, int sorteio,
+      {bool variar = false}) {
+    final base = [
+      for (final q in _base(c, p, sorteio))
+        if (q.exige == null || _biblioteca.gostoDe(q.exige!) >= 0) q
+    ];
+    if (!variar) return _aprofundar(base);
+    final sorte = Random(sorteio);
+    return _aprofundar([
+      for (var i = 0; i < base.length; i += 6)
+        ...base.skip(i).take(6).toList()..shuffle(sorte),
+    ]);
+  }
 
   /// Depois de cada bloco de buscas novas, usa o que sobrou delas. No fim,
   /// vai para as páginas seguintes.
@@ -465,8 +496,8 @@ class Recomendador {
   /// [porRodada] e [minimo] valem só na primeira leva (ex.: resumo do Início);
   /// as páginas seguintes sempre usam o ritmo completo.
   Future<Pagina<ItemVideo>> daCategoria(Categoria c, Periodo p, int sorteio,
-          {int? porRodada, int? minimo}) =>
-      _rodada(plano(c, p, sorteio), 0, p, {},
+          {int? porRodada, int? minimo, bool variar = false}) =>
+      _rodada(plano(c, p, sorteio, variar: variar), 0, p, {},
           musica: c.ehMusica || (c.propria && generoDe(c.nome) != null),
           jogo: c.id == 'games',
           porRodada: porRodada ?? _porRodada,
@@ -493,7 +524,8 @@ class Recomendador {
       var falhas = 0;
       await Future.wait(trecho.map((q) async {
         try {
-          final bons = _melhores(await _ler(q, p), q, p, agora, jogo: jogo);
+          final bons = _melhores(await _ler(q, p), q, p, agora,
+              jogo: jogo, variar: true);
           notas.addAll(bons);
           if (q.deQuem) certos.addAll([for (final v in bons.keys) v.id]);
         } catch (e) {
@@ -625,7 +657,7 @@ class Recomendador {
 
   Map<ItemVideo, double> _melhores(
       List<ItemVideo> itens, Consulta q, Periodo p, DateTime agora,
-      {bool jogo = false}) {
+      {bool jogo = false, bool variar = false}) {
     final bons = {
       for (final v in itens)
         if (!_biblioteca.escondido(v.id) &&
@@ -634,7 +666,8 @@ class Recomendador {
             (!jogo || q.garantida || ehDeJogo(v, _jogos)) &&
             (!q.musica || _ehMusica(v, garantida: q.exige != null)))
           (q.musica ? v.comoMusica() : v):
-              nota(v, p, agora, reforco: q.reforco + _querMais(v))
+              nota(v, p, agora, reforco: q.reforco + _querMais(v)) +
+                  (variar ? _repetido(v) : 0)
     };
     final ordem = bons.keys.toList()
       ..sort((a, b) => bons[b]!.compareTo(bons[a]!));
@@ -644,7 +677,7 @@ class Recomendador {
   /// Parecidos com [item]: relacionados do YouTube, o mesmo artista e outros
   /// nomes do mesmo gênero e da mesma época.
   Future<List<ItemVideo>> parecidos(ItemVideo item, Periodo p,
-      {int outros = 2}) async {
+      {int outros = 2, bool variar = false}) async {
     final agora = DateTime.now();
     final musica = pareceMusica(item);
     final gosto = _gosto();
@@ -681,7 +714,8 @@ class Recomendador {
             (musica && !_ehMusica(v))) {
           continue;
         }
-        notas[musica ? v.comoMusica() : v] = nota(v, p, agora, reforco: 1);
+        notas[musica ? v.comoMusica() : v] =
+            nota(v, p, agora, reforco: 1) + (variar ? _repetido(v) : 0);
       }
     } catch (e) {
       anotar('Relacionados de ${item.id} falhou: $e');
@@ -695,7 +729,7 @@ class Recomendador {
         () async {
           try {
             final r = await _catalogo.buscar(q.termo, p, ordem: q.ordem);
-            final bons = _melhores(r.itens, q, p, agora);
+            final bons = _melhores(r.itens, q, p, agora, variar: variar);
             notas.addAll(bons);
             // O dono da música pode ser de fora; os colegas já vêm certos.
             if (q.deQuem && q != consultas.first) {
@@ -723,8 +757,9 @@ class Recomendador {
       sementes.putIfAbsent(simples(v.canal), () => v);
     }
     final escolhidas = sementes.values.toList()..shuffle(_sorte);
-    final grupos = await Future.wait(
-        escolhidas.take(2).map((v) => parecidos(v, p, outros: 1)));
+    final grupos = await Future.wait(escolhidas
+        .take(2)
+        .map((v) => parecidos(v, p, outros: 1, variar: true)));
     final vistos = {for (final v in _biblioteca.historico.take(60)) v.id};
     final saida = <ItemVideo>[];
     final maior = grupos.fold(0, (m, g) => max(m, g.length));

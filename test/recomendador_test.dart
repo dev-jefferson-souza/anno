@@ -41,6 +41,19 @@ class _Eco extends CatalogoFalso {
   }
 }
 
+/// Vinte músicas por busca, sempre as mesmas.
+class _Vinte extends CatalogoFalso {
+  @override
+  Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
+      {Ordem ordem = Ordem.relevancia}) async {
+    if (falha != null) throw falha!;
+    return Pagina([
+      for (var i = 0; i < 20; i++)
+        v('$termo - Faixa $i (Official Video)', termo, vistas: 1000000 - i)
+    ]);
+  }
+}
+
 class _SoJiuJitsu extends CatalogoFalso {
   @override
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
@@ -554,6 +567,65 @@ void main() {
           r.maisVistos(categoriasPadrao[1], so), throwsA(isA<EmDescanso>()));
       c.falha = null;
       expect((await r.maisVistos(categoriasPadrao[1], so)).itens, isNotEmpty);
+    });
+  });
+
+  group('atualizar o Início', () {
+    late _Vinte catalogo;
+    late EstadoDoInicio inicio;
+    final musica = categoriasPadrao.firstWhere((c) => c.ehMusica);
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({
+        'categorias': [musica.id]
+      });
+      final p = await SharedPreferences.getInstance();
+      final b = Biblioteca(p);
+      catalogo = _Vinte();
+      inicio = EstadoDoInicio(Recomendador(catalogo, b), Ajustes(p), b);
+      await inicio.lista(musica).recarregar();
+    });
+
+    Set<String> naTela() => {for (final x in inicio.lista(musica).itens) x.id};
+
+    test('traz outros vídeos, mesmo com as buscas iguais', () async {
+      final vistos = <String>{};
+      for (var vez = 0; vez < 4; vez++) {
+        final agora = naTela();
+        expect(agora, isNotEmpty);
+        expect(agora.intersection(vistos), isEmpty, reason: 'vez $vez');
+        vistos.addAll(agora);
+        expect(await inicio.atualizar(), isTrue);
+      }
+    });
+
+    test('sem resposta, fica o que estava na tela', () async {
+      final antes = naTela();
+      catalogo.falha = Exception('sem internet');
+      expect(await inicio.atualizar(), isFalse);
+      expect(naTela(), antes);
+    });
+
+    test('a lista antiga fica até a nova chegar', () async {
+      final antes = naTela();
+      final espera = inicio.atualizar();
+      expect(naTela(), antes);
+      await espera;
+      expect(naTela(), isNot(antes));
+    });
+
+    test('sem outros para mostrar, repete em vez de ficar vazio', () async {
+      final p = await SharedPreferences.getInstance();
+      final b = Biblioteca(p);
+      final poucos = EstadoDoInicio(
+          Recomendador(
+              _Fixo([v('Artista - Única (Official Video)', 'Artista')]), b),
+          Ajustes(p),
+          b);
+      await poucos.lista(musica).recarregar();
+      final antes = poucos.lista(musica).itens.length;
+      await poucos.atualizar();
+      expect(poucos.lista(musica).itens, hasLength(antes));
     });
   });
 }
