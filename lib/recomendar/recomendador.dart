@@ -16,7 +16,8 @@ class Consulta {
       {this.exige,
       this.musica = false,
       this.ordem = Ordem.relevancia,
-      this.reforco = 0});
+      this.reforco = 0,
+      this.garantida = false});
 
   final String termo;
 
@@ -25,6 +26,9 @@ class Consulta {
   final bool musica;
   final Ordem ordem;
   final double reforco;
+
+  /// O nome exigido já diz que é da categoria, como um canal de jogos.
+  final bool garantida;
 }
 
 /// Decide o que mostrar. Não conhece o YouTube, só o [Catalogo].
@@ -123,7 +127,10 @@ class Recomendador {
       ];
     }
     if (c.ehMusica) {
-      final ordem = _generosPorGosto(gosto);
+      final ordem = [
+        for (final g in _generosPorGosto(gosto))
+          if (!p.brasil || generosDoBrasil.contains(g.id)) g
+      ];
       final temGosto = gosto.isNotEmpty;
       final filas = [
         for (final (i, g) in ordem.indexed)
@@ -144,11 +151,25 @@ class Recomendador {
       }
       return [...saida, ...geral];
     }
-    final nomes = switch (c.id) {
-      'games' => emAltaEm(jogosEmAlta, p),
-      'filmes' => emAltaEm(telasEmAlta, p),
-      _ => emAltaEm(canaisEmAlta[c.id] ?? const [], p),
-    };
+    final ehJogo = c.id == 'games';
+    final nomes = [
+      for (final e in switch (c.id) {
+        'games' => emAltaEm(p.brasil ? gamersDoBrasil : jogosEmAlta, p),
+        'filmes' => emAltaEm(telasEmAlta, p),
+        _ => emAltaEm(canaisEmAlta[c.id] ?? const [], p),
+      })
+        // Filme de fora com canal daqui também vale. O país decide depois.
+        if (!p.brasil ||
+            ehJogo ||
+            c.id == 'filmes' ||
+            nomesDoBrasil.contains(e.nome))
+          e
+    ];
+    final jogosDaqui = [
+      if (p.brasil && ehJogo)
+        for (final j in emAltaEm(jogosEmAlta, p).take(8))
+          Consulta('${j.nome} gameplay português', exige: j.nome),
+    ];
     if (nomes.isEmpty) {
       return [
         for (final g in geral) g,
@@ -157,17 +178,63 @@ class Recomendador {
       ];
     }
     final extra = switch (c.id) {
-      'games' => ' gameplay',
-      'filmes' => ' trailer',
+      'games' when !p.brasil => ' gameplay',
+      'filmes' => p.brasil ? ' trailer dublado' : ' trailer',
       _ => '',
     };
     // Os quatro mais fortes ficam; o resto varia a cada abertura.
     final variam = nomes.skip(4).take(14).toList()..shuffle(Random(sorteio));
     return [
-      for (final e in [...nomes.take(4), ...variam])
+      for (final (i, e) in [...nomes.take(4), ...variam].indexed) ...[
         Consulta(e.busca == null ? '${e.nome}$extra' : '${e.nome} ${e.busca}',
-            exige: e.nome),
+            exige: e.nome, garantida: ehJogo && p.brasil),
+        if (i < jogosDaqui.length) jogosDaqui[i],
+      ],
       ...geral,
+    ];
+  }
+
+  static final _jogos = [for (final j in jogosEmAlta) j.nome];
+
+  /// Quem com certeza é daqui, sem precisar perguntar o país.
+  static final _daqui = [
+    ...nomesDoBrasil,
+    for (final g in gamersDoBrasil) g.nome,
+    for (final g in generos)
+      if (generosDoBrasil.contains(g.id))
+        for (final a in g.artistas) a.nome,
+  ].map(simples).toSet();
+
+  static const _paisesPorVez = 12;
+
+  /// Tira o que não é de canal brasileiro. O título não serve de pista: o
+  /// YouTube traduz os de fora. Perguntar custa, então vai do melhor ao pior
+  /// e para em [_paisesPorVez] canais novos.
+  Future<List<ItemVideo>> _soDaqui(List<ItemVideo> itens, Periodo p) async {
+    if (!p.brasil) return itens;
+    final brasileiros = <String, bool>{};
+    final perguntar = <String>{};
+    for (final v in itens) {
+      final nome =
+          simples(v.canal).replaceAll(RegExp(r' ?(vevo|topic|oficial)$'), '');
+      final id = v.canalId;
+      if (_daqui.contains(nome)) {
+        brasileiros[v.canal] = true;
+      } else if (id != null && perguntar.length < _paisesPorVez) {
+        perguntar.add(id);
+      }
+    }
+    final daqui = <String>{};
+    await Future.wait(perguntar.map((id) async {
+      try {
+        if (await _catalogo.paisDoCanal(id) == 'Brasil') daqui.add(id);
+      } catch (e) {
+        anotar('País do canal $id falhou: $e');
+      }
+    }));
+    return [
+      for (final v in itens)
+        if ((brasileiros[v.canal] ?? false) || daqui.contains(v.canalId)) v
     ];
   }
 
@@ -183,11 +250,13 @@ class Recomendador {
   Future<Pagina<ItemVideo>> daCategoria(Categoria c, Periodo p, int sorteio) =>
       _rodada(plano(c, p, sorteio), 0, p,
           reserva: () => _catalogo.buscar(c.termoPara(p.ano, sorteio), p),
-          musica: c.ehMusica || (c.propria && generoDe(c.nome) != null));
+          musica: c.ehMusica || (c.propria && generoDe(c.nome) != null),
+          jogo: c.id == 'games');
 
   Future<Pagina<ItemVideo>> _rodada(List<Consulta> plano, int de, Periodo p,
       {required Future<Pagina<ItemVideo>> Function() reserva,
-      required bool musica}) async {
+      required bool musica,
+      required bool jogo}) async {
     final agora = DateTime.now();
     final trecho = plano.skip(de).take(_porRodada).toList();
     final notas = <ItemVideo, double>{};
@@ -196,14 +265,14 @@ class Recomendador {
     await Future.wait(trecho.map((q) async {
       try {
         final r = await _catalogo.buscar(q.termo, p, ordem: q.ordem);
-        notas.addAll(_melhores(r.itens, q, p, agora));
+        notas.addAll(_melhores(r.itens, q, p, agora, jogo: jogo));
       } catch (e) {
         falha = e;
         falhas++;
       }
     }));
     if (trecho.isNotEmpty && falhas == trecho.length) throw falha!;
-    var itens = ordenar(notas);
+    var itens = await _soDaqui(ordenar(notas), p);
     final proximo = de + _porRodada;
     final acabou = proximo >= plano.length;
     if (itens.length < 5) {
@@ -212,11 +281,14 @@ class Recomendador {
       final ids = {for (final v in itens) v.id};
       itens = [
         ...itens,
-        for (final v in r.itens)
-          if (!_biblioteca.escondido(v.id) &&
-              (!musica || _ehMusica(v)) &&
-              ids.add(v.id))
-            musica ? v.comoMusica() : v
+        ...await _soDaqui([
+          for (final v in r.itens)
+            if (!_biblioteca.escondido(v.id) &&
+                (!musica || _ehMusica(v)) &&
+                (!jogo || ehDeJogo(v, _jogos)) &&
+                ids.add(v.id))
+              musica ? v.comoMusica() : v
+        ], p),
       ];
       if (acabou) return Pagina(itens, r.proxima);
     }
@@ -225,7 +297,8 @@ class Recomendador {
         acabou
             ? null
             : () =>
-                _rodada(plano, proximo, p, reserva: reserva, musica: musica));
+                _rodada(plano, proximo, p,
+                reserva: reserva, musica: musica, jogo: jogo));
   }
 
   /// Título com "trap" não basta: aula de "shin trap" não é música.
@@ -237,11 +310,13 @@ class Recomendador {
           generos.any((g) => g.artistas.any((a) => fala(v, a.nome))));
 
   Map<ItemVideo, double> _melhores(
-      List<ItemVideo> itens, Consulta q, Periodo p, DateTime agora) {
+      List<ItemVideo> itens, Consulta q, Periodo p, DateTime agora,
+      {bool jogo = false}) {
     final bons = {
       for (final v in itens)
         if (!_biblioteca.escondido(v.id) &&
             (q.exige == null || fala(v, q.exige!)) &&
+            (!jogo || q.garantida || ehDeJogo(v, _jogos)) &&
             (!q.musica || _ehMusica(v, garantida: q.exige != null)))
           (q.musica ? v.comoMusica() : v): nota(v, p, agora, reforco: q.reforco)
     };
@@ -311,7 +386,7 @@ class Recomendador {
     ]);
     final faixa = chaveDaFaixa(item);
     notas.removeWhere((v, _) => v.id == item.id || chaveDaFaixa(v) == faixa);
-    return _semRepetirId(ordenar(notas));
+    return _soDaqui(_semRepetirId(ordenar(notas)), p);
   }
 
   /// "Para você": parte do que foi visto e favoritado.

@@ -21,6 +21,7 @@ class CatalogoGuardado implements Catalogo {
   static const _validade = Duration(days: 4);
   static const _maximo = 120;
   static const _prefixo = 'busca|';
+  static const _prefixoDoPais = 'pais|';
 
   @override
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
@@ -78,6 +79,17 @@ class CatalogoGuardado implements Catalogo {
   @override
   Future<({String id, String nome})?> donoDe(ItemVideo item) =>
       _fonte.donoDe(item);
+
+  /// O país de um canal não muda, então fica guardado de vez.
+  @override
+  Future<String> paisDoCanal(String canalId) async {
+    final chave = '$_prefixoDoPais$canalId';
+    final salvo = _p.getString(chave);
+    if (salvo != null) return salvo;
+    final pais = await _fonte.paisDoCanal(canalId);
+    await _p.setString(chave, pais);
+    return pais;
+  }
 
   @override
   Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo periodo) =>

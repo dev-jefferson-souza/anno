@@ -29,11 +29,11 @@ class TelaDeInicio extends StatelessWidget {
             ligadas.where((c) => c.id == anno.inicio.categoria).firstOrNull;
         return Column(children: [
           SizedBox(height: MediaQuery.paddingOf(context).top + 8),
-          Aparece(child: _Topo(rotulo: periodo.rotulo)),
+          Aparece(child: _Topo(rotulo: periodo.titulo)),
           Aparece(ordem: 1, child: _Badges(ligadas: ligadas)),
           Expanded(
             child: TrocaAnimada(
-              chave: '${periodo.rotulo} ${escolhida?.id}',
+              chave: '${periodo.titulo} ${escolhida?.id}',
               child: RefreshIndicator(
                 color: Cores.de(context).destaque,
                 backgroundColor: Cores.de(context).elevada,
@@ -69,12 +69,20 @@ class _Topo extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(left: Medidas.margem, right: 16),
         child: Row(children: [
-          Apertavel(
+          Expanded(
+            child: Align(
+            alignment: Alignment.centerLeft,
+            child: Apertavel(
             onTap: () => abrirAno(context),
             rotulo: '$rotulo. Mudar o ano',
             child: ExcludeSemantics(
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(rotulo, style: Letras.titulo),
+                Flexible(
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(rotulo, style: Letras.titulo)),
+                ),
                 const SizedBox(width: 10),
                 Container(
                   width: 28,
@@ -86,8 +94,8 @@ class _Topo extends StatelessWidget {
                 ),
               ]),
             ),
-          ),
-          const Spacer(),
+          ))),
+          const SizedBox(width: 12),
           BotaoRedondo(
               icone: Icons.tune_rounded,
               rotulo: 'Ajustes',

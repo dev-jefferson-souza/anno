@@ -108,3 +108,23 @@ List<ItemVideo> ordenar(Map<ItemVideo, double> notas) {
       return d != 0 ? d : posicao[a]!.compareTo(posicao[b]!);
     });
 }
+
+final _palavraDeJogo = RegExp(
+    r'\b(gameplays?|gamer|gamers|gaming|games|videogames?|video game|'
+    r'playthrough|walkthrough|speedrun|lets play|detonado|esports|multiplayer|'
+    r'single player|ps[1-5]|playstation|xbox|nintendo|steam|joguei|jogando|'
+    r'jogamos|zerando|zerei|jogos)\b');
+
+final _outroJogo = RegExp(
+    r'\b(nfl|nba|nhl|mlb|ufc|futebol|football|soccer|gols?|brasileirao|'
+    r'libertadores|champions league|premier league|la liga|copa|world cup|'
+    r'olympics?|olympic games|olimpiadas?|rodada|melhores momentos|highlights|'
+    r'hbo|squid games?|hunger games)\b');
+
+/// É de videogame? "Jogo" sozinho não conta: também é futebol.
+bool ehDeJogo(ItemVideo v, Iterable<String> conhecidos) {
+  final tudo = simples('${v.titulo} ${v.canal}');
+  // Jogo conhecido ganha: "Rocket League: melhores gols" é de videogame.
+  if (conhecidos.any((j) => fala(v, j)) && !tudo.contains('hbo')) return true;
+  return _palavraDeJogo.hasMatch(tudo) && !_outroJogo.hasMatch(tudo);
+}

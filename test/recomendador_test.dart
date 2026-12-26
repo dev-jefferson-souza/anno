@@ -50,6 +50,16 @@ class _SoJiuJitsu extends CatalogoFalso {
       ]);
 }
 
+class _Fixo extends CatalogoFalso {
+  _Fixo(this.itens);
+  final List<ItemVideo> itens;
+
+  @override
+  Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
+          {Ordem ordem = Ordem.relevancia}) async =>
+      Pagina(itens);
+}
+
 void main() {
   const ate = Periodo(2017);
   const so = Periodo(2017, somente: true);
@@ -174,5 +184,87 @@ void main() {
     const trap = Categoria('minha:trap', 'trap', ['trap'], propria: true);
     final p = await Recomendador(_Eco(), b).daCategoria(trap, so, 0);
     expect(p.itens.map((x) => x.canal), isNot(contains('XXXTENTACION')));
+  });
+
+  group('games', () {
+    final jogos = [for (final j in jogosEmAlta) j.nome];
+    test('fica só videogame', () {
+      for (final x in [
+        v('Joguei Minecraft por 100 Dias SEM PRESSA', 'Cocoludocolu'),
+        v('Rocket League: melhores gols', 'Canal'),
+        v('Os 25 Melhores Jogos Single Player NOVOS', 'gameranx'),
+        v('Expedição', 'MrBeast Gaming'),
+      ]) {
+        expect(ehDeJogo(x, jogos), isTrue, reason: x.titulo);
+      }
+      for (final x in [
+        v('A última pessoa restante ganha US\$ 250 mil', 'MrBeast'),
+        v('Melhores Momentos: New England Patriots vs. Kansas City', 'NFL'),
+        v('MELHORES MOMENTOS: BARCELONA 3 X 0 REAL SOCIEDAD', 'CazéTV'),
+        v('Os melhores jogos da rodada do Brasileirão', 'Esporte'),
+        v('New Santali Song 2026', 'R Music'),
+      ]) {
+        expect(ehDeJogo(x, jogos), isFalse, reason: x.titulo);
+      }
+    });
+
+    test('todo ano tem jogos próprios para buscar', () {
+      for (var ano = 2010; ano <= 2026; ano++) {
+        expect(
+            Recomendador.emAltaEm(jogosEmAlta, Periodo(ano, somente: true))
+                .length,
+            greaterThanOrEqualTo(4),
+            reason: '$ano');
+      }
+    });
+  });
+
+  group('só do Brasil', () {
+    const br = Periodo(2018, somente: true, brasil: true);
+
+    test('música vem só dos gêneros daqui', () async {
+      final r = Recomendador(_Eco(), await biblioteca());
+      final nomes = [
+        for (final q in r.plano(categoriasPadrao.first, br, 0))
+          if (q.exige != null) q.exige
+      ];
+      expect(nomes, contains('Matuê'));
+      expect(nomes, isNot(contains('XXXTENTACION')));
+    });
+
+    test('pergunta o país de quem não conhece e tira quem é de fora', () async {
+      ItemVideo de(String id, String titulo, String canal) => ItemVideo(
+          id: id,
+          titulo: titulo,
+          canal: canal,
+          canalId: 'canal$id',
+          capa: Uri.parse('https://exemplo.test/x'));
+      final c = _Fixo([
+        de('1', 'Minecraft: A CASA', 'AuthenticGames'),
+        de('2', 'Sobrevivi 100 dias no Minecraft', 'Gringo'),
+        de('3', 'Minecraft hardcore', 'Mineiro'),
+      ])
+        ..paises = {'canal2': 'Estados Unidos', 'canal3': 'Brasil'};
+      final r = Recomendador(c, await biblioteca());
+      final p = await r.daCategoria(categoriasPadrao[1], br, 0);
+      expect({for (final x in p.itens) x.id}, {'1', '3'});
+      expect(c.paisesPedidos, isNot(contains('canal1')));
+    });
+
+    test('o país fica guardado', () async {
+      final c = _Eco()..paises = {'x': 'Brasil'};
+      await biblioteca();
+      final g = CatalogoGuardado(c, await SharedPreferences.getInstance());
+      expect(await g.paisDoCanal('x'), 'Brasil');
+      expect(await g.paisDoCanal('x'), 'Brasil');
+      expect(c.paisesPedidos, ['x']);
+    });
+
+    test('sem o filtro, não pergunta nada', () async {
+      final c = _Eco();
+      final r = Recomendador(c, await biblioteca());
+      await r.daCategoria(categoriasPadrao[1], so, 0);
+      expect(c.paisesPedidos, isEmpty);
+    });
   });
 }

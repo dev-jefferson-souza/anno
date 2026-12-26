@@ -259,6 +259,19 @@ void main() {
     });
   }
 
+  testWidgets('filtro do Brasil: liga no painel do ano e fica salvo',
+      (t) async {
+    final b = await Bancada.montar(t);
+    await b.tocarEm(find.bySemanticsLabel(RegExp('Mudar o ano')));
+    await b.tocarEm(find.text('Só do Brasil'));
+    await b.foto('ano_brasil');
+    await b.tocarEm(find.text('Mostrar vídeos'));
+    expect(find.text('Até 2017, Brasil'), findsOneWidget);
+    await b.foto('inicio_brasil');
+    final salvos = Ajustes(await SharedPreferences.getInstance());
+    expect(salvos.periodo, const Periodo(2017, brasil: true));
+  });
+
   testWidgets('tema claro', (t) async {
     final b = await Bancada.montar(t, guardado: {'escuro': false});
     await b.anno.tocar(musicas[1], musicas);

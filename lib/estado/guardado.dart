@@ -44,7 +44,8 @@ class Ajustes extends ChangeNotifier {
             AbrirEm.values, _p.getString('abrirEm'), AbrirEm.automatico),
         _qualidade = _p.getInt('qualidade') ?? 0,
         _periodo = Periodo(_p.getInt('ano') ?? 2017,
-            somente: _p.getBool('somente') ?? false),
+            somente: _p.getBool('somente') ?? false,
+            brasil: _p.getBool('brasil') ?? false),
         _ligadas = _p.getStringList('categorias') ?? categoriasIniciais,
         _proprias = [
           for (final j
@@ -88,6 +89,7 @@ class Ajustes extends ChangeNotifier {
 
   set periodo(Periodo v) {
     _p.setInt('ano', v.ano);
+    _p.setBool('brasil', v.brasil);
     _mudar(() => _periodo = v, _p.setBool('somente', v.somente));
   }
 
