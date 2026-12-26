@@ -4,6 +4,7 @@ import '../diagnostico.dart';
 import 'catalogo.dart';
 import 'filtro_ano.dart';
 import 'fonte_de_videos.dart';
+import 'leitor_de_comentarios.dart';
 import 'textos.dart';
 
 class CatalogoYoutube implements Catalogo {
@@ -12,7 +13,10 @@ class CatalogoYoutube implements Catalogo {
   /// Páginas já abertas. Servem a relacionados, comentários e data.
   final _paginas = <String, Future<yt.Video>>{};
 
-  static const _paginasDeComentario = 5;
+  final _http = yt.YoutubeHttpClient();
+
+  /// Os mais relevantes misturam épocas, então é preciso ler várias levas.
+  static const _levasPorVez = 8;
 
   @override
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
@@ -86,35 +90,38 @@ class CatalogoYoutube implements Catalogo {
   @override
   Future<Pagina<Comentario>> comentarios(
       ItemVideo item, Periodo periodo) async {
-    final primeira =
-        await _yt.videos.comments.getComments(await _abrir(item.id));
-    return _lerComentarios(primeira, periodo);
+    // O leitor da biblioteca parou no formato antigo. Este lê o atual.
+    final dynamic pagina = (await _abrir(item.id)).watchPage;
+    final inicio = enderecoDosComentarios(pagina?.initialData?.root);
+    if (inicio == null) {
+      anotar('Comentários de ${item.id}: desativados ou não encontrados');
+      return const Pagina([]);
+    }
+    return _levas(inicio, periodo);
   }
 
-  Future<Pagina<Comentario>> _lerComentarios(
-      yt.CommentsList? lista, Periodo periodo) async {
+  Future<Pagina<Comentario>> _levas(String endereco, Periodo periodo) async {
     final bons = <Comentario>[];
-    var atual = lista;
-    for (var i = 0; i < _paginasDeComentario && atual != null; i++) {
-      for (final c in atual) {
-        final d = periodo.decidir(c.publishedTime, DateTime.now());
+    var lidos = 0;
+    String? proxima = endereco;
+    for (var i = 0; i < _levasPorVez && proxima != null; i++) {
+      final leva = lerComentarios(await _http.sendContinuation('next', proxima));
+      lidos += leva.itens.length;
+      for (final c in leva.itens) {
+        final d = periodo.decidir(c.quando, DateTime.now());
         // Comentário não tem data exata. Em "só esse ano" a dúvida entra,
         // senão nada apareceria.
         if (d == Decisao.dentro || (periodo.somente && d == Decisao.duvida)) {
           bons.add(Comentario(
-              c.author, c.text, dataEmPortugues(c.publishedTime) ?? ''));
+              c.autor, c.texto, dataEmPortugues(c.quando) ?? c.quando));
         }
       }
-      if (bons.length >= 15) break;
-      atual = await atual.nextPage();
+      proxima = leva.proxima;
+      if (bons.length >= 12) break;
     }
-    final resto = atual;
-    return Pagina(
-      bons,
-      resto == null
-          ? null
-          : () async => _lerComentarios(await resto.nextPage(), periodo),
-    );
+    anotar('Comentários: $lidos lidos, ${bons.length} do período');
+    final resto = proxima;
+    return Pagina(bons, resto == null ? null : () => _levas(resto, periodo));
   }
 
   Future<yt.Video> _abrir(String id) {

@@ -51,15 +51,24 @@ class FaixaDeData {
   final DateTime maisNova;
 
   static final _padrao = RegExp(
-    r'(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago',
+    r'(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago|'
+    r'há\s+(\d+)\s+(segundo|minuto|hora|dia|semana|m[eê]s|ano)',
     caseSensitive: false,
   );
 
   static FaixaDeData? ler(String? texto, DateTime agora) {
     final m = texto == null ? null : _padrao.firstMatch(texto);
     if (m == null) return null;
-    final n = int.parse(m.group(1)!);
-    final un = m.group(2)!.toLowerCase();
+    final n = int.parse(m.group(1) ?? m.group(3)!);
+    final un = switch ((m.group(2) ?? m.group(4)!).toLowerCase()) {
+      'ano' => 'year',
+      'mês' || 'mes' => 'month',
+      'semana' => 'week',
+      'dia' => 'day',
+      'hora' => 'hour',
+      'minuto' => 'minute',
+      final x => x,
+    };
     final base = agora.toUtc();
     DateTime voltar(int q) => switch (un) {
           'year' => DateTime.utc(base.year - q, base.month, base.day),

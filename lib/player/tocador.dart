@@ -42,6 +42,45 @@ class Tocador extends BaseAudioHandler
   @override
   final ValueNotifier<Duration> duracao = ValueNotifier(Duration.zero);
 
+  @override
+  final ValueNotifier<Repetir> repetir = ValueNotifier(Repetir.nao);
+  @override
+  final ValueNotifier<double> velocidade = ValueNotifier(1);
+  @override
+  final ValueNotifier<DateTime?> dormirEm = ValueNotifier(null);
+  Timer? _sono;
+
+  @override
+  void embaralhar() {
+    final i = fila.value.indexWhere((v) => v.id == atual.value?.id);
+    if (i < 0) return;
+    fila.value = [
+      ...fila.value.take(i + 1),
+      ...fila.value.skip(i + 1).toList()..shuffle(),
+    ];
+  }
+
+  @override
+  void mudarRepeticao(Repetir r) => repetir.value = r;
+
+  @override
+  Future<void> mudarVelocidade(double v) async {
+    velocidade.value = v;
+    await player.setRate(v);
+    _publicar();
+  }
+
+  @override
+  void dormir(Duration? daquiA) {
+    _sono?.cancel();
+    dormirEm.value = daquiA == null ? null : DateTime.now().add(daquiA);
+    if (daquiA == null) return;
+    _sono = Timer(daquiA, () {
+      dormirEm.value = null;
+      pause();
+    });
+  }
+
   /// Avisa quando algo novo começa, para o histórico.
   void Function(ItemVideo item)? aoTocar;
 
@@ -197,6 +236,22 @@ class Tocador extends BaseAudioHandler
     await tocar(lista[alvo], lista);
   }
 
+  Future<void> _acabou() async {
+    final lista = fila.value;
+    final v = atual.value;
+    if (v == null) return;
+    final ultimo = lista.isEmpty || lista.last.id == v.id;
+    if (repetir.value == Repetir.uma ||
+        (repetir.value == Repetir.fila && ultimo && lista.length < 2)) {
+      await seek(Duration.zero);
+      await play();
+    } else if (repetir.value == Repetir.fila && ultimo) {
+      await tocar(lista.first, lista);
+    } else {
+      await _pular(1);
+    }
+  }
+
   Future<void> _prepararSessao() async {
     final s = await AudioSession.instance;
     await s.configure(const AudioSessionConfiguration.music());
@@ -241,7 +296,7 @@ class Tocador extends BaseAudioHandler
       _publicar();
     });
     player.stream.completed.listen((fim) {
-      if (fim) skipToNext();
+      if (fim) _acabou();
     });
     player.stream.error.listen((e) {
       anotar('Player: $e');

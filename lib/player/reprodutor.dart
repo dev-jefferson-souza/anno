@@ -5,6 +5,8 @@ import '../dados/fonte_de_videos.dart';
 
 enum Modo { audio, video }
 
+enum Repetir { nao, fila, uma }
+
 /// O que as telas enxergam do player.
 abstract interface class Reprodutor {
   ValueListenable<ItemVideo?> get atual;
@@ -15,6 +17,11 @@ abstract interface class Reprodutor {
   ValueListenable<Duration> get posicao;
   ValueListenable<Duration> get duracao;
   ValueListenable<String?> get erro;
+  ValueListenable<Repetir> get repetir;
+  ValueListenable<double> get velocidade;
+
+  /// Hora em que o timer pausa. `null` quando está desligado.
+  ValueListenable<DateTime?> get dormirEm;
 
   Future<void> tocar(ItemVideo item, List<ItemVideo> fila, {Modo? modo});
 
@@ -23,6 +30,12 @@ abstract interface class Reprodutor {
 
   /// Põe logo depois do que está tocando.
   void tocarASeguir(ItemVideo item);
+
+  /// Embaralha o que ainda vai tocar.
+  void embaralhar();
+  void mudarRepeticao(Repetir r);
+  Future<void> mudarVelocidade(double v);
+  void dormir(Duration? daquiA);
 
   Future<void> trocarModo(Modo novo);
   Future<void> play();

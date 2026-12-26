@@ -103,6 +103,25 @@ class ReprodutorFalso implements Reprodutor {
   final ValueNotifier<String?> erro = ValueNotifier(null);
 
   @override
+  final ValueNotifier<Repetir> repetir = ValueNotifier(Repetir.nao);
+  @override
+  final ValueNotifier<double> velocidade = ValueNotifier(1);
+  @override
+  final ValueNotifier<DateTime?> dormirEm = ValueNotifier(null);
+  @override
+  void embaralhar() => fila.value = [
+        ...fila.value.take(1),
+        ...fila.value.skip(1).toList().reversed,
+      ];
+  @override
+  void mudarRepeticao(Repetir r) => repetir.value = r;
+  @override
+  Future<void> mudarVelocidade(double v) async => velocidade.value = v;
+  @override
+  void dormir(Duration? daquiA) =>
+      dormirEm.value = daquiA == null ? null : DateTime.now().add(daquiA);
+
+  @override
   Future<void> tocar(ItemVideo item, List<ItemVideo> fila, {Modo? modo}) async {
     atual.value = item;
     this.fila.value = fila;

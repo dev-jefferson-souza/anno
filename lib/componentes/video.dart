@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -43,6 +45,7 @@ class LinhaDeVideo extends StatelessWidget {
             height: largura * 9 / 16 + 2,
             child: Stack(fit: StackFit.expand, children: [
               Capa(video, canto: compacta ? 16 : Medidas.cantoMenor),
+              _TocandoAgora(video),
               if (video.duracao != null)
                 Positioned(
                   right: 6,
@@ -273,6 +276,97 @@ class _Opcao extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Letras.botao)),
           ]),
+        ),
+      );
+}
+
+/// Barrinhas por cima da capa do que está tocando.
+class _TocandoAgora extends StatelessWidget {
+  const _TocandoAgora(this.video);
+
+  final ItemVideo video;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = Anno.de(context).reprodutor;
+    return ListenableBuilder(
+      listenable: Listenable.merge([r.atual, r.tocando]),
+      builder: (context, _) => r.atual.value?.id != video.id
+          ? const SizedBox.shrink()
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                  color: const Color(0x8C000000),
+                  borderRadius: BorderRadius.circular(Medidas.cantoMenor)),
+              child: Center(child: _Barrinhas(viva: r.tocando.value)),
+            ),
+    );
+  }
+}
+
+class _Barrinhas extends StatefulWidget {
+  const _Barrinhas({required this.viva});
+
+  final bool viva;
+
+  @override
+  State<_Barrinhas> createState() => _BarrinhasState();
+}
+
+class _BarrinhasState extends State<_Barrinhas>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1600));
+
+  void _ajustar() {
+    if (widget.viva && !MediaQuery.disableAnimationsOf(context)) {
+      if (!_c.isAnimating) _c.repeat();
+    } else {
+      _c.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ajustar();
+  }
+
+  @override
+  void didUpdateWidget(_Barrinhas antigo) {
+    super.didUpdateWidget(antigo);
+    _ajustar();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'Tocando agora',
+        child: SizedBox(
+          height: 20,
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < 4; i++)
+                  Container(
+                    width: 3.5,
+                    height: 8 +
+                        11 * sin((_c.value * (1 + i % 2) + i * .23) * 2 * pi).abs(),
+                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(2)),
+                  ),
+              ],
+            ),
+          ),
         ),
       );
 }

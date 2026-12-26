@@ -30,6 +30,24 @@ void main() {
     await b.tocarEm(find.text('XXXTENTACION').last);
     expect(find.text('XO TOUR Llif3'), findsOneWidget);
     await b.foto('player_audio');
+    await b.tocarEm(find.bySemanticsLabel('Repetir desligado'));
+    expect(b.reprodutor.repetir.value, Repetir.fila);
+    await b.tocarEm(find.bySemanticsLabel('Velocidade 1x'));
+    await b.tocarEm(find.text('1,25x'));
+    expect(b.reprodutor.velocidade.value, 1.25);
+    await b.tocarEm(find.bySemanticsLabel('Timer para dormir'));
+    await b.foto('timer');
+    await b.tocarEm(find.text('30 min'));
+    expect(b.reprodutor.dormirEm.value, isNotNull);
+    await b.assentar();
+    // Passar o dedo na capa troca a música, e voltar também.
+    await t.fling(find.byType(PageView), const Offset(-260, 0), 900);
+    await b.assentar();
+    expect(b.reprodutor.atual.value!.id, '1');
+    await b.foto('player_audio_passou');
+    await t.fling(find.byType(PageView), const Offset(260, 0), 900);
+    await b.assentar();
+    expect(b.reprodutor.atual.value!.id, '0');
     await b.tocarEm(find.bySemanticsLabel('Mudar para vídeo'));
     expect(b.reprodutor.modo.value, Modo.video);
     await b.foto('player_video');

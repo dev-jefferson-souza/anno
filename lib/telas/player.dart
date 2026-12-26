@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +15,7 @@ import '../estado/anno.dart';
 import '../estado/listas.dart';
 import '../player/reprodutor.dart';
 import '../tema/tema.dart';
+import 'player_audio.dart';
 
 Future<void> abrirPlayer(BuildContext context) {
   final parado = MediaQuery.disableAnimationsOf(context);
@@ -84,7 +84,7 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
           if (v == null) return const SizedBox.shrink();
           _preparar(anno, v);
           return Stack(children: [
-            _LuzAmbiente(v),
+            LuzAmbiente(v, r),
             SafeArea(
               child: Column(children: [
                 _topo(r),
@@ -93,7 +93,23 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
                   onVerticalDragEnd: (d) {
                     if ((d.primaryVelocity ?? 0) > 300) Navigator.pop(context);
                   },
-                  child: _Arte(v, r, pequena: _rolou),
+                  child: AnimatedSize(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 420),
+                    curve: Movimento.curva,
+                    alignment: Alignment.topCenter,
+                    child: TrocaAnimada(
+                      chave: '${r.modo.value} $_rolou',
+                      child: r.modo.value == Modo.video
+                          ? _Arte(v, r)
+                          : CarrosselDeCapas(r,
+                              lado: _rolou
+                                  ? 96
+                                  : min(252,
+                                      MediaQuery.sizeOf(context).height * .27)),
+                    ),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 12, 24, 2),
@@ -172,73 +188,20 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
       );
 }
 
-/// A própria capa, bem desfocada, ilumina o fundo.
-class _LuzAmbiente extends StatelessWidget {
-  const _LuzAmbiente(this.v);
-
-  final ItemVideo v;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Cores.de(context);
-    return Positioned.fill(
-      child: RepaintBoundary(
-        child: Stack(children: [
-          Positioned(
-            left: -60,
-            right: -60,
-            top: -60,
-            height: 640,
-            child: Opacity(
-              opacity: c.luzAmbiente,
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(
-                    sigmaX: 50, sigmaY: 50, tileMode: TileMode.decal),
-                child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 500),
-                    child: Capa(v, key: ValueKey(v.id))),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [.2, .66],
-                    colors: [c.fundo.withValues(alpha: 0), c.fundo]),
-              ),
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
 class _Arte extends StatelessWidget {
-  const _Arte(this.v, this.r, {required this.pequena});
+  const _Arte(this.v, this.r);
 
   final ItemVideo v;
   final Reprodutor r;
-  final bool pequena;
 
   @override
   Widget build(BuildContext context) {
-    final video = r.modo.value == Modo.video;
     final tela = MediaQuery.sizeOf(context);
     final cheia = min(tela.width - 48, tela.height * .27 * 16 / 9);
-    final largura =
-        video ? cheia : (pequena ? 96.0 : min(192.0, tela.height * .23));
     return Center(
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 420),
-        curve: Movimento.curva,
-        width: largura,
-        height: video ? cheia * 9 / 16 : largura,
+      child: Container(
+        width: cheia,
+        height: cheia * 9 / 16,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
@@ -252,14 +215,12 @@ class _Arte extends StatelessWidget {
         ),
         child: Stack(fit: StackFit.expand, children: [
           Capa(v, grande: true, key: ValueKey(v.id)),
-          if (video)
-            ValueListenableBuilder(
-              valueListenable: r.carregando,
-              builder: (context, espera, _) =>
-                  espera ? const SizedBox.shrink() : r.imagem(),
-            ),
-          if (video)
-            Positioned(
+          ValueListenableBuilder(
+            valueListenable: r.carregando,
+            builder: (context, espera, _) =>
+                espera ? const SizedBox.shrink() : r.imagem(),
+          ),
+          Positioned(
               right: 6,
               bottom: 6,
               child: BotaoRedondo(
@@ -562,6 +523,8 @@ class _Controles extends StatelessWidget {
         ]),
         SizedBox(height: baixo ? 4 : 14),
         _Progresso(r, c),
+        SizedBox(height: baixo ? 0 : 4),
+        FaixaDeAcoes(r, meio: _Modo(r, c)),
       ]),
     );
   }
@@ -683,14 +646,9 @@ class _ProgressoState extends State<_Progresso> {
               },
             ),
           ),
-          Row(children: [
-            Expanded(
-                child: Text(tempo(Duration(milliseconds: onde.round())),
-                    style: letra)),
-            _Modo(r, widget.c),
-            Expanded(
-                child: Text(tempo(r.duracao.value),
-                    textAlign: TextAlign.end, style: letra)),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(tempo(Duration(milliseconds: onde.round())), style: letra),
+            Text(tempo(r.duracao.value), style: letra),
           ]),
         ]);
       },

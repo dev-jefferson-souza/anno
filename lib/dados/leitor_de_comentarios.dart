@@ -1,0 +1,89 @@
+import 'catalogo.dart';
+
+typedef Json = Map<String, dynamic>;
+
+/// Anda por um JSON sem estourar quando falta um pedaço.
+Object? pegar(Object? raiz, List<Object> caminho) {
+  var x = raiz;
+  for (final p in caminho) {
+    if (x is Map && p is String) {
+      x = x[p];
+    } else if (x is List && p is int && p < x.length) {
+      x = x[p];
+    } else {
+      return null;
+    }
+  }
+  return x;
+}
+
+Iterable<Object?> _lista(Object? x) => x is List ? x : const [];
+
+/// Endereço da primeira leva de comentários, dentro da página do vídeo.
+String? enderecoDosComentarios(Object? pagina) {
+  final blocos = pegar(pagina, const [
+    'contents', 'twoColumnWatchNextResults', 'results', 'results', 'contents' //
+  ]);
+  String? achado;
+  for (final b in _lista(blocos)) {
+    final secao = pegar(b, const ['itemSectionRenderer']);
+    final t = pegar(secao, const [
+      'contents', 0, 'continuationItemRenderer', 'continuationEndpoint',
+      'continuationCommand', 'token' //
+    ]);
+    if (t is! String) continue;
+    achado = t;
+    if (pegar(secao, const ['sectionIdentifier']) == 'comment-item-section') {
+      return t;
+    }
+  }
+  return achado;
+}
+
+/// Uma leva: os comentários e o endereço da próxima.
+({List<Comentario> itens, String? proxima}) lerComentarios(Json resposta) {
+  final itens = <Comentario>[];
+  // Formato atual: o texto vem separado, em "mutations".
+  final mudancas = pegar(resposta,
+      const ['frameworkUpdates', 'entityBatchUpdate', 'mutations']);
+  for (final m in _lista(mudancas)) {
+    final c = pegar(m, const ['payload', 'commentEntityPayload']);
+    final texto = pegar(c, const ['properties', 'content', 'content']);
+    if (texto is! String) continue;
+    // Resposta a outro comentário fica de fora.
+    final nivel = pegar(c, const ['properties', 'replyLevel']);
+    if (nivel is int && nivel > 0) continue;
+    itens.add(Comentario(
+      '${pegar(c, const ['author', 'displayName']) ?? ''}',
+      texto,
+      '${pegar(c, const ['properties', 'publishedTime']) ?? ''}',
+    ));
+  }
+
+  String? proxima;
+  for (final e in _lista(resposta['onResponseReceivedEndpoints'])) {
+    final leva = pegar(e,
+            const ['reloadContinuationItemsCommand', 'continuationItems']) ??
+        pegar(e, const ['appendContinuationItemsAction', 'continuationItems']);
+    for (final x in _lista(leva)) {
+      final t = pegar(x, const [
+        'continuationItemRenderer', 'continuationEndpoint',
+        'continuationCommand', 'token' //
+      ]);
+      if (t is String) proxima = t;
+      // Formato antigo, caso ainda apareça.
+      final v = pegar(x,
+          const ['commentThreadRenderer', 'comment', 'commentRenderer']);
+      if (v != null) {
+        itens.add(Comentario(
+          '${pegar(v, const ['authorText', 'simpleText']) ?? ''}',
+          _lista(pegar(v, const ['contentText', 'runs']))
+              .map((r) => pegar(r, const ['text']) ?? '')
+              .join(),
+          '${pegar(v, const ['publishedTimeText', 'runs', 0, 'text']) ?? ''}',
+        ));
+      }
+    }
+  }
+  return (itens: itens, proxima: proxima);
+}
