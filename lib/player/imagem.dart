@@ -264,7 +264,6 @@ class CamadaMediaKit implements Camada {
     configuration: const PlayerConfiguration(
       title: 'Anno, imagem',
       bufferSize: 12 * 1024 * 1024,
-      iosManageAudioSession: false,
     ),
   );
   late final _controle = VideoController(_player);

@@ -25,9 +25,11 @@ class Tocador extends BaseAudioHandler
   late final AppLifecycleListener _ciclo;
 
   /// Vídeo mudo por cima do som. Troca de qualidade sem encostar nele.
-  late final _imagem = Imagem(_SomDo(this), CamadaMediaKit.new)
+  late final Imagem _imagem = Imagem(_SomDo(this), CamadaMediaKit.new)
     ..aoEngasgar = _engasgou
-    ..altura.addListener(() => qualidadeAtual.value = _imagem.altura.value);
+    ..altura.addListener(_copiarQualidade);
+
+  void _copiarQualidade() => qualidadeAtual.value = _imagem.altura.value;
 
   final FonteDeVideos _fonte;
   final player = Player(
