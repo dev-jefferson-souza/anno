@@ -384,8 +384,8 @@ void main() {
     await b.tocarEm(find.text('Games').first);
     await b.tocarEm(find.text('Mais vistos'));
     expect(b.anno.ajustes.maisVistos, isTrue);
-    Etiqueta aba(String t) => b.t
-        .widget(find.ancestor(of: find.text(t), matching: find.byType(Etiqueta)));
+    Etiqueta aba(String t) => b.t.widget(
+        find.ancestor(of: find.text(t), matching: find.byType(Etiqueta)));
     expect(aba('Mais vistos').ativa, isTrue);
     expect(aba('Recomendados').ativa, isFalse);
     expect(find.textContaining('GTA V'), findsWidgets);
