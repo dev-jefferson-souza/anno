@@ -88,18 +88,19 @@ class _OrdemDaLista extends StatelessWidget {
     return ListenableBuilder(
       listenable: a,
       builder: (context, _) => Padding(
-      padding: const EdgeInsets.fromLTRB(Medidas.margem, 0, Medidas.margem, 8),
-      child: Row(children: [
-        for (final v in const [false, true]) ...[
-          if (v) const SizedBox(width: 6),
-          Etiqueta(
-              texto: v ? 'Mais vistos' : 'Recomendados',
-              ativa: a.maisVistos == v,
-              discreta: true,
-              onTap: () => a.maisVistos = v),
-        ],
-      ]),
-    ),
+        padding:
+            const EdgeInsets.fromLTRB(Medidas.margem, 0, Medidas.margem, 8),
+        child: Row(children: [
+          for (final v in const [false, true]) ...[
+            if (v) const SizedBox(width: 6),
+            Etiqueta(
+                texto: v ? 'Mais vistos' : 'Recomendados',
+                ativa: a.maisVistos == v,
+                discreta: true,
+                onTap: () => a.maisVistos = v),
+          ],
+        ]),
+      ),
     );
   }
 }
