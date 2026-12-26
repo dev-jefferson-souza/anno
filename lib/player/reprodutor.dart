@@ -54,7 +54,7 @@ abstract interface class Reprodutor {
   Future<void> skipToNext();
   Future<void> skipToPrevious();
 
-  Widget imagem({bool comControles = false});
+  Widget imagem();
 }
 
 /// O que ainda vai tocar depois do atual.

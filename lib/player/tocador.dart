@@ -8,10 +8,13 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../dados/fonte_de_videos.dart';
 import '../diagnostico.dart';
+import 'imagem.dart';
 import 'reprodutor.dart';
 
 /// Junta o player com a notificação e a tela de bloqueio.
-class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
+class Tocador extends BaseAudioHandler
+    with SeekHandler
+    implements Reprodutor {
   Tocador(this._fonte) {
     _ligarEventos();
     unawaited(_prepararSessao());
@@ -21,11 +24,18 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   // ignore: unused_field
   late final AppLifecycleListener _ciclo;
 
+  /// Vídeo mudo por cima do som. Troca de qualidade sem encostar nele.
+  late final _imagem = Imagem(_SomDo(this), CamadaMediaKit.new)
+    ..aoEngasgar = _engasgou
+    ..altura.addListener(() => qualidadeAtual.value = _imagem.altura.value);
+
   final FonteDeVideos _fonte;
   final player = Player(
     configuration: const PlayerConfiguration(title: 'Anno'),
   );
-  late final imagemDoPlayer = VideoController(player);
+
+  /// Só para arquivos com vídeo e som juntos.
+  late final _videoDoPlayer = VideoController(player);
 
   @override
   final ValueNotifier<Modo> modo = ValueNotifier(Modo.audio);
@@ -75,6 +85,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   Future<void> mudarVelocidade(double v) async {
     velocidade.value = v;
     await player.setRate(v);
+    await _imagem.mestreMudouVelocidade();
     _publicar();
   }
 
@@ -110,9 +121,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     erro.value = null;
     carregando.value = true;
     _faixas = null;
-    _geracao++;
-    _imagemId = null;
-    qualidadeAtual.value = null;
+    unawaited(_desligarImagem());
     mediaItem.add(MediaItem(
       id: item.id,
       title: item.titulo,
@@ -153,12 +162,14 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   }
 
   @override
-  Widget imagem({bool comControles = false}) => Video(
-        controller: imagemDoPlayer,
-        fill: const Color(0xFF000000),
-        controls: comControles ? AdaptiveVideoControls : null,
-        pauseUponEnteringBackgroundMode: false,
-      );
+  Widget imagem() => _somNaBase
+      ? TelaDaImagem(_imagem)
+      : Video(
+          controller: _videoDoPlayer,
+          fill: const Color(0xFF000000),
+          controls: null,
+          pauseUponEnteringBackgroundMode: false,
+        );
 
   @override
   Future<void> trocarModo(Modo novo) async {
@@ -198,9 +209,8 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     final junto = f.audio == null || (querVideo && f.videos.isEmpty);
     final principal = junto ? (f.junto ?? f.audio!) : f.audio!;
     _somNaBase = !junto;
-    _geracao++;
-    _imagemId = null;
-    qualidadeAtual.value = null;
+    await _desligarImagem();
+    if (meu != _pedido) return;
     qualidades.value = junto ? const [] : [for (final v in f.videos) v.altura];
 
     await _folga(junto && querVideo);
@@ -220,54 +230,44 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
 
   bool _somNaBase = false;
 
-  /// Muda a cada troca de imagem, para uma ordem velha não atropelar a nova.
-  int _geracao = 0;
-  String? _imagemId;
   final _engasgos = <DateTime>[];
 
-  NativePlayer? get _nativo {
-    final p = player.platform;
-    return p is NativePlayer ? p : null;
-  }
-
   /// Pouca coisa adiantada no áudio, para pular música não gastar dados.
-  Future<void> _folga(bool video) async =>
-      _nativo?.setProperty('demuxer-max-bytes', video ? '16777216' : '2097152');
-
-  Faixa? _faixaPara(int teto) {
-    final f = _faixas!;
-    final a =
-        alturaPara(qualidades.value, qualidadeEscolhida.value, teto: teto);
-    return f.videos.where((v) => v.altura == a).firstOrNull;
+  Future<void> _folga(bool video) async {
+    final n = player.platform;
+    if (n is NativePlayer) {
+      await n.setProperty('demuxer-max-bytes', video ? '16777216' : '2097152');
+    }
   }
 
-  /// Entra na menor qualidade, que abre quase na hora, e depois sobe.
+  /// Entra na menor qualidade, que abre quase na hora, e sobe depois. A
+  /// primeira segue passando enquanto a outra carrega.
   Future<void> _ligarImagem(int meu) async {
-    final g = ++_geracao;
     final f = _faixas!;
-    final alvo = _faixaPara(720);
+    final a = alturaPara(qualidades.value, qualidadeEscolhida.value);
+    final alvo = f.videos.where((v) => v.altura == a).firstOrNull;
     if (alvo == null) return _reabrir();
-    bool vale() => meu == _pedido && g == _geracao && modo.value == Modo.video;
+    bool vale() => meu == _pedido && modo.value == Modo.video;
     final relogio = Stopwatch()..start();
     try {
-      await _folga(true);
       final primeira = f.videos.first;
-      if (_imagemId == null && primeira.altura != alvo.altura) {
-        await _porImagem(primeira, vale);
+      if (!_imagem.ligada && primeira.altura != alvo.altura) {
+        if (!await _imagem.mostrar(primeira)) return;
         anotar('Imagem em ${primeira.altura}p depois de '
             '${relogio.elapsedMilliseconds} ms');
-        await Future<void>.delayed(const Duration(milliseconds: 900));
       }
       if (!vale()) return;
-      await _porImagem(alvo, vale);
-      anotar('Imagem em ${alvo.altura}p depois de '
-          '${relogio.elapsedMilliseconds} ms');
+      if (await _imagem.mostrar(alvo)) {
+        anotar('Imagem em ${alvo.altura}p depois de '
+            '${relogio.elapsedMilliseconds} ms');
+      }
     } catch (e) {
       anotar('A imagem não entrou: $e');
-      if (vale() && _imagemId == null && f.junto != null) {
+      if (vale() && !_imagem.ligada && f.junto != null) {
         // Último recurso: o arquivo com tudo junto.
         qualidades.value = const [];
         _somNaBase = false;
+        await _folga(true);
         await player
             .open(Media(f.junto!.url.toString(), start: player.state.position));
         qualidadeAtual.value = 360;
@@ -275,44 +275,9 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     }
   }
 
-  Future<void> _porImagem(Faixa f, bool Function() vale) async {
-    final n = _nativo;
-    if (n == null || !vale() || qualidadeAtual.value == f.altura) return;
-    final antiga = _imagemId;
-    // A nova é aberta antes de sair a antiga, então a tela não apaga.
-    await n.command(['video-add', '${f.url}', 'select']).timeout(
-        const Duration(seconds: 12));
-    String? nova;
-    for (var i = 0; i < 40; i++) {
-      final id = await n.getProperty('vid');
-      if (id != 'no' && id != 'auto' && id.isNotEmpty && id != antiga) {
-        nova = id;
-        break;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    }
-    if (nova == null) throw StateError('faixa ${f.altura}p não abriu');
-    if (antiga != null) await n.command(['video-remove', antiga]);
-    if (!vale()) {
-      await n.command(['video-remove', nova]);
-      return;
-    }
-    _imagemId = nova;
-    qualidadeAtual.value = f.altura;
-  }
-
   Future<void> _desligarImagem() async {
-    _geracao++;
-    final id = _imagemId;
-    _imagemId = null;
     qualidadeAtual.value = null;
-    try {
-      await _nativo?.setProperty('vid', 'no');
-      if (id != null) await _nativo?.command(['video-remove', id]);
-      await _folga(false);
-    } catch (e) {
-      anotar('Desligar a imagem falhou: $e');
-    }
+    await _imagem.desligar();
   }
 
   @override
@@ -324,34 +289,34 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     }
   }
 
-  /// No automático, dois engasgos seguidos descem um degrau.
+  /// No automático, dois engasgos em pouco tempo descem um degrau.
   void _engasgou() {
-    if (modo.value != Modo.video || qualidadeEscolhida.value != 0) return;
+    if (qualidadeEscolhida.value != 0) return;
     final agora = DateTime.now();
     _engasgos
       ..removeWhere((t) => agora.difference(t).inSeconds > 25)
       ..add(agora);
-    final em = qualidadeAtual.value;
-    if (_engasgos.length < 2 || em == null || !_somNaBase) return;
+    final em = _imagem.altura.value;
+    if (_engasgos.length < 2 || em == null) return;
     _engasgos.clear();
     final menor = _faixas?.videos.where((v) => v.altura < em).lastOrNull;
     if (menor == null) return;
-    final g = ++_geracao;
-    final meu = _pedido;
     anotar('Internet lenta: descendo para ${menor.altura}p');
-    unawaited(_porImagem(menor,
-            () => meu == _pedido && g == _geracao && modo.value == Modo.video)
-        .catchError((Object e) => anotar('Não desceu: $e')));
+    unawaited(_imagem.mostrar(menor).catchError((Object e) {
+      anotar('Não desceu: $e');
+      return false;
+    }));
   }
 
   /// Com o app escondido só o som interessa. A imagem para de gastar dados.
   void _esconder() {
-    if (_imagemId != null) unawaited(_nativo?.setProperty('vid', 'no'));
+    if (_somNaBase) unawaited(_desligarImagem());
   }
 
   void _mostrar() {
-    final id = _imagemId;
-    if (id != null) unawaited(_nativo?.setProperty('vid', id));
+    if (_somNaBase && modo.value == Modo.video && _faixas != null) {
+      unawaited(_ligarImagem(_pedido));
+    }
   }
 
   void _falhar(Object e) {
@@ -367,7 +332,10 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   Future<void> pause() => player.pause();
 
   @override
-  Future<void> seek(Duration position) => player.seek(position);
+  Future<void> seek(Duration position) async {
+    await player.seek(position);
+    await _imagem.mestrePulou(position);
+  }
 
   @override
   Future<void> stop() async {
@@ -435,14 +403,10 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   void _ligarEventos() {
     player.stream.playing.listen((v) {
       tocando.value = v;
+      unawaited(_imagem.mestreMudou());
       _publicar();
     });
-    player.stream.buffering.listen((v) {
-      if (v && player.state.playing && player.state.position.inSeconds > 3) {
-        _engasgou();
-      }
-      _publicar();
-    });
+    player.stream.buffering.listen((_) => _publicar());
     player.stream.duration.listen((d) {
       if (d > Duration.zero) duracao.value = d;
       final m = mediaItem.value;
@@ -489,4 +453,18 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
       speed: s.rate,
     ));
   }
+}
+
+/// O som, visto pela imagem.
+class _SomDo implements Mestre {
+  const _SomDo(this._t);
+
+  final Tocador _t;
+
+  @override
+  Future<Duration> onde() => posicaoExata(_t.player);
+  @override
+  bool get tocando => _t.player.state.playing;
+  @override
+  double get velocidade => _t.velocidade.value;
 }

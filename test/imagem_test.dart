@@ -1,0 +1,181 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:videos/dados/fonte_de_videos.dart';
+import 'package:videos/player/imagem.dart';
+
+/// Um som que anda com o relógio do teste.
+class _Som implements Mestre {
+  _Som(this.t) : _zero = t.binding.clock.now();
+
+  final WidgetTester t;
+  final DateTime _zero;
+
+  @override
+  bool tocando = true;
+  @override
+  double velocidade = 1;
+  @override
+  Future<Duration> onde() async => t.binding.clock.now().difference(_zero);
+}
+
+class _Falsa implements Camada {
+  _Falsa(this.t, this.demora, {this.quebra = false});
+
+  final WidgetTester t;
+  final Duration demora;
+  final bool quebra;
+  final feitos = <String>[];
+  bool solta = false;
+  bool toca = false;
+  Duration _base = Duration.zero;
+  DateTime? _desde;
+
+  @override
+  bool esperando = false;
+
+  @override
+  Future<void> preparar(Uri url, Duration onde) async {
+    _base = onde;
+    await Future<void>.delayed(demora);
+    if (quebra) throw StateError('sem rede');
+  }
+
+  @override
+  Future<void> play() async {
+    _desde = t.binding.clock.now();
+    toca = true;
+  }
+
+  @override
+  Future<void> pause() async {
+    _base = await posicao();
+    _desde = null;
+    toca = false;
+  }
+
+  @override
+  Future<void> seek(Duration onde) async {
+    feitos.add('pular');
+    _base = onde;
+    if (toca) _desde = t.binding.clock.now();
+  }
+
+  @override
+  Future<void> velocidade(double v) async => feitos.add('v$v');
+
+  @override
+  Future<Duration> posicao() async =>
+      _base +
+      (_desde == null
+          ? Duration.zero
+          : t.binding.clock.now().difference(_desde!));
+
+  @override
+  Widget tela() => const SizedBox();
+  @override
+  Future<void> soltar() async => solta = true;
+}
+
+Faixa _f(int altura) => Faixa(Uri.parse('https://x.test/$altura'), '$altura',
+    altura: altura);
+
+void main() {
+  test('correção: nada, ajuste leve ou pulo', () {
+    expect(corrigir(const Duration(milliseconds: 20)), isA<Nada>());
+    final frente = corrigir(const Duration(milliseconds: 200)) as Ajustar;
+    expect(frente.fator, lessThan(1));
+    final atras = corrigir(const Duration(milliseconds: -200)) as Ajustar;
+    expect(atras.fator, greaterThan(1));
+    expect(corrigir(const Duration(seconds: 2)), isA<Pular>());
+  });
+
+  testWidgets('a antiga segue passando até a nova estar pronta', (t) async {
+    final baixa = _Falsa(t, const Duration(milliseconds: 300));
+    final boa = _Falsa(t, const Duration(seconds: 6));
+    final fila = [baixa, boa];
+    final i = Imagem(_Som(t), () => fila.removeAt(0));
+
+    unawaited(i.mostrar(_f(144)));
+    await t.pump(const Duration(milliseconds: 310));
+    await t.pump(const Duration(seconds: 2));
+    expect(i.altura.value, 144);
+    expect(baixa.toca, isTrue);
+
+    unawaited(i.mostrar(_f(720)));
+    // Durante todo o carregamento a baixa continua na tela e tocando.
+    for (var s = 0; s < 5; s++) {
+      await t.pump(const Duration(seconds: 1));
+      expect(i.altura.value, 144);
+      expect(i.camadas.value, [baixa]);
+      expect(baixa.toca, isTrue);
+      expect(baixa.solta, isFalse);
+    }
+    await t.pump(const Duration(milliseconds: 1100));
+    await t.pump(const Duration(milliseconds: 130));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(i.altura.value, 720);
+    expect(boa.toca, isTrue);
+    // A nova entra a tempo com o som.
+    final som = await i.som();
+    final diferenca = await boa.posicao() - som;
+    expect(diferenca.inMilliseconds.abs(), lessThan(120));
+
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(baixa.solta, isTrue);
+    expect(i.camadas.value, [boa]);
+    unawaited(i.desligar());
+    await t.pump(const Duration(seconds: 1));
+    expect(boa.solta, isTrue);
+  });
+
+  testWidgets('desistir no meio solta a que estava carregando', (t) async {
+    final uma = _Falsa(t, const Duration(seconds: 3));
+    final i = Imagem(_Som(t), () => uma);
+    unawaited(i.mostrar(_f(720)));
+    await t.pump(const Duration(seconds: 1));
+    unawaited(i.desligar());
+    await t.pump(const Duration(seconds: 3));
+    expect(uma.solta, isTrue);
+    expect(i.altura.value, isNull);
+    expect(i.camadas.value, isEmpty);
+  });
+
+  testWidgets('se a melhor falha, a atual continua', (t) async {
+    final baixa = _Falsa(t, Duration.zero);
+    final ruim = _Falsa(t, const Duration(seconds: 1), quebra: true);
+    final fila = [baixa, ruim];
+    final i = Imagem(_Som(t), () => fila.removeAt(0));
+    unawaited(i.mostrar(_f(144)));
+    await t.pump(const Duration(milliseconds: 10));
+    await t.pump(const Duration(seconds: 2));
+    Object? erro;
+    unawaited(i.mostrar(_f(720)).catchError((Object e) {
+      erro = e;
+      return false;
+    }));
+    await t.pump(const Duration(seconds: 2));
+    expect(erro, isNotNull);
+    expect(ruim.solta, isTrue);
+    expect(i.altura.value, 144);
+    expect(baixa.toca, isTrue);
+    unawaited(i.desligar());
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('avisa quando a internet não acompanha', (t) async {
+    final uma = _Falsa(t, Duration.zero);
+    var avisos = 0;
+    final i = Imagem(_Som(t), () => uma)..aoEngasgar = () => avisos++;
+    unawaited(i.mostrar(_f(720)));
+    await t.pump(const Duration(milliseconds: 10));
+    await t.pump(const Duration(seconds: 2));
+    uma.esperando = true;
+    await t.pump(const Duration(seconds: 2));
+    expect(avisos, 1);
+    unawaited(i.desligar());
+    await t.pump(const Duration(seconds: 1));
+  });
+}

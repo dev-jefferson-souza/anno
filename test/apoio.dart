@@ -174,7 +174,7 @@ class ReprodutorFalso implements Reprodutor {
   @override
   Future<void> skipToPrevious() async {}
   @override
-  Widget imagem({bool comControles = false}) => const SizedBox.shrink();
+  Widget imagem() => const SizedBox.shrink();
 }
 
 /// Letras e ícones de verdade, para as fotos parecerem o app.
