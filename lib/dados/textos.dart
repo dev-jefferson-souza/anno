@@ -1,15 +1,12 @@
+import 'filtro_ano.dart';
 import 'fonte_de_videos.dart';
 
-final _relativa = RegExp(
-    r'(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago',
-    caseSensitive: false);
-
-/// "9 years ago" vira "há 9 anos".
+/// "9 years ago" e "9y ago" viram "há 9 anos".
 String? dataEmPortugues(String? texto) {
-  final m = texto == null ? null : _relativa.firstMatch(texto);
-  if (m == null) return null;
-  final n = int.parse(m.group(1)!);
-  final (um, varios) = switch (m.group(2)!.toLowerCase()) {
+  final p = FaixaDeData.partes(texto);
+  if (p == null) return null;
+  final (n, un) = p;
+  final (um, varios) = switch (un) {
     'second' => ('segundo', 'segundos'),
     'minute' => ('minuto', 'minutos'),
     'hour' => ('hora', 'horas'),
@@ -39,3 +36,12 @@ bool pareceMusica(ItemVideo v) =>
     v.canal.endsWith(' - Topic') ||
     v.canal.toUpperCase().endsWith('VEVO') ||
     _tituloDeMusica.hasMatch(v.titulo);
+
+/// "3:05" ou "1:02:03". `null` para "LIVE", "SHORTS" ou vazio.
+Duration? lerDuracao(String texto) {
+  final partes = texto.trim().split(':').map(int.tryParse).toList();
+  if (partes.length < 2 || partes.length > 3 || partes.contains(null)) {
+    return null;
+  }
+  return Duration(seconds: partes.fold(0, (s, p) => s * 60 + p!));
+}

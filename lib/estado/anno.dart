@@ -17,7 +17,9 @@ class Anno {
     required this.biblioteca,
     required this.catalogo,
     required this.reprodutor,
-  }) : recomendador = Recomendador(catalogo, biblioteca) {
+    Catalogo? catalogoDoRecomendador,
+  }) : recomendador =
+            Recomendador(catalogoDoRecomendador ?? catalogo, biblioteca) {
     inicio = EstadoDoInicio(recomendador, ajustes, biblioteca);
   }
 

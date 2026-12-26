@@ -45,6 +45,7 @@ class ItemVideo {
         'segundos': duracao?.inSeconds,
         'canalId': canalId,
         'musica': musica,
+        'vistas': visualizacoes,
       };
 
   /// A data relativa não é salva: "há 9 anos" envelhece errado.
@@ -58,6 +59,9 @@ class ItemVideo {
             : Duration(seconds: j['segundos']! as int),
         canalId: j['canalId'] as String?,
         musica: j['musica'] == true,
+        visualizacoes: j['vistas'] as int?,
+        // Só o que fica guardado poucos dias leva a data.
+        dataTexto: j['data'] as String?,
       );
 }
 

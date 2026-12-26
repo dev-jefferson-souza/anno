@@ -29,6 +29,8 @@ void main() {
     const p = Periodo(2017);
     expect(p.decidir('9 years ago', natal), Decisao.dentro);
     expect(p.decidir('Streamed 12 years ago', natal), Decisao.dentro);
+    expect(p.decidir('9y ago', natal), Decisao.dentro);
+    expect(p.decidir('3y ago', natal), Decisao.fora);
     expect(p.decidir('3 years ago', natal), Decisao.fora);
     expect(p.decidir('2 weeks ago', natal), Decisao.fora);
   });

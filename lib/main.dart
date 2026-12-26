@@ -6,6 +6,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'dados/catalogo_guardado.dart';
 import 'dados/catalogo_youtube.dart';
 import 'dados/fonte_explode.dart';
 import 'diagnostico.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
       androidStopForegroundOnPause: false,
     ),
   );
+  final catalogo = CatalogoYoutube();
   final ajustes = Ajustes(guardado);
   tocador
     ..aoTocar = biblioteca.registrar
@@ -41,7 +43,8 @@ Future<void> main() async {
   runApp(AnnoApp(Anno(
     ajustes: ajustes,
     biblioteca: biblioteca,
-    catalogo: CatalogoYoutube(),
+    catalogo: catalogo,
+    catalogoDoRecomendador: CatalogoGuardado(catalogo, guardado),
     reprodutor: tocador,
   )));
 }

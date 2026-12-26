@@ -142,7 +142,7 @@ class Recomendador {
     final nomes = switch (c.id) {
       'games' => emAltaEm(jogosEmAlta, p),
       'filmes' => emAltaEm(telasEmAlta, p),
-      _ => const <EmAlta>[],
+      _ => emAltaEm(canaisEmAlta[c.id] ?? const [], p),
     };
     if (nomes.isEmpty) {
       return [
@@ -151,12 +151,18 @@ class Recomendador {
         if (c.propria) Consulta('${c.nome} ${p.ano}'),
       ];
     }
-    final extra = c.id == 'games' ? 'gameplay' : 'trailer';
+    final extra = switch (c.id) {
+      'games' => ' gameplay',
+      'filmes' => ' trailer',
+      _ => '',
+    };
     // Os quatro mais fortes ficam; o resto varia a cada abertura.
     final variam = nomes.skip(4).take(14).toList()..shuffle(Random(sorteio));
     return [
       for (final e in [...nomes.take(4), ...variam])
-        Consulta('${e.nome} ${e.busca ?? extra}', exige: e.nome),
+        Consulta(
+            e.busca == null ? '${e.nome}$extra' : '${e.nome} ${e.busca}',
+            exige: e.nome),
       ...geral,
     ];
   }

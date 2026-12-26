@@ -50,25 +50,46 @@ class FaixaDeData {
   final DateTime maisAntiga;
   final DateTime maisNova;
 
-  static final _padrao = RegExp(
-    r'(\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago|'
+  // O YouTube manda "9 years ago", "9y ago" ou "há 9 anos".
+  static final _ingles = RegExp(
+    r'(\d+)\s*(seconds?|sec|s|minutes?|min|m|hours?|hr|h|days?|d|weeks?|wk|w|'
+    r'months?|mo|years?|yr|y)\s+ago',
+    caseSensitive: false,
+  );
+  static final _portugues = RegExp(
     r'há\s+(\d+)\s+(segundo|minuto|hora|dia|semana|m[eê]s|ano)',
     caseSensitive: false,
   );
 
-  static FaixaDeData? ler(String? texto, DateTime agora) {
-    final m = texto == null ? null : _padrao.firstMatch(texto);
+  /// Quantidade e unidade: second, minute, hour, day, week, month ou year.
+  static (int, String)? partes(String? texto) {
+    if (texto == null) return null;
+    final m = _ingles.firstMatch(texto) ?? _portugues.firstMatch(texto);
     if (m == null) return null;
-    final n = int.parse(m.group(1) ?? m.group(3)!);
-    final un = switch ((m.group(2) ?? m.group(4)!).toLowerCase()) {
+    final un = m.group(2)!.toLowerCase();
+    final nome = switch (un) {
       'ano' => 'year',
       'mês' || 'mes' => 'month',
       'semana' => 'week',
       'dia' => 'day',
       'hora' => 'hour',
-      'minuto' => 'minute',
-      final x => x,
+      'minuto' || 'm' => 'minute',
+      'segundo' => 'second',
+      _ when un.startsWith('mo') => 'month',
+      _ when un.startsWith('mi') => 'minute',
+      _ when un.startsWith('y') => 'year',
+      _ when un.startsWith('w') => 'week',
+      _ when un.startsWith('d') => 'day',
+      _ when un.startsWith('h') => 'hour',
+      _ => 'second',
     };
+    return (int.parse(m.group(1)!), nome);
+  }
+
+  static FaixaDeData? ler(String? texto, DateTime agora) {
+    final p = partes(texto);
+    if (p == null) return null;
+    final (n, un) = p;
     final base = agora.toUtc();
     DateTime voltar(int q) => switch (un) {
           'year' => DateTime.utc(base.year - q, base.month, base.day),

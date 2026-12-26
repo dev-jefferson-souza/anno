@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:collection';
+
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt;
 
 import '../diagnostico.dart';
@@ -22,43 +25,89 @@ class CatalogoYoutube implements Catalogo {
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
       {Ordem ordem = Ordem.relevancia}) async {
     final relogio = Stopwatch()..start();
-    final r = await _yt.search.search(
-      periodo.aplicarNaBusca(termo),
-      filter: switch (ordem) {
-        Ordem.relevancia => yt.TypeFilters.video,
-        Ordem.maisVistos => yt.SortFilters.viewCount,
-        Ordem.curtos => yt.DurationFilters.short,
-        Ordem.longos => yt.DurationFilters.long,
-      },
-    );
-    final p = _pagina(r, periodo);
+    final p = await _procurar(
+        termo,
+        periodo,
+        switch (ordem) {
+          Ordem.relevancia => yt.TypeFilters.video,
+          Ordem.maisVistos => yt.SortFilters.viewCount,
+          Ordem.curtos => yt.DurationFilters.short,
+          Ordem.longos => yt.DurationFilters.long,
+        });
     anotar('Busca "$termo", ${periodo.rotulo}: ${p.itens.length} em '
         '${relogio.elapsedMilliseconds} ms');
     return p;
   }
 
-  Pagina<ItemVideo> _pagina(yt.VideoSearchList r, Periodo periodo,
-          {bool Function(yt.Video)? manter}) =>
-      Pagina(
-        [
-          for (final v in r)
-            if (!v.isLive &&
-                (manter?.call(v) ?? true) &&
-                // A busca já vai com as datas exatas (before e after). Aqui só
-                // sai o que com certeza está fora, sem abrir vídeo por vídeo.
-                periodo.decidir(v.uploadDateRaw, DateTime.now()) !=
-                    Decisao.fora)
-              _item(v),
-        ],
-        r.isEmpty
-            ? null
-            : () async {
-                final mais = await r.nextPage();
-                return mais == null || mais.isEmpty
-                    ? const Pagina([])
-                    : _pagina(mais, periodo, manter: manter);
-              },
-      );
+  /// Usa o conteúdo cru: a conversão da biblioteca derruba a busca inteira
+  /// quando aparece uma live antiga ("Streamed 9y ago").
+  Future<Pagina<ItemVideo>> _procurar(
+      String termo, Periodo periodo, yt.SearchFilter filtro,
+      {String? canalId}) async {
+    final r = await _naFila(() => _yt.search
+        .searchContent(periodo.aplicarNaBusca(termo), filter: filtro));
+    return _pagina(r, periodo, canalId);
+  }
+
+  Pagina<ItemVideo> _pagina(
+      yt.SearchList r, Periodo periodo, String? canalId) {
+    final agora = DateTime.now();
+    return Pagina(
+      [
+        for (final v in r.whereType<yt.SearchVideo>())
+          if (!v.isLive &&
+              (canalId == null || v.channelId == canalId) &&
+              // A busca já vai com as datas exatas (before e after). Aqui só
+              // sai o que com certeza está fora, sem abrir vídeo por vídeo.
+              periodo.decidir(v.uploadDate, agora) != Decisao.fora)
+            ItemVideo(
+              id: v.id.value,
+              titulo: v.title,
+              canal: v.author,
+              canalId: v.channelId,
+              capa: Uri.parse(
+                  'https://i.ytimg.com/vi/${v.id.value}/mqdefault.jpg'),
+              duracao: lerDuracao(v.duration),
+              dataTexto: v.uploadDate,
+              visualizacoes: v.viewCount,
+            ),
+      ],
+      r.isEmpty
+          ? null
+          : () async {
+              final mais = await _naFila(r.nextPage);
+              return mais == null || mais.isEmpty
+                  ? const Pagina([])
+                  : _pagina(mais, periodo, canalId);
+            },
+    );
+  }
+
+  // ---- Poucos pedidos por vez, para o YouTube não estranhar
+
+  static const _aoMesmoTempo = 3;
+  int _abertos = 0;
+  final _espera = Queue<Completer<void>>();
+
+  Future<T> _naFila<T>(Future<T> Function() pedido) async {
+    if (_abertos >= _aoMesmoTempo) {
+      final vez = Completer<void>();
+      _espera.add(vez);
+      await vez.future;
+    } else {
+      _abertos++;
+    }
+    try {
+      return await pedido();
+    } finally {
+      if (_espera.isEmpty) {
+        _abertos--;
+      } else {
+        // Passa a vaga adiante sem soltar.
+        _espera.removeFirst().complete();
+      }
+    }
+  }
 
   @override
   Future<List<String>> sugestoes(String inicio) =>
@@ -83,8 +132,7 @@ class CatalogoYoutube implements Catalogo {
       String id, String nome, Periodo periodo) async {
     // A lista do canal vem do mais novo para o mais velho, longe demais do
     // ano escolhido. Buscar pelo nome e filtrar pelo dono chega direto.
-    final r = await _yt.search.search(periodo.aplicarNaBusca(nome));
-    return _pagina(r, periodo, manter: (v) => v.channelId.value == id);
+    return _procurar(nome, periodo, yt.TypeFilters.video, canalId: id);
   }
 
   @override

@@ -67,7 +67,7 @@ void main() {
 
   testWidgets('game abre em vídeo no Automático', (t) async {
     final b = await Bancada.montar(t);
-    await b.tocarEm(find.textContaining('Cuphead'));
+    await b.tocarEm(find.textContaining('GTA V').first);
     expect(b.reprodutor.modo.value, Modo.video);
   });
 

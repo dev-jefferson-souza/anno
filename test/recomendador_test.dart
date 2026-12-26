@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:videos/dados/catalogo.dart';
+import 'package:videos/dados/catalogo_guardado.dart';
 import 'package:videos/dados/categorias.dart';
 import 'package:videos/dados/filtro_ano.dart';
 import 'package:videos/dados/fonte_de_videos.dart';
@@ -149,6 +150,23 @@ void main() {
     expect(alturaPara(tem, 1080), 1080);
     expect(alturaPara(const [240], 144), 240);
     expect(alturaPara(const [], 0), isNull);
+  });
+
+  test('busca guardada não repete o pedido e vence depois', () async {
+    SharedPreferences.setMockInitialValues({});
+    var agora = DateTime(2026, 12, 25);
+    final eco = _Eco();
+    final g = CatalogoGuardado(eco, await SharedPreferences.getInstance(),
+        agora: () => agora);
+    final a = await g.buscar('Migos', so);
+    final b = await g.buscar('Migos', so);
+    expect(eco.termos.length, 1);
+    expect(b.itens.first.visualizacoes, a.itens.first.visualizacoes);
+    await g.buscar('Migos', ate);
+    expect(eco.termos.length, 2);
+    agora = agora.add(const Duration(days: 5));
+    await g.buscar('Migos', so);
+    expect(eco.termos.length, 3);
   });
 
   test('não quero ver isso', () async {

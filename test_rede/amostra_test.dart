@@ -14,29 +14,6 @@ void main() {
     final catalogo = CatalogoYoutube();
     final r = Recomendador(catalogo,
         Biblioteca(await SharedPreferences.getInstance()));
-    const trap = Categoria('minha:trap', 'trap', ['trap'], propria: true);
-    for (final (c, p) in [
-      (trap, const Periodo(2017, somente: true)),
-      (trap, const Periodo(2017)),
-      (categoriasPadrao[0], const Periodo(2017)),
-      (categoriasPadrao[1], const Periodo(2017, somente: true)),
-      (categoriasPadrao[2], const Periodo(2017)),
-      (categoriasPadrao[4], const Periodo(2017, somente: true)),
-    ]) {
-      // ignore: avoid_print
-      print('AMOSTRA == ${c.nome}, ${p.rotulo}');
-      try {
-        final x = await r.daCategoria(c, p, 0);
-        for (final v in x.itens.take(16)) {
-          // ignore: avoid_print
-          print('AMOSTRA ${v.visualizacoes} | ${v.dataTexto} | ${v.canal} | '
-              '${v.titulo}');
-        }
-      } catch (e) {
-        // ignore: avoid_print
-        print('AMOSTRA falhou: $e');
-      }
-    }
     try {
       final achado = await catalogo.buscar(
           'xxxtentacion jocelyn flores', const Periodo(2017));
@@ -62,6 +39,25 @@ void main() {
     } catch (e, s) {
       // ignore: avoid_print
       print('AMOSTRA falhou: $e ${'$s'.split('\n').take(4).join(' / ')}');
+    }
+    for (final (c, p) in [
+      (categoriasPadrao[1], const Periodo(2017, somente: true)),
+      (categoriasPadrao[2], const Periodo(2017)),
+      (categoriasPadrao[8], const Periodo(2017)),
+    ]) {
+      // ignore: avoid_print
+      print('AMOSTRA == ${c.nome}, ${p.rotulo}');
+      try {
+        final x = await r.daCategoria(c, p, 0);
+        for (final v in x.itens.take(10)) {
+          // ignore: avoid_print
+          print('AMOSTRA ${v.visualizacoes} | ${v.dataTexto} | ${v.canal} | '
+              '${v.titulo}');
+        }
+      } catch (e) {
+        // ignore: avoid_print
+        print('AMOSTRA falhou: $e');
+      }
     }
   }, timeout: const Timeout(Duration(minutes: 4)));
 }
