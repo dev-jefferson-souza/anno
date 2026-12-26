@@ -42,6 +42,15 @@ void main() {
         Decisao.duvida);
   });
 
+  test('chance de um comentário ser da época', () {
+    expect(const Periodo(2017).chance('há 9 anos', natal), 1);
+    expect(const Periodo(2017).chance('há 8 anos', natal), lessThan(.1));
+    expect(const Periodo(2017).chance('há 8 anos', natal), greaterThan(0));
+    expect(const Periodo(2017, somente: true).chance('há 9 anos', natal),
+        greaterThan(.9));
+    expect(const Periodo(2017).chance('há 3 anos', natal), 0);
+  });
+
   test('sem data fica em dúvida', () {
     expect(const Periodo(2017).decidir(null, natal), Decisao.duvida);
     expect(const Periodo(2017).decidir('ontem', natal), Decisao.duvida);

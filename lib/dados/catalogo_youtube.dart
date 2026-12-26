@@ -156,26 +156,30 @@ class CatalogoYoutube implements Catalogo {
 
   Future<Pagina<Comentario>> _levas(String endereco, Periodo periodo) async {
     final bons = <Comentario>[];
+    final quase = <Comentario>[];
     var lidos = 0;
     String? proxima = endereco;
     for (var i = 0; i < _levasPorVez && proxima != null; i++) {
       final leva = lerComentarios(await _pedir({'continuation': proxima}));
       lidos += leva.itens.length;
       for (final c in leva.itens) {
-        final d = periodo.decidir(c.quando, DateTime.now());
-        // Comentário não tem data exata. Em "só esse ano" a dúvida entra,
-        // senão nada apareceria.
-        if (d == Decisao.dentro || (periodo.somente && d == Decisao.duvida)) {
-          bons.add(Comentario(
-              c.autor, c.texto, dataEmPortugues(c.quando) ?? c.quando));
-        }
+        // O YouTube só diz "há 8 anos". Entra primeiro o que quase com
+        // certeza é da época; o que encosta na virada só completa.
+        final chance = periodo.chance(c.quando, DateTime.now());
+        if (chance <= 0) continue;
+        final certo = chance >= .5;
+        (certo ? bons : quase).add(Comentario(
+            c.autor, c.texto, dataEmPortugues(c.quando) ?? c.quando,
+            incerto: !certo));
       }
       proxima = leva.proxima;
       if (bons.length >= 12) break;
     }
-    anotar('Comentários: $lidos lidos, ${bons.length} do período');
+    anotar('Comentários: $lidos lidos, ${bons.length} do período, '
+        '${quase.length} na virada');
     final resto = proxima;
-    return Pagina(bons, resto == null ? null : () => _levas(resto, periodo));
+    final todos = [...bons, if (bons.length < 12) ...quase.take(20)];
+    return Pagina(todos, resto == null ? null : () => _levas(resto, periodo));
   }
 
   /// O que fica em volta do vídeo: relacionados e comentários. É bem mais

@@ -329,6 +329,14 @@ class _Comentarios extends StatelessWidget {
       builder: (context, _) => ListView(
           padding: const EdgeInsets.only(top: 4, bottom: 30),
           children: [
+            if (lista.itens.any((x) => x.incerto))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 2, 24, 6),
+                child: Text(
+                    'O YouTube só informa o ano aproximado. Alguns podem ser '
+                    'do ano seguinte.',
+                    style: Letras.detalhe.copyWith(color: c.textoSuave)),
+              ),
             for (final (i, x) in lista.itens.indexed)
               Aparece(
                 key: ValueKey('${x.autor}${x.texto}'),

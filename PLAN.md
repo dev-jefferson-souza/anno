@@ -12,7 +12,9 @@ App pessoal em Flutter, para Android (APK) e iPhone (IPA via SideStore), que mos
 - Busca, relacionados, canal e comentários ficam em `catalogo_youtube.dart`, atrás da interface `Catalogo`.
 - Sem Riverpod e sem Drift: `ChangeNotifier` e `shared_preferences` bastam.
 - A busca confia nas datas de `before:` e `after:` e não abre mais vídeo por vídeo.
-- A qualidade do vídeo ainda não tem ajuste. O teto é 720p.
+- O som é sempre a base do player. A imagem entra por cima, em baixa, e sobe sozinha até 720p. A pessoa pode fixar até 1080p.
+- As recomendações saem de `lib/recomendar/`. Para mudar quem está em alta em cada época, edite `em_alta.dart`.
+- Para conferir as recomendações com o YouTube de verdade, use `[amostra]` no texto do commit.
 
 ## Como trabalhar neste plano
 

@@ -23,6 +23,18 @@ class Periodo {
     return '${termo.trim()} before:${ano + 1}-01-01$depois';
   }
 
+  /// Chance, de 0 a 1, de uma data relativa cair no período.
+  double chance(String? dataRelativa, DateTime agora) {
+    final f = FaixaDeData.ler(dataRelativa, agora);
+    if (f == null) return 0;
+    final i = inicio;
+    final de = i != null && i.isAfter(f.maisAntiga) ? i : f.maisAntiga;
+    final ate = fim.isBefore(f.maisNova) ? fim : f.maisNova;
+    final total = f.maisNova.difference(f.maisAntiga).inHours;
+    if (total <= 0) return 0;
+    return (ate.difference(de).inHours / total).clamp(0, 1).toDouble();
+  }
+
   Decisao decidir(String? dataRelativa, DateTime agora) {
     final faixa = FaixaDeData.ler(dataRelativa, agora);
     if (faixa == null) return Decisao.duvida;

@@ -19,11 +19,15 @@ class Pagina<T> {
 }
 
 class Comentario {
-  const Comentario(this.autor, this.texto, this.quando);
+  const Comentario(this.autor, this.texto, this.quando,
+      {this.incerto = false});
 
   final String autor;
   final String texto;
   final String quando;
+
+  /// Pode ser do comecinho do ano seguinte.
+  final bool incerto;
 }
 
 /// Tudo que não é tocar: busca, sugestões, relacionados, canal e comentários.
