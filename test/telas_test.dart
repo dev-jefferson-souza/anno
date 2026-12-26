@@ -196,8 +196,9 @@ void main() {
     final id = bib.playlists.single.id;
     expect(bib.playlists.single.nome, 'Viagem');
     expect(bib.playlists.single.itens.single.id, '0');
-    [...musicas.skip(1), outros[1]]
-        .forEach((v) => bib.alternarNaPlaylist(id, v));
+    for (final v in [...musicas.skip(1), outros[1]]) {
+      bib.alternarNaPlaylist(id, v);
+    }
 
     await b.tocarEm(find.bySemanticsLabel('Sua lista'));
     await b.tocarEm(find.text('Playlists'));
