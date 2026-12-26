@@ -33,24 +33,25 @@ class _TelaCheiaState extends State<TelaCheia> {
         [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
     unawaited(
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
-    _agendar();
+  }
+
+  /// Chamado também quando uma folha abre ou fecha por cima. Enquanto ela está
+  /// aberta, os controles esperam.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      _agendar();
+    } else {
+      _some?.cancel();
+    }
   }
 
   void _agendar() {
     _some?.cancel();
-    _some = Timer(const Duration(seconds: 3), _esconder);
-  }
-
-  void _esconder() {
-    if (!mounted) return;
-    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
-      // Com uma folha por cima, espera ela fechar e conta de novo.
-      _some = Timer.periodic(const Duration(milliseconds: 400), (_) {
-        if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) _agendar();
-      });
-      return;
-    }
-    if (widget.r.tocando.value) setState(() => _visiveis = false);
+    _some = Timer(const Duration(seconds: 3), () {
+      if (mounted && widget.r.tocando.value) setState(() => _visiveis = false);
+    });
   }
 
   @override
