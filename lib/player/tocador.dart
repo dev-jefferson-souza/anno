@@ -185,7 +185,11 @@ class Tocador extends BaseAudioHandler with SeekHandler {
     player.stream.completed.listen((fim) {
       if (fim) skipToNext();
     });
-    player.stream.error.listen((e) => anotar('Player: $e'));
+    player.stream.error.listen((e) {
+      anotar('Player: $e');
+      final id = atual.value?.id;
+      if (id != null) _fonte.invalidarFaixas(id);
+    });
   }
 
   void _publicar() {

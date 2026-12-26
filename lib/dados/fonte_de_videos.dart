@@ -43,5 +43,6 @@ abstract class FonteDeVideos {
   Future<List<ItemVideo>> buscar(String termo, Periodo periodo);
   Future<Faixas> faixas(String id);
   Future<DateTime?> dataExata(String id);
+  void invalidarFaixas(String id) {}
   void fechar();
 }
