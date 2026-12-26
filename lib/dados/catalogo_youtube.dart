@@ -178,8 +178,8 @@ class CatalogoYoutube implements Catalogo {
 
   @override
   Future<String> paisDoCanal(String canalId) async {
-    final pagina =
-        await _pedir({'browseId': canalId, 'params': _sobreOCanal}, acao: 'browse');
+    final pagina = await _pedir({'browseId': canalId, 'params': _sobreOCanal},
+        acao: 'browse');
     final direto = lerPais(pagina);
     if (direto != null) return direto;
     // Outras listas do canal também têm continuação. A do "Sobre" é a última.

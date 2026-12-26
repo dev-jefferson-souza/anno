@@ -38,8 +38,7 @@ class _FolhaDoAnoState extends State<_FolhaDoAno> {
             opcoes: const [false, true],
             valor: p.somente,
             nome: (s) => s ? 'Só esse ano' : 'Até esse ano',
-            aoEscolher: (s) =>
-                setState(() => _escolhido = p.com(somente: s)),
+            aoEscolher: (s) => setState(() => _escolhido = p.com(somente: s)),
           ),
           const SizedBox(height: 14),
           GridView.count(
@@ -55,8 +54,7 @@ class _FolhaDoAnoState extends State<_FolhaDoAno> {
                 Apertavel(
                   selecionado: a == p.ano,
                   garantirToque: false,
-                  onTap: () => setState(
-                      () => _escolhido = p.com(ano: a)),
+                  onTap: () => setState(() => _escolhido = p.com(ano: a)),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     alignment: Alignment.center,

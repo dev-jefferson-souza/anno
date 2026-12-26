@@ -296,8 +296,7 @@ class Recomendador {
         itens,
         acabou
             ? null
-            : () =>
-                _rodada(plano, proximo, p,
+            : () => _rodada(plano, proximo, p,
                 reserva: reserva, musica: musica, jogo: jogo));
   }
 

@@ -70,31 +70,32 @@ class _Topo extends StatelessWidget {
         padding: const EdgeInsets.only(left: Medidas.margem, right: 16),
         child: Row(children: [
           Expanded(
-            child: Align(
-            alignment: Alignment.centerLeft,
-            child: Apertavel(
-            onTap: () => abrirAno(context),
-            rotulo: '$rotulo. Mudar o ano',
-            child: ExcludeSemantics(
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Flexible(
-                  child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(rotulo, style: Letras.titulo)),
-                ),
-                const SizedBox(width: 10),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                      color: Cores.de(context).badge, shape: BoxShape.circle),
-                  child:
-                      const Icon(Icons.keyboard_arrow_down_rounded, size: 22),
-                ),
-              ]),
-            ),
-          ))),
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Apertavel(
+                    onTap: () => abrirAno(context),
+                    rotulo: '$rotulo. Mudar o ano',
+                    child: ExcludeSemantics(
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Flexible(
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(rotulo, style: Letras.titulo)),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                              color: Cores.de(context).badge,
+                              shape: BoxShape.circle),
+                          child: const Icon(Icons.keyboard_arrow_down_rounded,
+                              size: 22),
+                        ),
+                      ]),
+                    ),
+                  ))),
           const SizedBox(width: 12),
           BotaoRedondo(
               icone: Icons.tune_rounded,
