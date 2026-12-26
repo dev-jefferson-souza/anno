@@ -85,7 +85,9 @@ class _OrdemDaLista extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = Anno.de(context).ajustes;
-    return Padding(
+    return ListenableBuilder(
+      listenable: a,
+      builder: (context, _) => Padding(
       padding: const EdgeInsets.fromLTRB(Medidas.margem, 0, Medidas.margem, 8),
       child: Row(children: [
         for (final v in const [false, true]) ...[
@@ -97,6 +99,7 @@ class _OrdemDaLista extends StatelessWidget {
               onTap: () => a.maisVistos = v),
         ],
       ]),
+    ),
     );
   }
 }
