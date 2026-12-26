@@ -10,6 +10,7 @@ import 'canal.dart';
 import 'categorias.dart';
 import 'favoritos.dart';
 import 'inicio.dart';
+import 'playlists.dart';
 
 /// Abas, canal por cima e o dock flutuante.
 class Casca extends StatefulWidget {
@@ -46,16 +47,19 @@ class _CascaState extends State<Casca> {
               statusBarColor: Colors.transparent,
               systemNavigationBarColor: c.fundo),
       child: ListenableBuilder(
-        listenable: Listenable.merge([anno.aba, anno.canal]),
+        listenable: Listenable.merge([anno.aba, anno.canal, anno.playlist]),
         builder: (context, _) {
           final canal = anno.canal.value;
+          final playlist = anno.playlist.value;
           final aba = anno.aba.value;
           return PopScope(
-            canPop: canal == null && aba == 0,
+            canPop: canal == null && playlist == null && aba == 0,
             onPopInvokedWithResult: (saiu, _) {
               if (saiu) return;
               if (canal != null) {
                 anno.canal.value = null;
+              } else if (playlist != null) {
+                anno.playlist.value = null;
               } else {
                 anno.aba.value = 0;
               }
@@ -67,14 +71,16 @@ class _CascaState extends State<Casca> {
                 child: Stack(children: [
                   Positioned.fill(
                     child: TrocaAnimada(
-                      chave: canal ?? aba,
+                      chave: canal ?? playlist ?? aba,
                       child: canal != null
                           ? TelaDoCanal(canal)
-                          : switch (aba) {
-                              1 => const TelaDeBusca(),
-                              2 => const TelaDeFavoritos(),
-                              _ => const TelaDeInicio(),
-                            },
+                          : playlist != null
+                              ? TelaDaPlaylist(playlist)
+                              : switch (aba) {
+                                  1 => const TelaDeBusca(),
+                                  2 => const TelaDeFavoritos(),
+                                  _ => const TelaDeInicio(),
+                                },
                     ),
                   ),
                   const Positioned(left: 0, right: 0, bottom: 0, child: Dock()),

@@ -5,6 +5,7 @@ import '../componentes/movimento.dart';
 import '../componentes/video.dart';
 import '../estado/anno.dart';
 import '../tema/tema.dart';
+import 'playlists.dart';
 
 class TelaDeFavoritos extends StatefulWidget {
   const TelaDeFavoritos({super.key});
@@ -14,7 +15,6 @@ class TelaDeFavoritos extends StatefulWidget {
 }
 
 class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
-  bool _historico = false;
   final _memoria = <Object>{};
 
   @override
@@ -24,7 +24,8 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
     return ListenableBuilder(
       listenable: b,
       builder: (context, _) {
-        final itens = _historico ? b.historico : b.favoritos;
+        final historico = anno.secao == SecaoDaLista.historico;
+        final itens = historico ? b.historico : b.favoritos;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(height: MediaQuery.paddingOf(context).top + 14),
           const Aparece(
@@ -37,17 +38,15 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(Medidas.margem, 10, 12, 8),
               child: Row(children: [
-                Etiqueta(
-                    texto: 'Favoritos',
-                    ativa: !_historico,
-                    onTap: () => setState(() => _historico = false)),
-                const SizedBox(width: 8),
-                Etiqueta(
-                    texto: 'Histórico',
-                    ativa: _historico,
-                    onTap: () => setState(() => _historico = true)),
+                for (final a in SecaoDaLista.values) ...[
+                  if (a.index > 0) const SizedBox(width: 8),
+                  Etiqueta(
+                      texto: a.nome,
+                      ativa: a == anno.secao,
+                      onTap: () => setState(() => anno.secao = a)),
+                ],
                 const Spacer(),
-                if (_historico && b.historico.isNotEmpty)
+                if (historico && b.historico.isNotEmpty)
                   BotaoRedondo(
                       icone: Icons.delete_outline_rounded,
                       rotulo: 'Limpar histórico',
@@ -59,27 +58,29 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
           ),
           Expanded(
             child: TrocaAnimada(
-              chave: '$_historico ${itens.isEmpty}',
-              child: itens.isEmpty
-                  ? Align(
-                      alignment: Alignment.topLeft,
-                      child: Aviso(_historico
-                          ? 'O que você assistir aparece aqui.'
-                          : 'Toque no coração do player para guardar um '
-                              'vídeo aqui.'))
-                  : ListView.builder(
-                      padding:
-                          const EdgeInsets.only(bottom: Medidas.reservaDoDock),
-                      itemCount: itens.length,
-                      itemBuilder: (context, i) => Aparece(
-                        key: ValueKey(itens[i].id),
-                        memoria: _memoria,
-                        chave: '$_historico ${itens[i].id}',
-                        ordem: i,
-                        child: LinhaDeVideo(itens[i],
-                            onTap: () => anno.tocar(itens[i], itens)),
-                      ),
-                    ),
+              chave: '${anno.secao} ${itens.isEmpty}',
+              child: anno.secao == SecaoDaLista.playlists
+                  ? const ListaDePlaylists()
+                  : itens.isEmpty
+                      ? Align(
+                          alignment: Alignment.topLeft,
+                          child: Aviso(historico
+                              ? 'O que você assistir aparece aqui.'
+                              : 'Toque no coração do player para guardar um '
+                                  'vídeo aqui.'))
+                      : ListView.builder(
+                          padding: const EdgeInsets.only(
+                              bottom: Medidas.reservaDoDock),
+                          itemCount: itens.length,
+                          itemBuilder: (context, i) => Aparece(
+                            key: ValueKey(itens[i].id),
+                            memoria: _memoria,
+                            chave: '${anno.secao} ${itens[i].id}',
+                            ordem: i,
+                            child: LinhaDeVideo(itens[i],
+                                onTap: () => anno.tocar(itens[i], itens)),
+                          ),
+                        ),
             ),
           ),
         ]);

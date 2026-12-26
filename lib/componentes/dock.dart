@@ -187,7 +187,7 @@ class _Menu extends StatelessWidget {
   static const _abas = [
     (Icons.home_rounded, 'Início'),
     (Icons.search_rounded, 'Busca'),
-    (Icons.favorite_rounded, 'Favoritos'),
+    (Icons.library_music_rounded, 'Sua lista'),
   ];
 
   @override
@@ -210,6 +210,7 @@ class _Menu extends StatelessWidget {
               selecionado: anno.aba.value == i,
               onTap: () {
                 anno.canal.value = null;
+                anno.playlist.value = null;
                 anno.aba.value = i;
               },
               child: AnimatedContainer(
