@@ -320,7 +320,7 @@ void main() {
       (t) async {
     final b = await Bancada.montar(t);
     await b.tocarEm(find.bySemanticsLabel(RegExp('Mudar o ano')));
-    await b.tocarEm(find.text('Só do Brasil'));
+    await b.tocarEm(find.text('Brasil'));
     await b.foto('ano_brasil');
     await b.tocarEm(find.text('Mostrar vídeos'));
     expect(find.text('Até 2017, Brasil'), findsOneWidget);
@@ -328,7 +328,7 @@ void main() {
     expect(find.text('Nada encontrado com esse filtro.'), findsOneWidget);
     await b.foto('inicio_brasil');
     final salvos = Ajustes(await SharedPreferences.getInstance());
-    expect(salvos.periodo, const Periodo(2017, brasil: true));
+    expect(salvos.periodo, const Periodo(2017, origem: Origem.brasil));
   });
 
   testWidgets('compartilhar manda o título e o link', (t) async {
@@ -344,6 +344,36 @@ void main() {
     await b.foto('opcoes');
     await b.tocarEm(find.text('Compartilhar'));
     expect(enviados, ['Jocelyn Flores (Audio)\nhttps://youtu.be/0']);
+  });
+
+  testWidgets('gosto: marca, recomeça e aparece nos três pontos', (t) async {
+    final b = await Bancada.montar(t);
+    await t.longPress(find.text('Jocelyn Flores (Audio)'));
+    await b.assentar();
+    await b.foto('opcoes');
+    await b.tocarEm(find.text('Menos assim'));
+    expect(b.anno.biblioteca.gostoDe('XXXTENTACION'), -1);
+    await t.pump(const Duration(seconds: 2));
+    await b.assentar();
+
+    await b.tocarEm(find.bySemanticsLabel('Ajustes'));
+    await b.tocarEm(find.text('Ajustar ao meu gosto'));
+    await b.tocarEm(find.bySemanticsLabel('Trap'));
+    expect(b.anno.biblioteca.gostoDe('genero:trap'), 1);
+    await b.foto('gosto');
+    await b.tocarEm(find.text('Recomeçar do zero'));
+    await b.tocarEm(find.text('Recomeçar'));
+    expect(b.anno.biblioteca.gostos, isEmpty);
+  });
+
+  testWidgets('lista diz quando acaba', (t) async {
+    final b = await Bancada.montar(t);
+    await b.tocarEm(find.text('Games').first);
+    await t.scrollUntilVisible(
+        find.textContaining(RegExp('chegou ao fim|difícil achar')), 300,
+        scrollable: find.byType(Scrollable).last);
+    await b.assentar();
+    await b.foto('fim_da_lista');
   });
 
   testWidgets('tema claro', (t) async {

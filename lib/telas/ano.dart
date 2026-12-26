@@ -70,11 +70,11 @@ class _FolhaDoAnoState extends State<_FolhaDoAno> {
             ],
           ),
           const SizedBox(height: 14),
-          Escolha<bool>(
-            opcoes: const [false, true],
-            valor: p.brasil,
-            nome: (b) => b ? 'Só do Brasil' : 'Todos os países',
-            aoEscolher: (b) => setState(() => _escolhido = p.com(brasil: b)),
+          Escolha<Origem>(
+            opcoes: Origem.values,
+            valor: p.origem,
+            nome: (o) => o.nome,
+            aoEscolher: (o) => setState(() => _escolhido = p.com(origem: o)),
           ),
           const SizedBox(height: 14),
           BotaoCheio(

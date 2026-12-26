@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../componentes/basicos.dart';
@@ -141,7 +143,7 @@ class _Badges extends StatelessWidget {
   }
 }
 
-/// Seção sem vídeo some. Se todas sumirem, a tela diz o motivo.
+/// Seção sem vídeo some. Se algo falhou ou nada apareceu, a tela diz.
 class _SeNadaApareceu extends StatelessWidget {
   const _SeNadaApareceu(this.listas);
 
@@ -150,10 +152,24 @@ class _SeNadaApareceu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge(listas),
-        builder: (context, _) => listas.every((l) => l.vazia)
-            ? Aviso('Nada encontrado com esse filtro.',
-                acao: 'Mudar o filtro', aoAgir: () => abrirAno(context))
-            : const SizedBox.shrink(),
+        builder: (context, _) {
+          final falhas = [
+            for (final l in listas)
+              if (l.erro != null && !l.carregando && l.itens.isEmpty) l
+          ];
+          if (falhas.isNotEmpty) {
+            return AvisoLeve(erroAmigavel(falhas.first.erro!),
+                acao: 'Tentar de novo', aoAgir: () {
+              for (final l in falhas) {
+                unawaited(l.continuar());
+              }
+            });
+          }
+          return listas.every((l) => l.vazia)
+              ? Aviso('Nada encontrado com esse filtro.',
+                  acao: 'Mudar o filtro', aoAgir: () => abrirAno(context))
+              : const SizedBox.shrink();
+        },
       );
 }
 

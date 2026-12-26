@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,6 +9,7 @@ import '../diagnostico.dart';
 import '../estado/anno.dart';
 import '../estado/guardado.dart';
 import '../tema/tema.dart';
+import 'gosto.dart';
 
 Future<void> abrirAjustes(BuildContext context) =>
     abrirFolha<void>(context, 'Ajustes', const _FolhaDeAjustes());
@@ -67,6 +70,12 @@ class _FolhaDeAjustesState extends State<_FolhaDeAjustes> {
                 padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
                 child: Text(a.abrirEm.explicacao,
                     style: Letras.detalhe.copyWith(color: c.textoSuave))),
+            nome('Recomendações'),
+            Etiqueta(
+                texto: 'Ajustar ao meu gosto',
+                ativa: false,
+                larga: true,
+                onTap: () => unawaited(abrirGosto(context))),
             nome('Trechos sem música, no áudio'),
             Escolha<bool>(
                 opcoes: const [true, false],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../dados/fonte_de_videos.dart';
@@ -26,18 +28,22 @@ class SliverDeVideos extends StatelessWidget {
           return SliverToBoxAdapter(
             child: lista.erro != null
                 ? Aviso(erroAmigavel(lista.erro!),
-                    acao: 'Tentar de novo', aoAgir: lista.recarregar)
+                    acao: 'Tentar de novo', aoAgir: lista.continuar)
                 : lista.vazia
-                    ? Aviso(vazio)
+                    ? (lista.cansou
+                        ? Aviso(vazio,
+                            acao: 'Procurar mais', aoAgir: lista.continuar)
+                        : Aviso(vazio))
                     : Column(children: [
-                        for (var i = 0; i < 6; i++) const LinhaCarregando()
+                        for (var i = 0; i < 6; i++) const LinhaCarregando(),
+                        const AvisoDeDemora(),
                       ]),
           );
         }
         return SliverList.builder(
-          itemCount: itens.length + (lista.carregando ? 1 : 0),
+          itemCount: itens.length + 1,
           itemBuilder: (context, i) {
-            if (i >= itens.length) return const LinhaCarregando();
+            if (i >= itens.length) return RodapeDaLista(lista);
             if (i >= itens.length - 4 && lista.temMais) {
               WidgetsBinding.instance.addPostFrameCallback((_) => lista.mais());
             }
@@ -55,6 +61,92 @@ class SliverDeVideos extends StatelessWidget {
       },
     );
   }
+}
+
+/// O que está acontecendo no fim da lista: carregando, falhou, parou ou
+/// acabou. Nunca termina calada.
+class RodapeDaLista extends StatelessWidget {
+  const RodapeDaLista(this.lista, {super.key});
+
+  final ListaPaginada<Object?> lista;
+
+  @override
+  Widget build(BuildContext context) {
+    final erro = lista.erro;
+    if (lista.carregando || lista.temMais) {
+      return const Column(children: [LinhaCarregando(), AvisoDeDemora()]);
+    }
+    if (erro != null) {
+      return AvisoLeve(erroAmigavel(erro),
+          acao: 'Tentar de novo', aoAgir: lista.continuar);
+    }
+    if (lista.cansou) {
+      return AvisoLeve('Está difícil achar mais com esse filtro.',
+          acao: 'Procurar mais', aoAgir: lista.continuar);
+    }
+    return const AvisoLeve('Você chegou ao fim.');
+  }
+}
+
+/// Uma linha discreta, com ação opcional.
+class AvisoLeve extends StatelessWidget {
+  const AvisoLeve(this.texto, {super.key, this.acao, this.aoAgir});
+
+  final String texto;
+  final String? acao;
+  final VoidCallback? aoAgir;
+
+  @override
+  Widget build(BuildContext context) => Aparece(
+        key: ValueKey(texto),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+              horizontal: Medidas.margem, vertical: 16),
+          child: Row(children: [
+            Expanded(
+              child: Text(texto,
+                  style: Letras.detalhe
+                      .copyWith(color: Cores.de(context).textoSuave)),
+            ),
+            if (acao != null) ...[
+              const SizedBox(width: 12),
+              Etiqueta(texto: acao!, ativa: false, onTap: aoAgir!),
+            ],
+          ]),
+        ),
+      );
+}
+
+/// Aparece quando o carregamento passa do normal.
+class AvisoDeDemora extends StatefulWidget {
+  const AvisoDeDemora({super.key});
+
+  @override
+  State<AvisoDeDemora> createState() => _AvisoDeDemoraState();
+}
+
+class _AvisoDeDemoraState extends State<AvisoDeDemora> {
+  late final Timer _espera;
+  bool _demorou = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _espera = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _demorou = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _espera.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _demorou
+      ? const AvisoLeve('Ainda procurando. A internet pode estar lenta.')
+      : const SizedBox.shrink();
 }
 
 class LinhaCarregando extends StatelessWidget {
