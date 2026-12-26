@@ -141,6 +141,22 @@ class _Badges extends StatelessWidget {
   }
 }
 
+/// Seção sem vídeo some. Se todas sumirem, a tela diz o motivo.
+class _SeNadaApareceu extends StatelessWidget {
+  const _SeNadaApareceu(this.listas);
+
+  final List<ListaPaginada<ItemVideo>> listas;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge(listas),
+        builder: (context, _) => listas.every((l) => l.vazia)
+            ? Aviso('Nada encontrado com esse filtro.',
+                acao: 'Mudar o filtro', aoAgir: () => abrirAno(context))
+            : const SizedBox.shrink(),
+      );
+}
+
 class _Tudo extends StatelessWidget {
   const _Tudo({required this.ligadas});
 
@@ -172,6 +188,7 @@ class _Tudo extends StatelessWidget {
             quantos: 4,
             pular: i == 0 ? 1 : 0,
             verMais: () => inicio.categoria = c.id),
+      _SeNadaApareceu([for (final c in ligadas) inicio.lista(c)]),
     ];
     // Cada seção só busca quando a rolagem chega nela.
     return ListView.builder(

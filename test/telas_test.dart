@@ -268,6 +268,8 @@ void main() {
     await b.foto('ano_brasil');
     await b.tocarEm(find.text('Mostrar vídeos'));
     expect(find.text('Até 2017, Brasil'), findsOneWidget);
+    // Os canais do teste não têm país: a tela avisa em vez de ficar preta.
+    expect(find.text('Nada encontrado com esse filtro.'), findsOneWidget);
     await b.foto('inicio_brasil');
     final salvos = Ajustes(await SharedPreferences.getInstance());
     expect(salvos.periodo, const Periodo(2017, brasil: true));
