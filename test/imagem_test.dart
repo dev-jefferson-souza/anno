@@ -37,7 +37,8 @@ class _Falsa implements Camada {
   bool esperando = false;
 
   @override
-  Future<void> preparar(Faixa f, Duration onde) async {
+  Future<void> preparar(Faixa f, Duration onde, {bool pressa = false}) async {
+    feitos.add('abrir ${f.altura}');
     _base = onde;
     await Future<void>.delayed(demora);
     if (quebra) throw StateError('sem rede');
@@ -222,5 +223,52 @@ void main() {
     p.avisou(const Duration(seconds: 110), tocando: false, ritmo: 1);
     agora = agora.add(const Duration(hours: 1));
     expect(p.erraria(const Duration(seconds: 110)), isFalse);
+  });
+
+  testWidgets('entra direto na qualidade certa, sem passar pela menor',
+      (t) async {
+    final uma = _Falsa(t, const Duration(seconds: 1));
+    var criadas = 0;
+    final i = Imagem(_Som(t), () {
+      criadas++;
+      return uma;
+    });
+    Faixa? entrou;
+    unawaited(i.entrar(_f(720), reserva: _f(144)).then((f) => entrou = f));
+    await t.pump(const Duration(milliseconds: 1010));
+    await t.pump(const Duration(seconds: 2));
+    expect(entrou?.altura, 720);
+    expect(i.altura.value, 720);
+    expect(criadas, 1);
+    unawaited(i.desligar());
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('se a certa falha, a menor entra no lugar', (t) async {
+    final ruim = _Falsa(t, const Duration(seconds: 1), quebra: true);
+    final baixa = _Falsa(t, Duration.zero);
+    final fila = [ruim, baixa];
+    final i = Imagem(_Som(t), () => fila.removeAt(0));
+    Faixa? entrou;
+    unawaited(i.entrar(_f(720), reserva: _f(144)).then((f) => entrou = f));
+    await t.pump(const Duration(milliseconds: 1010));
+    await t.pump(const Duration(milliseconds: 10));
+    await t.pump(const Duration(seconds: 2));
+    expect(entrou?.altura, 144);
+    expect(ruim.solta, isTrue);
+    unawaited(i.desligar());
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('desligar durante a falha não acende a menor', (t) async {
+    final ruim = _Falsa(t, const Duration(seconds: 1), quebra: true);
+    final fila = [ruim];
+    final i = Imagem(_Som(t), () => fila.removeAt(0));
+    unawaited(i.entrar(_f(720), reserva: _f(144)));
+    await t.pump(const Duration(milliseconds: 500));
+    unawaited(i.desligar());
+    await t.pump(const Duration(seconds: 2));
+    expect(i.camadas.value, isEmpty);
+    expect(ruim.solta, isTrue);
   });
 }
