@@ -278,7 +278,8 @@ void avisar(BuildContext context, String t,
       duration: Duration(milliseconds: acao == null ? 1400 : 5000),
       margin: acao == null
           ? const EdgeInsets.fromLTRB(70, 0, 70, 20)
-          : const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          // Fica mais tempo, então não cobre o dock.
+          : const EdgeInsets.fromLTRB(24, 0, 24, 104),
       shape: const StadiumBorder(),
     ));
 }
