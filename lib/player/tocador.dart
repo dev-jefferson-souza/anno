@@ -12,6 +12,7 @@ import '../diagnostico.dart';
 import 'energia.dart';
 import 'imagem.dart';
 import 'reprodutor.dart';
+import 'restrito.dart';
 import 'trechos.dart';
 
 /// Junta o player com a notificação e a tela de bloqueio.
@@ -50,6 +51,8 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   final ValueNotifier<bool> carregando = ValueNotifier(false);
   @override
   final ValueNotifier<String?> erro = ValueNotifier(null);
+  @override
+  final ValueNotifier<bool> restritoPorIdade = ValueNotifier(false);
   @override
   final ValueNotifier<bool> tocando = ValueNotifier(false);
   @override
@@ -106,6 +109,17 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   /// Avisa quando algo novo começa, para o histórico.
   void Function(ItemVideo item)? aoTocar;
 
+  /// Avisa quando um vídeo pede confirmação de idade, para sumir das listas.
+  void Function(String id)? aoRestringirPorIdade;
+
+  /// Procura outra versão pública da mesma música quando o vídeo pede idade.
+  Future<ItemVideo?> Function(ItemVideo item, Set<String> ignorar)?
+      buscarOutraVersao;
+
+  final _puloDeRestrito = PuloDeRestrito();
+  Set<String> _tentadosNaFaixa = <String>{};
+  bool _tentouFallbackAutomatico = false;
+
   /// Pular o que não é música, no modo áudio.
   bool pularSemMusica = true;
   final _sponsorBlock = SponsorBlock();
@@ -144,7 +158,22 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   bool _pausadoPelaSessao = false;
 
   @override
-  Future<void> tocar(ItemVideo item, List<ItemVideo> fila, {Modo? modo}) async {
+  Future<void> tocar(ItemVideo item, List<ItemVideo> fila, {Modo? modo}) =>
+      _tocarInterno(item, fila, modo: modo, limparTentados: true);
+
+  Future<void> _tocarInterno(
+    ItemVideo item,
+    List<ItemVideo> fila, {
+    Modo? modo,
+    required bool limparTentados,
+  }) async {
+    _puloDeRestrito.cancelar();
+    if (limparTentados) {
+      _tentadosNaFaixa = {item.id};
+      _tentouFallbackAutomatico = false;
+    } else {
+      _tentadosNaFaixa.add(item.id);
+    }
     this.fila.value = List.unmodifiable(fila);
     if (modo != null) this.modo.value = modo;
     final meu = ++_pedido;
@@ -153,6 +182,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     duracao.value = item.duracao ?? Duration.zero;
     atual.value = item;
     erro.value = null;
+    restritoPorIdade.value = false;
     carregando.value = true;
     _faixas = null;
     _saltos = null;
@@ -175,7 +205,84 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
       await _abrir(meu,
           (pula ? _saltos?.destino(Duration.zero) : null) ?? Duration.zero);
     } catch (e) {
-      if (meu == _pedido) _falhar(e);
+      if (meu != _pedido) return;
+      if (ehRestritoPorIdade(e)) {
+        await _tratarRestritoPorIdade(item, meu, e);
+      } else {
+        _falhar(e);
+      }
+    } finally {
+      if (meu == _pedido) carregando.value = false;
+    }
+  }
+
+  Future<void> _tratarRestritoPorIdade(
+    ItemVideo item,
+    int meu,
+    Object e,
+  ) async {
+    aoRestringirPorIdade?.call(item.id);
+    _tentadosNaFaixa.add(item.id);
+    if (pareceMusica(item) &&
+        !_tentouFallbackAutomatico &&
+        buscarOutraVersao != null) {
+      _tentouFallbackAutomatico = true;
+      final outra = await _buscarAlternativa(item);
+      if (meu != _pedido) return;
+      if (outra != null) {
+        anotar('Restrito por idade (${item.id}); trocando para ${outra.id}');
+        await _tocarAlternativa(item, outra);
+        return;
+      }
+    }
+    if (meu != _pedido) return;
+    _falhar(e, restrito: true);
+    _puloDeRestrito.agendar(
+      vale: () => meu == _pedido,
+      pular: () => _pular(1),
+    );
+  }
+
+  Future<ItemVideo?> _buscarAlternativa(ItemVideo item) async {
+    final buscar = buscarOutraVersao;
+    if (buscar == null) return null;
+    try {
+      return await buscar(item, Set.unmodifiable(_tentadosNaFaixa));
+    } catch (e) {
+      anotar('Outra versão de ${item.id} falhou: $e');
+      return null;
+    }
+  }
+
+  Future<void> _tocarAlternativa(ItemVideo original, ItemVideo outra) {
+    final escolhida =
+        original.musica && !outra.musica ? outra.comoMusica() : outra;
+    final novaFila = substituirNaFila(fila.value, original, escolhida);
+    return _tocarInterno(escolhida, novaFila, limparTentados: false);
+  }
+
+  @override
+  Future<bool> tentarOutraVersao() async {
+    _puloDeRestrito.cancelar();
+    final v = atual.value;
+    if (v == null || buscarOutraVersao == null) return false;
+    final meu = ++_pedido;
+    carregando.value = true;
+    erro.value = null;
+    restritoPorIdade.value = false;
+    try {
+      final outra = await _buscarAlternativa(v);
+      if (meu != _pedido) return false;
+      if (outra == null) {
+        _falhar(VideoRestritoPorIdade(v.id), restrito: true);
+        return false;
+      }
+      anotar('Outra versão escolhida para ${v.id}: ${outra.id}');
+      await _tocarAlternativa(v, outra);
+      return true;
+    } catch (e) {
+      if (meu == _pedido) _falhar(e, restrito: ehRestritoPorIdade(e));
+      return false;
     } finally {
       if (meu == _pedido) carregando.value = false;
     }
@@ -232,8 +339,11 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   }
 
   Future<void> _reabrir() async {
+    _puloDeRestrito.cancelar();
     final meu = ++_pedido;
     final onde = player.state.position;
+    erro.value = null;
+    restritoPorIdade.value = false;
     carregando.value = true;
     try {
       await _abrir(meu, onde);
@@ -371,7 +481,8 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     }
   }
 
-  void _falhar(Object e) {
+  void _falhar(Object e, {bool restrito = false}) {
+    restritoPorIdade.value = restrito;
     erro.value = '$e';
     anotar('ERRO: $e');
     _publicar();
@@ -381,7 +492,10 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   Future<void> play() => player.play();
 
   @override
-  Future<void> pause() => player.pause();
+  Future<void> pause() {
+    _puloDeRestrito.cancelar();
+    return player.pause();
+  }
 
   @override
   Future<void> seek(Duration position) async {
@@ -391,6 +505,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
 
   @override
   Future<void> stop() async {
+    _puloDeRestrito.cancelar();
     _pedido++;
     await _desligarImagem();
     await player.stop();
@@ -406,6 +521,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   Future<void> skipToPrevious() => _pular(-1);
 
   Future<void> _pular(int passo) async {
+    _puloDeRestrito.cancelar();
     final lista = fila.value;
     final i = lista.indexWhere((v) => v.id == atual.value?.id);
     // Voltar no meio da faixa recomeça, como nos outros players.

@@ -128,6 +128,11 @@ class ReprodutorFalso implements Reprodutor {
       ValueNotifier(const Duration(seconds: 119));
   @override
   final ValueNotifier<String?> erro = ValueNotifier(null);
+  @override
+  final ValueNotifier<bool> restritoPorIdade = ValueNotifier(false);
+
+  int tentativasDeOutraVersao = 0;
+  Future<bool> Function()? aoTentarOutraVersao;
 
   @override
   final ValueNotifier<Repetir> repetir = ValueNotifier(Repetir.nao);
@@ -166,7 +171,15 @@ class ReprodutorFalso implements Reprodutor {
     atual.value = item;
     this.fila.value = fila;
     if (modo != null) this.modo.value = modo;
+    erro.value = null;
+    restritoPorIdade.value = false;
     tocando.value = true;
+  }
+
+  @override
+  Future<bool> tentarOutraVersao() async {
+    tentativasDeOutraVersao++;
+    return aoTentarOutraVersao == null ? false : await aoTentarOutraVersao!();
   }
 
   @override

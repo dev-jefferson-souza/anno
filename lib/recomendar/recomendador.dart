@@ -796,6 +796,28 @@ class Recomendador {
     ];
   }
 
+  /// Procura outra versão da mesma música (áudio, letra ou "- Topic").
+  Future<ItemVideo?> outraVersao(
+    ItemVideo original,
+    Periodo p, {
+    Set<String> ignorar = const {},
+  }) async {
+    final termo = termoParaOutraVersao(original);
+    final excluidos = {...ignorar, ..._biblioteca.restritosPorIdade};
+    final doPeriodo = Periodo(p.ano, somente: p.somente);
+    final primeira = await _catalogo.buscar(termo, doPeriodo);
+    final achada =
+        escolherOutraVersao(original, primeira.itens, ignorar: excluidos);
+    if (achada != null) return achada;
+    // Áudios "- Topic" às vezes foram reenviados em um ano diferente do clipe.
+    final anoAtual = DateTime.now().year;
+    if (p.somente || p.ano < anoAtual) {
+      final ampla = await _catalogo.buscar(termo, Periodo(anoAtual));
+      return escolherOutraVersao(original, ampla.itens, ignorar: excluidos);
+    }
+    return null;
+  }
+
   /// Em "Artista - Faixa" é o artista. No resto, o canal.
   static String assunto(ItemVideo v) {
     final corte = v.titulo.indexOf(' - ');
