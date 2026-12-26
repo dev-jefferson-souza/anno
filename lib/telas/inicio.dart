@@ -29,13 +29,25 @@ class TelaDeInicio extends StatelessWidget {
         final ligadas = anno.ajustes.ligadas;
         final escolhida =
             ligadas.where((c) => c.id == anno.inicio.categoria).firstOrNull;
+        final maisVistos = anno.ajustes.maisVistos;
         return Column(children: [
           SizedBox(height: MediaQuery.paddingOf(context).top + 8),
           Aparece(child: _Topo(rotulo: periodo.titulo)),
           Aparece(ordem: 1, child: _Badges(ligadas: ligadas)),
+          AnimatedSize(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 260),
+            curve: Movimento.curva,
+            alignment: Alignment.topCenter,
+            child: escolhida == null
+                ? const SizedBox(width: double.infinity)
+                : const Aparece(child: _OrdemDaLista()),
+          ),
           Expanded(
             child: TrocaAnimada(
-              chave: '${periodo.titulo} ${escolhida?.id}',
+              chave: '${periodo.titulo} ${escolhida?.id} '
+                  '${escolhida != null && maisVistos}',
               child: RefreshIndicator(
                 color: Cores.de(context).destaque,
                 backgroundColor: Cores.de(context).elevada,
@@ -43,10 +55,14 @@ class TelaDeInicio extends StatelessWidget {
                 child: escolhida == null
                     ? _Tudo(ligadas: ligadas)
                     : CustomScrollView(
-                        key: PageStorageKey('categoria ${escolhida.id}'),
+                        key: PageStorageKey(
+                            'categoria ${escolhida.id} $maisVistos'),
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
-                          SliverDeVideos(anno.inicio.lista(escolhida),
+                          SliverDeVideos(
+                              maisVistos
+                                  ? anno.inicio.maisVistos(escolhida)
+                                  : anno.inicio.lista(escolhida),
                               vazio: 'Nada de ${escolhida.nome} nesse '
                                   'período. Tente outro ano.'),
                           const SliverToBoxAdapter(
@@ -58,6 +74,29 @@ class TelaDeInicio extends StatelessWidget {
           ),
         ]);
       },
+    );
+  }
+}
+
+/// Recomendados ou, do maior para o menor, os mais vistos.
+class _OrdemDaLista extends StatelessWidget {
+  const _OrdemDaLista();
+
+  @override
+  Widget build(BuildContext context) {
+    final a = Anno.de(context).ajustes;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Medidas.margem, 0, Medidas.margem, 8),
+      child: Row(children: [
+        for (final v in const [false, true]) ...[
+          if (v) const SizedBox(width: 6),
+          Etiqueta(
+              texto: v ? 'Mais vistos' : 'Recomendados',
+              ativa: a.maisVistos == v,
+              discreta: true,
+              onTap: () => a.maisVistos = v),
+        ],
+      ]),
     );
   }
 }

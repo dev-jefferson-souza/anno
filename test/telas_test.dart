@@ -376,6 +376,17 @@ void main() {
     await b.foto('fim_da_lista');
   });
 
+  testWidgets('mais vistos: só dentro da categoria, e fica salvo', (t) async {
+    final b = await Bancada.montar(t);
+    expect(find.text('Mais vistos'), findsNothing);
+    await b.tocarEm(find.text('Games').first);
+    await b.tocarEm(find.text('Mais vistos'));
+    expect(b.anno.ajustes.maisVistos, isTrue);
+    expect(find.textContaining('GTA V'), findsWidgets);
+    await b.foto('mais_vistos');
+    expect(Ajustes(await SharedPreferences.getInstance()).maisVistos, isTrue);
+  });
+
   testWidgets('tema claro', (t) async {
     final b = await Bancada.montar(t, guardado: {'escuro': false});
     await b.anno.tocar(musicas[1], musicas);
