@@ -8,7 +8,6 @@ import '../componentes/basicos.dart';
 import '../componentes/capa.dart';
 import '../componentes/movimento.dart';
 import '../dados/fonte_de_videos.dart';
-import '../estado/anno.dart';
 import '../player/reprodutor.dart';
 import '../tema/tema.dart';
 
@@ -364,7 +363,7 @@ class FaixaDeAcoes extends StatelessWidget {
   Future<void> _velocidade(BuildContext context) => abrirFolha<void>(
         context,
         'Velocidade',
-        _Opcoes(
+        _Opcoes<double>(
           titulo: 'Velocidade',
           opcoes: const [.5, .75, .8, 1, 1.25, 1.5, 1.75, 2],
           nome: _nome,

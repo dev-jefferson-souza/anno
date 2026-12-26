@@ -91,6 +91,7 @@ class CatalogoYoutube implements Catalogo {
   Future<Pagina<Comentario>> comentarios(
       ItemVideo item, Periodo periodo) async {
     // O leitor da biblioteca parou no formato antigo. Este lê o atual.
+    // ignore: invalid_use_of_internal_member
     final dynamic pagina = (await _abrir(item.id)).watchPage;
     final inicio = enderecoDosComentarios(pagina?.initialData?.root);
     if (inicio == null) {
