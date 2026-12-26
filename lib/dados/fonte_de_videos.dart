@@ -107,6 +107,21 @@ class Faixas {
   final Faixa? junto;
 }
 
+/// O YouTube exige conta para confirmar a idade neste vídeo.
+class VideoRestritoPorIdade implements Exception {
+  const VideoRestritoPorIdade(this.id);
+
+  final String id;
+
+  @override
+  String toString() => 'Vídeo $id restrito por idade.';
+}
+
+/// Reconhece a recusa por idade, sem confundir com "confirm you're not a bot".
+bool ehRestritoPorIdade(Object erro) =>
+    erro is VideoRestritoPorIdade ||
+    '$erro'.toLowerCase().contains('confirm your age');
+
 /// Única porta para o YouTube. Nenhuma tela conhece a biblioteca por trás.
 abstract class FonteDeVideos {
   Future<List<ItemVideo>> buscar(String termo, Periodo periodo);

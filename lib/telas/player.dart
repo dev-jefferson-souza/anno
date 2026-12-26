@@ -318,21 +318,51 @@ class _Controles extends StatelessWidget {
             },
           ),
         ]),
-        ValueListenableBuilder(
-          valueListenable: r.erro,
-          builder: (context, e, _) => e == null
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Row(children: [
-                    Expanded(
-                        child: Text('Não consegui tocar este.',
-                            style: Letras.detalhe.copyWith(color: c.destaque))),
-                    Etiqueta(
-                        texto: 'Abrir no YouTube',
-                        ativa: false,
-                        onTap: () => abrirNoYoutube(v.id)),
-                  ])),
+        ListenableBuilder(
+          listenable: Listenable.merge([r.erro, r.restritoPorIdade]),
+          builder: (context, _) {
+            final e = r.erro.value;
+            if (e == null) return const SizedBox.shrink();
+            if (!r.restritoPorIdade.value) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(children: [
+                  Expanded(
+                      child: Text('Não consegui tocar este.',
+                          style: Letras.detalhe.copyWith(color: c.destaque))),
+                  Etiqueta(
+                      texto: 'Abrir no YouTube',
+                      ativa: false,
+                      onTap: () => abrirNoYoutube(v.id)),
+                ]),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Este vídeo é restrito por idade.',
+                        style: Letras.detalhe.copyWith(color: c.destaque)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 6, children: [
+                      if (pareceMusica(v))
+                        Etiqueta(
+                            texto: 'Outra versão',
+                            ativa: false,
+                            onTap: () => unawaited(r.tentarOutraVersao())),
+                      Etiqueta(
+                          texto: 'Abrir no YouTube',
+                          ativa: false,
+                          onTap: () => abrirNoYoutube(v.id)),
+                    ]),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
         SizedBox(height: baixo ? 8 : 16),
         Row(children: [
