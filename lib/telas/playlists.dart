@@ -263,7 +263,8 @@ class _Topo extends StatelessWidget {
     final c = Cores.de(context);
     return Aparece(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Medidas.margem, 6, Medidas.margem, 16),
+        padding:
+            const EdgeInsets.fromLTRB(Medidas.margem, 6, Medidas.margem, 16),
         child: Column(children: [
           CapaDaPlaylist(p, lado: 168),
           const SizedBox(height: 20),

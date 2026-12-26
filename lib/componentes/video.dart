@@ -25,10 +25,7 @@ Future<void> abrirNoYoutube(String id) =>
 
 class LinhaDeVideo extends StatelessWidget {
   const LinhaDeVideo(this.video,
-      {super.key,
-      required this.onTap,
-      this.compacta = false,
-      this.naPlaylist});
+      {super.key, required this.onTap, this.compacta = false, this.naPlaylist});
 
   final ItemVideo video;
   final VoidCallback onTap;
@@ -43,8 +40,7 @@ class LinhaDeVideo extends StatelessWidget {
     final largura = compacta ? 104.0 : 138.0;
     return Apertavel(
       onTap: onTap,
-      onLongPress: () =>
-          abrirOpcoes(context, video, naPlaylist: naPlaylist),
+      onLongPress: () => abrirOpcoes(context, video, naPlaylist: naPlaylist),
       garantirToque: false,
       child: Padding(
         padding: EdgeInsets.symmetric(

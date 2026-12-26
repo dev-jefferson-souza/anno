@@ -53,8 +53,7 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
   void _mexer(double dy) => setState(() {
         final de = _de!;
         _anda = (_anda + dy)
-            .clamp(
-                -de * widget.altura,
+            .clamp(-de * widget.altura,
                 (widget.itens.length - 1 - de) * widget.altura)
             .toDouble();
         final novo = de + (_anda / widget.altura).round();
@@ -120,6 +119,7 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
               final linha = Row(children: [
                 Expanded(child: widget.linha(x)),
                 Semantics(
+                  container: true,
                   label: 'Mover ${widget.nome(x)}',
                   customSemanticsActions: {
                     if (i > 0)
@@ -151,8 +151,8 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
                     child: SizedBox(
                       width: 52,
                       height: double.infinity,
-                      child: Icon(Icons.drag_handle_rounded,
-                          color: c.textoSuave),
+                      child:
+                          Icon(Icons.drag_handle_rounded, color: c.textoSuave),
                     ),
                   ),
                 ),
@@ -180,4 +180,3 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
     );
   }
 }
-

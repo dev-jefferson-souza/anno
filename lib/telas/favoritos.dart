@@ -72,25 +72,25 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
               child: _aba == _Aba.playlists
                   ? const ListaDePlaylists()
                   : itens.isEmpty
-                  ? Align(
-                      alignment: Alignment.topLeft,
-                      child: Aviso(historico
-                          ? 'O que você assistir aparece aqui.'
-                          : 'Toque no coração do player para guardar um '
-                              'vídeo aqui.'))
-                  : ListView.builder(
-                      padding:
-                          const EdgeInsets.only(bottom: Medidas.reservaDoDock),
-                      itemCount: itens.length,
-                      itemBuilder: (context, i) => Aparece(
-                        key: ValueKey(itens[i].id),
-                        memoria: _memoria,
-                        chave: '$_aba ${itens[i].id}',
-                        ordem: i,
-                        child: LinhaDeVideo(itens[i],
-                            onTap: () => anno.tocar(itens[i], itens)),
-                      ),
-                    ),
+                      ? Align(
+                          alignment: Alignment.topLeft,
+                          child: Aviso(historico
+                              ? 'O que você assistir aparece aqui.'
+                              : 'Toque no coração do player para guardar um '
+                                  'vídeo aqui.'))
+                      : ListView.builder(
+                          padding: const EdgeInsets.only(
+                              bottom: Medidas.reservaDoDock),
+                          itemCount: itens.length,
+                          itemBuilder: (context, i) => Aparece(
+                            key: ValueKey(itens[i].id),
+                            memoria: _memoria,
+                            chave: '$_aba ${itens[i].id}',
+                            ordem: i,
+                            child: LinhaDeVideo(itens[i],
+                                onTap: () => anno.tocar(itens[i], itens)),
+                          ),
+                        ),
             ),
           ),
         ]);

@@ -237,8 +237,7 @@ void main() {
 
   for (final tamanho in [Tamanho.minimo, Tamanho.padrao]) {
     testWidgets('categorias: segurar e arrastar, ${tamanho.nome}', (t) async {
-      final b =
-          await Bancada.montar(t, guardado: {'tamanho': tamanho.name});
+      final b = await Bancada.montar(t, guardado: {'tamanho': tamanho.name});
       final mais = find.bySemanticsLabel('Escolher categorias');
       await t.ensureVisible(mais);
       await b.assentar();

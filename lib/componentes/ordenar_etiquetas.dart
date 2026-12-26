@@ -109,7 +109,8 @@ class _EtiquetasOrdenaveisState extends State<EtiquetasOrdenaveis> {
           for (final id in _ordem)
             if (nomes[id] != null)
               // Quem não arrasta muda a ordem pelo leitor de tela.
-              Semantics(
+              MergeSemantics(
+                  child: Semantics(
                 customSemanticsActions: {
                   const CustomSemanticsAction(label: 'Mover para antes'): () =>
                       _andar(id, -1),
@@ -132,7 +133,7 @@ class _EtiquetasOrdenaveisState extends State<EtiquetasOrdenaveis> {
                     ),
                   ),
                 ),
-              ),
+              )),
         ]),
       ),
       if (levando != null && nomes[levando] != null)
