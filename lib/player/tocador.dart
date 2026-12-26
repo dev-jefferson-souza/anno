@@ -156,7 +156,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   Widget imagem({bool comControles = false}) => Video(
         controller: imagemDoPlayer,
         fill: const Color(0xFF000000),
-        controls: comControles ? AdaptiveVideoControls : NoVideoControls,
+        controls: comControles ? AdaptiveVideoControls : null,
         pauseUponEnteringBackgroundMode: false,
       );
 
