@@ -108,7 +108,7 @@ Nada vai direto para a `main`. Crie uma branch, abra um PR e espere o CI:
 | Formatação | Estilo do código | `dart format lib test test_rede` |
 | Lint | Erros e más práticas, scripts e workflows | `flutter analyze` |
 | Testes | Regras e telas | `flutter test --update-goldens` |
-| Compila o Android | Se o APK fecha | `flutter build apk` |
+| Compila o Android | Se o APK fecha, só quando muda dependência, recurso ou configuração | `flutter build apk` |
 
 Ao juntar na `main`, o APK sai sozinho em **Releases**. O plano e o que falta estão em [PLAN.md](PLAN.md).
 
