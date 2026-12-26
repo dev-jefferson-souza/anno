@@ -348,7 +348,9 @@ void main() {
       final r = Recomendador(c, await biblioteca());
       final p = await r.daCategoria(categoriasPadrao[1], en, 0);
       expect([for (final x in p.itens) x.canal], ['Someone']);
-      final nomes = [for (final q in r.plano(categoriasPadrao[1], en, 0)) q.exige];
+      final nomes = [
+        for (final q in r.plano(categoriasPadrao[1], en, 0)) q.exige
+      ];
       expect(nomes, contains('Markiplier'));
       expect(nomes, isNot(contains('AuthenticGames')));
       final generosPedidos = [

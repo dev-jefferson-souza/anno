@@ -48,9 +48,7 @@ class Ajustes extends ChangeNotifier {
             somente: _p.getBool('somente') ?? false,
             origem: Origem.values.asNameMap()[_p.getString('origem')] ??
                 // Como era salvo quando só havia Brasil.
-                (_p.getBool('brasil') ?? false
-                    ? Origem.brasil
-                    : Origem.todas)),
+                (_p.getBool('brasil') ?? false ? Origem.brasil : Origem.todas)),
         _ligadas = _p.getStringList('categorias') ?? categoriasIniciais,
         _proprias = [
           for (final j

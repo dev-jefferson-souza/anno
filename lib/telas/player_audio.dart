@@ -271,14 +271,14 @@ class _LuzAmbienteState extends State<LuzAmbiente>
       child: ColorFiltered(
         colorFilter: _lavar(c.clarear),
         child: ImageFiltered(
-        imageFilter:
-            ImageFilter.blur(sigmaX: 46, sigmaY: 46, tileMode: TileMode.decal),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 700),
-          child: SizedBox.expand(
-              key: ValueKey(widget.v.id), child: Capa(widget.v)),
+          imageFilter: ImageFilter.blur(
+              sigmaX: 46, sigmaY: 46, tileMode: TileMode.decal),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 700),
+            child: SizedBox.expand(
+                key: ValueKey(widget.v.id), child: Capa(widget.v)),
+          ),
         ),
-      ),
       ),
     );
     return Positioned.fill(

@@ -12,7 +12,6 @@ class Cores {
     required this.acao,
     required this.destaque,
     required this.sombra,
-    
     required this.brilhoDaBorda,
     required this.luzAmbiente,
     required this.clarear,
@@ -58,7 +57,6 @@ class Cores {
     acao: Color(0xFFE3142A),
     destaque: Color(0xFFFF4A57),
     sombra: Color(0x99000000),
-    
     brilhoDaBorda: Color(0x17FFFFFF),
     luzAmbiente: .6,
     clarear: 0,
@@ -75,7 +73,6 @@ class Cores {
     acao: Color(0xFFD90F25),
     destaque: Color(0xFFC30C20),
     sombra: Color(0x2B5A6685),
-    
     brilhoDaBorda: Color(0xB3FFFFFF),
     luzAmbiente: 1,
     clarear: .74,

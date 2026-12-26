@@ -1,7 +1,6 @@
 /// Regras de período. Tudo aqui é puro, para poder testar sem rede.
 class Periodo {
-  const Periodo(this.ano,
-      {this.somente = false, this.origem = Origem.todas});
+  const Periodo(this.ano, {this.somente = false, this.origem = Origem.todas});
 
   final int ano;
 

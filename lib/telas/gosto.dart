@@ -96,7 +96,8 @@ class _GostoState extends State<_Gosto> {
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final g in generos)
                 _Marca(
-                    nome: nomesDosGeneros[g.id] ?? g.id, chave: 'genero:${g.id}'),
+                    nome: nomesDosGeneros[g.id] ?? g.id,
+                    chave: 'genero:${g.id}'),
             ]),
             titulo('Artistas e canais'),
             if (nomes.isEmpty)

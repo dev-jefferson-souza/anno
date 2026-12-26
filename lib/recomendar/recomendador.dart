@@ -130,11 +130,11 @@ class Recomendador {
   }
 
   /// Quem a pessoa pediu para ver menos.
-  bool _dispensado(ItemVideo v) => _biblioteca.gostos.entries.any((g) =>
-      g.value < 0 && !g.key.startsWith('genero:') && fala(v, g.key));
+  bool _dispensado(ItemVideo v) => _biblioteca.gostos.entries.any(
+      (g) => g.value < 0 && !g.key.startsWith('genero:') && fala(v, g.key));
 
-  double _querMais(ItemVideo v) => _biblioteca.gostos.entries.any((g) =>
-          g.value > 0 && !g.key.startsWith('genero:') && fala(v, g.key))
+  double _querMais(ItemVideo v) => _biblioteca.gostos.entries.any(
+          (g) => g.value > 0 && !g.key.startsWith('genero:') && fala(v, g.key))
       ? .8
       : 0;
 
@@ -203,7 +203,8 @@ class Recomendador {
     final saida = <Consulta>[];
     for (var i = 0; i < base.length; i += bloco) {
       final parte = [
-        for (final q in base.skip(i).take(bloco)) q.pedaco(pula: 0, leva: leva(q))
+        for (final q in base.skip(i).take(bloco))
+          q.pedaco(pula: 0, leva: leva(q))
       ];
       saida
         ..addAll(parte)
@@ -241,7 +242,8 @@ class Recomendador {
         ], gosto))
           _doArtista(a, gosto),
         Consulta('${c.nome} ${p.ano}', musica: true),
-        if (p.brasil) Consulta('${c.nome} brasileiro clipe oficial', musica: true),
+        if (p.brasil)
+          Consulta('${c.nome} brasileiro clipe oficial', musica: true),
         if (!p.brasil) Consulta('${c.nome} official video', musica: true),
       ];
     }
@@ -269,7 +271,13 @@ class Recomendador {
           }
         }
       }
-      return [...saida, ...geral];
+      // Uma busca aberta logo cedo, caso os nomes rendam pouco no período.
+      return [
+        ...saida.take(4),
+        ...geral.take(1),
+        ...saida.skip(4),
+        ...geral.skip(1),
+      ];
     }
 
     final ehJogo = c.id == 'games';
@@ -302,8 +310,7 @@ class Recomendador {
       _ => ' trailer',
     };
     final daVez = Random(sorteio);
-    final a = _comGostoNaFrente(
-        _variar(emAltaEm(canais, p), daVez), gosto);
+    final a = _comGostoNaFrente(_variar(emAltaEm(canais, p), daVez), gosto);
     final b = _variar(emAltaEm(obras, p), daVez).take(24).toList();
     if (a.isEmpty && b.isEmpty) {
       return [
@@ -324,7 +331,8 @@ class Recomendador {
       }
       if (i < b.length) {
         final e = b[i];
-        saida.add(Consulta(e.busca == null ? '${e.nome}$extra' : '${e.nome} ${e.busca}',
+        saida.add(Consulta(
+            e.busca == null ? '${e.nome}$extra' : '${e.nome} ${e.busca}',
             exige: e.nome));
       }
       // Um pouco de busca aberta no meio, para não ser só nome conhecido.
@@ -477,8 +485,7 @@ class Recomendador {
         if (falhas == trecho.length || (notas.isEmpty && falha is EmDescanso)) {
           throw falha!;
         }
-        final novos =
-            await _daOrigem(ordenar(notas), p, certos: certos);
+        final novos = await _daOrigem(ordenar(notas), p, certos: certos);
         itens.addAll(novos.where((v) => vistas.add(chaveDaFaixa(v))));
       } catch (_) {
         // Entrega o que já tem. A próxima leva tenta este trecho de novo.
@@ -522,14 +529,12 @@ class Recomendador {
             (q.exige == null || fala(v, q.exige!)) &&
             (!jogo || q.garantida || ehDeJogo(v, _jogos)) &&
             (!q.musica || _ehMusica(v, garantida: q.exige != null)))
-          (q.musica ? v.comoMusica() : v): nota(v, p, agora, reforco: q.reforco + _querMais(v))
+          (q.musica ? v.comoMusica() : v):
+              nota(v, p, agora, reforco: q.reforco + _querMais(v))
     };
     final ordem = bons.keys.toList()
       ..sort((a, b) => bons[b]!.compareTo(bons[a]!));
-    return {
-      for (final v in ordem.skip(q.pula).take(q.leva))
-        v: bons[v]!
-    };
+    return {for (final v in ordem.skip(q.pula).take(q.leva)) v: bons[v]!};
   }
 
   /// Parecidos com [item]: relacionados do YouTube, o mesmo artista e outros
