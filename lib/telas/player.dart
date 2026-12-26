@@ -7,6 +7,7 @@ import '../componentes/basicos.dart';
 import '../componentes/capa.dart';
 import '../componentes/lista.dart';
 import '../componentes/movimento.dart';
+import '../componentes/toque_duplo.dart';
 import '../componentes/video.dart';
 import '../dados/catalogo.dart';
 import '../dados/fonte_de_videos.dart';
@@ -223,6 +224,7 @@ class _Arte extends StatelessWidget {
             builder: (context, q, _) =>
                 q == null ? const SizedBox.shrink() : r.imagem(),
           ),
+          ToqueDuplo(r),
           Positioned(
             right: 6,
             bottom: 6,

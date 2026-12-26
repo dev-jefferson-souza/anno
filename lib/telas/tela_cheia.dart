@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../componentes/basicos.dart';
 import '../componentes/dock.dart';
+import '../componentes/toque_duplo.dart';
 import '../dados/fonte_de_videos.dart';
 import '../estado/anno.dart';
 import '../player/reprodutor.dart';
@@ -73,16 +74,13 @@ class _TelaCheiaState extends State<TelaCheia> {
         color: Colors.black,
         child: Stack(fit: StackFit.expand, children: [
           r.imagem(),
-          Semantics(
-            button: true,
-            label: _visiveis ? 'Esconder controles' : 'Mostrar controles',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                setState(() => _visiveis = !_visiveis);
-                if (_visiveis) _agendar();
-              },
-            ),
+          ToqueDuplo(
+            r,
+            rotulo: _visiveis ? 'Esconder controles' : 'Mostrar controles',
+            aoTocar: () {
+              setState(() => _visiveis = !_visiveis);
+              if (_visiveis) _agendar();
+            },
           ),
           IgnorePointer(
             ignoring: !_visiveis,
