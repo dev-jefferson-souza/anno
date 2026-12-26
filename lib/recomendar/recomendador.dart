@@ -533,6 +533,10 @@ class Recomendador {
           falhas++;
         }
       }));
+      // Repetido só entra quando a leva não trouxe nada novo.
+      if (notas.keys.any((v) => !_mostrados.contains(v.id))) {
+        notas.removeWhere((v, _) => _mostrados.contains(v.id));
+      }
       try {
         if (falhas == trecho.length || (notas.isEmpty && falha is EmDescanso)) {
           throw falha!;
