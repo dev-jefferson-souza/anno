@@ -448,4 +448,108 @@ void main() {
       expect(r.aprendido(), ['Lil Skies']);
     });
   });
+
+  group('menos pedidos', () {
+    test('continuação direta não refaz a página 1', () async {
+      SharedPreferences.setMockInitialValues({});
+      final fonte = _ComContinuacao();
+      final p = await SharedPreferences.getInstance();
+      final g1 = CatalogoGuardado(fonte, p);
+      final pag1 = await g1.buscar('matue', so);
+      expect(pag1.itens.single.titulo, 'p1');
+      expect(fonte.buscasIniciais, 1);
+
+      // Nova instância (como reabrir o app) continua usando o token salvo.
+      final g2 = CatalogoGuardado(fonte, p);
+      final guardada = await g2.buscar('matue', so);
+      final pag2 = await guardada.proxima!();
+      expect(pag2.itens.single.titulo, 'p2');
+      expect(fonte.buscasIniciais, 1);
+      expect(fonte.continuacoes, 1);
+    });
+
+    test('deduplica pedidos em voo e guarda relacionados e canal', () async {
+      SharedPreferences.setMockInitialValues({});
+      final fonte = _ContadorLento();
+      final g = CatalogoGuardado(fonte, await SharedPreferences.getInstance());
+      await Future.wait([g.buscar('x', so), g.buscar('x', so)]);
+      await Future.wait([g.paisDoCanal('UC1'), g.paisDoCanal('UC1')]);
+      final alvo = v('Clipe', 'Artista');
+      await Future.wait([
+        g.relacionados(alvo, ate),
+        g.relacionados(alvo, ate),
+      ]);
+      await Future.wait([
+        g.canal('UC1', 'Canal', so),
+        g.canal('UC1', 'Canal', so),
+      ]);
+      // Segunda leitura já vem do disco.
+      await g.relacionados(alvo, ate);
+      await g.canal('UC1', 'Canal', so);
+      expect(fonte.buscas, 1);
+      expect(fonte.paisesPedidos, ['UC1']);
+      expect(fonte.relacionadosPedidos, 1);
+      expect(fonte.canaisPedidos, 1);
+    });
+
+    test('primeira rodada leve no Início faz só 1 busca', () async {
+      final eco = _Eco();
+      final r = Recomendador(eco, await biblioteca());
+      await r.daCategoria(categoriasPadrao[2], so, 0, porRodada: 1, minimo: 1);
+      expect(eco.termos.length, 1);
+    });
+  });
+}
+
+class _ComContinuacao extends CatalogoFalso {
+  int buscasIniciais = 0;
+  int continuacoes = 0;
+
+  @override
+  Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
+      {Ordem ordem = Ordem.relevancia}) async {
+    buscasIniciais++;
+    return Pagina(
+        [v('p1', 'a')], () => continuarBusca('TOK2', periodo), 'TOK2');
+  }
+
+  @override
+  Future<Pagina<ItemVideo>> continuarBusca(
+      String continuacao, Periodo periodo) async {
+    continuacoes++;
+    return Pagina([v('p2', 'a')]);
+  }
+}
+
+class _ContadorLento extends CatalogoFalso {
+  int relacionadosPedidos = 0;
+  int canaisPedidos = 0;
+
+  @override
+  Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
+      {Ordem ordem = Ordem.relevancia}) async {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    return super.buscar(termo, periodo, ordem: ordem);
+  }
+
+  @override
+  Future<String> paisDoCanal(String canalId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    paisesPedidos.add(canalId);
+    return 'Brasil';
+  }
+
+  @override
+  Future<List<ItemVideo>> relacionados(ItemVideo item, Periodo p) async {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    relacionadosPedidos++;
+    return [v('Relacionado', 'Canal')];
+  }
+
+  @override
+  Future<Pagina<ItemVideo>> canal(String id, String nome, Periodo p) async {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    canaisPedidos++;
+    return Pagina([v('Do canal', nome)]);
+  }
 }

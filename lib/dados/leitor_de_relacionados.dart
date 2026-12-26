@@ -92,6 +92,27 @@ String? _canal(Object? x) {
   return null;
 }
 
+bool _ehAoVivo(Object? v) {
+  if (v is! Map) return false;
+  if (pegar(v, const ['lengthText']) != null) return false;
+  for (final b in _lista(v['badges'])) {
+    final estilo = pegar(b, const ['metadataBadgeRenderer', 'style']);
+    final rotulo = _texto(pegar(b, const ['metadataBadgeRenderer', 'label']))
+        ?.toUpperCase();
+    if (estilo == 'BADGE_STYLE_TYPE_LIVE_NOW' ||
+        rotulo == 'LIVE' ||
+        rotulo == 'AO VIVO') {
+      return true;
+    }
+  }
+  for (final o in _lista(v['thumbnailOverlays'])) {
+    final estilo =
+        pegar(o, const ['thumbnailOverlayTimeStatusRenderer', 'style']);
+    if (estilo == 'LIVE') return true;
+  }
+  return false;
+}
+
 ItemVideo? _antigo(Object? v) {
   final id = pegar(v, const ['videoId']);
   final titulo = _texto(pegar(v, const ['title']));
@@ -103,7 +124,8 @@ ItemVideo? _antigo(Object? v) {
         _texto(pegar(v, const ['shortBylineText'])) ??
         _texto(pegar(v, const ['ownerText'])) ??
         '',
-    canalId: _canal(pegar(v, const ['longBylineText'])),
+    canalId: _canal(pegar(v, const ['longBylineText'])) ??
+        _canal(pegar(v, const ['ownerText'])),
     capa: _capa(id),
     duracao: lerDuracao(_texto(pegar(v, const ['lengthText'])) ?? ''),
     dataTexto: _texto(pegar(v, const ['publishedTimeText'])),
@@ -111,15 +133,25 @@ ItemVideo? _antigo(Object? v) {
   );
 }
 
-/// Vídeos e próxima leva de uma busca dentro de um canal.
-({List<ItemVideo> itens, String? proxima}) lerBuscaNoCanal(Object? resposta) {
+/// Vídeos e próxima leva de uma busca pelo endpoint JSON `youtubei/v1/search`.
+({List<ItemVideo> itens, String? proxima}) lerBusca(Object? resposta) {
   final itens = <ItemVideo>[];
+  final vistos = <String>{};
   String? proxima;
   void andar(Object? x) {
     if (x is Map) {
-      final v = _antigo(x['videoRenderer']) ?? _novo(x['lockupViewModel']);
-      if (v != null) {
-        itens.add(v);
+      final vr = x['videoRenderer'];
+      if (vr is Map) {
+        if (!_ehAoVivo(vr)) {
+          final v = _antigo(vr);
+          if (v != null && vistos.add(v.id)) itens.add(v);
+        }
+        return;
+      }
+      final lv = x['lockupViewModel'];
+      if (lv is Map) {
+        final v = _novo(lv);
+        if (v != null && vistos.add(v.id)) itens.add(v);
         return;
       }
       final t = pegar(x, const [
@@ -136,6 +168,10 @@ ItemVideo? _antigo(Object? v) {
   andar(resposta);
   return (itens: itens, proxima: proxima);
 }
+
+/// Vídeos e próxima leva de uma busca dentro de um canal.
+({List<ItemVideo> itens, String? proxima}) lerBuscaNoCanal(Object? resposta) =>
+    lerBusca(resposta);
 
 /// Dono do vídeo, para quando a lista de onde ele veio não informou.
 ({String id, String nome})? lerDono(Object? pagina) {

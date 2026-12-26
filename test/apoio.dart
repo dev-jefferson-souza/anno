@@ -65,6 +65,11 @@ class CatalogoFalso implements Catalogo {
   }
 
   @override
+  Future<Pagina<ItemVideo>>? continuarBusca(
+          String continuacao, Periodo periodo) =>
+      null;
+
+  @override
   Future<List<String>> sugestoes(String inicio) async =>
       ['$inicio 2017', '$inicio ao vivo'];
 

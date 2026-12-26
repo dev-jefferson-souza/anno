@@ -146,4 +146,69 @@ void main() {
         ]),
         ['outros', 'sobre']);
   });
+
+  test('busca JSON lê vídeos, ignora ao vivo, dedup e pega continuação', () {
+    final r = lerBusca({
+      'contents': [
+        {
+          'videoRenderer': {
+            'videoId': 'v1',
+            'title': {
+              'runs': [
+                {'text': 'Clipe 2017'}
+              ]
+            },
+            'ownerText': {
+              'runs': [
+                {
+                  'text': 'Canal BR',
+                  'navigationEndpoint': {
+                    'browseEndpoint': {'browseId': 'UC123456'}
+                  }
+                }
+              ]
+            },
+            'lengthText': {'simpleText': '3:20'},
+            'publishedTimeText': {'simpleText': 'há 9 anos'},
+            'viewCountText': {'simpleText': '10.000 visualizações'},
+          }
+        },
+        {
+          'videoRenderer': {
+            'videoId': 'v1',
+            'title': {'simpleText': 'Duplicado'},
+            'lengthText': {'simpleText': '3:20'},
+          }
+        },
+        {
+          'videoRenderer': {
+            'videoId': 'live1',
+            'title': {'simpleText': 'Rádio 24h'},
+            'badges': [
+              {
+                'metadataBadgeRenderer': {
+                  'style': 'BADGE_STYLE_TYPE_LIVE_NOW',
+                  'label': 'AO VIVO'
+                }
+              }
+            ],
+          }
+        },
+        {
+          'continuationItemRenderer': {
+            'continuationEndpoint': {
+              'continuationCommand': {'token': 'PAGINA2'}
+            }
+          }
+        }
+      ]
+    });
+    expect(r.itens.length, 1);
+    final v = r.itens.single;
+    expect((v.id, v.titulo, v.canal, v.canalId),
+        ('v1', 'Clipe 2017', 'Canal BR', 'UC123456'));
+    expect(v.duracao, const Duration(minutes: 3, seconds: 20));
+    expect(v.visualizacoes, 10000);
+    expect(r.proxima, 'PAGINA2');
+  });
 }

@@ -39,7 +39,7 @@ jobs:
             echo "::warning::Sem ANNO_CHAVE: para atualizar, será preciso desinstalar o app antes."
             echo "NOTA=Saiu sem a chave fixa: desinstale o Anno antes. Isso apaga favoritos e playlists." >> "$GITHUB_ENV"
           fi
-      - run: flutter build apk --release --target-platform android-arm64 --build-number "$GITHUB_RUN_NUMBER"
+      - run: flutter build apk --release --target-platform android-arm64 --build-number "$GITHUB_RUN_NUMBER" --dart-define=ANNO_BUILD="$GITHUB_RUN_NUMBER"
       - name: Criar a release
         env:
           GH_TOKEN: ${{ github.token }}

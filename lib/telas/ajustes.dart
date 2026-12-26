@@ -5,11 +5,13 @@ import 'package:flutter/services.dart';
 
 import '../componentes/basicos.dart';
 import '../componentes/movimento.dart';
+import '../dados/novidades.dart';
 import '../diagnostico.dart';
 import '../estado/anno.dart';
 import '../estado/guardado.dart';
 import '../tema/tema.dart';
 import 'gosto.dart';
+import 'novidades.dart';
 
 Future<void> abrirAjustes(BuildContext context) =>
     abrirFolha<void>(context, 'Ajustes', const _FolhaDeAjustes());
@@ -96,13 +98,38 @@ class _FolhaDeAjustesState extends State<_FolhaDeAjustes> {
                 aoEscolher: (e) => a.escuro = e),
             const SizedBox(height: 14),
             Apertavel(
+              onTap: () => unawaited(abrirNovidades(context)),
+              rotulo: 'O que mudou. $rotuloDaVersao',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Row(children: [
+                  Expanded(
+                    child: Text('O que mudou',
+                        style: Letras.detalhe.copyWith(
+                            fontWeight: FontWeight.w600, color: c.texto)),
+                  ),
+                  Text(rotuloDaVersao,
+                      style: Letras.detalhe.copyWith(color: c.textoSuave)),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right_rounded,
+                      size: 18, color: c.textoSuave),
+                ]),
+              ),
+            ),
+            Apertavel(
               onTap: _copiar,
-              child: Text(
-                  _copiado
-                      ? 'Diagnóstico copiado'
-                      : 'Copiar diagnóstico de erros',
-                  style: Letras.detalhe.copyWith(
-                      fontWeight: FontWeight.w600, color: c.textoSuave)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                      _copiado
+                          ? 'Diagnóstico copiado'
+                          : 'Copiar diagnóstico de erros',
+                      style: Letras.detalhe.copyWith(
+                          fontWeight: FontWeight.w600, color: c.textoSuave)),
+                ),
+              ),
             ),
           ]),
     );

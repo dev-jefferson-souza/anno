@@ -12,10 +12,14 @@ enum Ordem {
 }
 
 class Pagina<T> {
-  const Pagina(this.itens, [this.proxima]);
+  const Pagina(this.itens, [this.proxima, this.continuacao]);
 
   final List<T> itens;
   final Future<Pagina<T>> Function()? proxima;
+
+  /// Token de continuação do YouTube, para seguir para a próxima página sem
+  /// precisar refazer a anterior.
+  final String? continuacao;
 }
 
 class Comentario {
@@ -33,6 +37,13 @@ class Comentario {
 abstract interface class Catalogo {
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
       {Ordem ordem = Ordem.relevancia});
+
+  /// Continua uma busca a partir de um token salvo, sem refazer a página 1.
+  /// Retorna `null` se a fonte não suportar continuação direta.
+  Future<Pagina<ItemVideo>>? continuarBusca(
+          String continuacao, Periodo periodo) =>
+      null;
+
   Future<List<String>> sugestoes(String inicio);
   Future<List<ItemVideo>> relacionados(ItemVideo item, Periodo periodo);
   Future<Pagina<ItemVideo>> canal(String id, String nome, Periodo periodo);
