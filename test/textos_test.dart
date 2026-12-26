@@ -23,6 +23,14 @@ void main() {
     expect(lerDuracao(''), isNull);
   });
 
+  test('lê visualizações', () {
+    expect(lerVistas('1,2 mi de visualizações'), 1200000);
+    expect(lerVistas('45 mil visualizações'), 45000);
+    expect(lerVistas('3.4M views'), 3400000);
+    expect(lerVistas('182.240.977 visualizações'), 182240977);
+    expect(lerVistas('Canal qualquer'), isNull);
+  });
+
   test('tempo', () {
     expect(tempo(const Duration(seconds: 65)), '1:05');
     expect(tempo(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');

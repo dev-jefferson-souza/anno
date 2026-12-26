@@ -45,3 +45,22 @@ Duration? lerDuracao(String texto) {
   }
   return Duration(seconds: partes.fold(0, (s, p) => s * 60 + p!));
 }
+
+final _vistas = RegExp(
+    r'^([\d.,]+)\s*(mil|k|mi|m|bi|b)?\s*(de\s+)?(views?|visualiza)',
+    caseSensitive: false);
+
+/// "1,2 mi de visualizações", "3.4M views" ou "182.240.977 visualizações".
+int? lerVistas(String texto) {
+  final m = _vistas.firstMatch(texto.trim());
+  if (m == null) return null;
+  final un = m.group(2)?.toLowerCase();
+  if (un == null) {
+    return int.tryParse(m.group(1)!.replaceAll(RegExp('[.,]'), ''));
+  }
+  final n = double.tryParse(m.group(1)!.replaceAll(',', '.'));
+  if (n == null) return null;
+  return (n *
+          switch (un) { 'mil' || 'k' => 1e3, 'mi' || 'm' => 1e6, _ => 1e9 })
+      .round();
+}

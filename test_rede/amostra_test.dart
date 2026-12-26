@@ -28,6 +28,10 @@ void main() {
           print('AMOSTRA   ${x.quando} | ${x.texto.split('\n').first}');
         }
       }
+      final perto = await catalogo.relacionados(video, const Periodo(2026));
+      // ignore: avoid_print
+      print('AMOSTRA relacionados sem filtro: ${perto.length} '
+          '${[for (final v in perto.take(4)) '${v.dataTexto} ${v.titulo}']}');
       final iguais = await r.parecidos(video, const Periodo(2017));
       // ignore: avoid_print
       print('AMOSTRA == Parecidos com ${video.titulo}');
@@ -43,7 +47,6 @@ void main() {
     for (final (c, p) in [
       (categoriasPadrao[1], const Periodo(2017, somente: true)),
       (categoriasPadrao[2], const Periodo(2017)),
-      (categoriasPadrao[8], const Periodo(2017)),
     ]) {
       // ignore: avoid_print
       print('AMOSTRA == ${c.nome}, ${p.rotulo}');

@@ -8,15 +8,24 @@ import 'catalogo.dart';
 import 'filtro_ano.dart';
 import 'fonte_de_videos.dart';
 import 'leitor_de_comentarios.dart';
+import 'leitor_de_relacionados.dart';
 import 'textos.dart';
 
+/// Pede tudo em português. Em inglês, o YouTube traduz os títulos daqui.
+class _EmPortugues extends yt.YoutubeHttpClient {
+  @override
+  Map<String, String> get headers => {
+        ...super.headers,
+        'accept-language': 'pt-BR,pt;q=0.9,en;q=0.5',
+      };
+}
+
 class CatalogoYoutube implements Catalogo {
-  final _yt = yt.YoutubeExplode();
+  final _http = _EmPortugues();
+  late final _yt = yt.YoutubeExplode(httpClient: _http);
 
   /// Páginas já abertas. Servem a relacionados, comentários e data.
-  final _paginas = <String, Future<yt.Video>>{};
-
-  final _http = yt.YoutubeHttpClient();
+  final _paginas = <String, Future<Json>>{};
 
   /// Os mais relevantes misturam épocas, então é preciso ler várias levas.
   static const _levasPorVez = 8;
@@ -118,12 +127,10 @@ class CatalogoYoutube implements Catalogo {
     // Em "só esse ano" quase todo relacionado fica em dúvida de data.
     // O recomendador completa com buscas, que filtram pela data exata.
     if (periodo.somente) return const [];
-    final r = await _yt.videos.getRelatedVideos(await _abrir(item.id));
+    final agora = DateTime.now();
     return [
-      for (final v in r ?? const <yt.Video>[])
-        if (!v.isLive &&
-            periodo.decidir(v.uploadDateRaw, DateTime.now()) == Decisao.dentro)
-          _item(v),
+      for (final v in lerRelacionados(await _abrir(item.id)))
+        if (periodo.decidir(v.dataTexto, agora) == Decisao.dentro) v,
     ];
   }
 
@@ -139,9 +146,7 @@ class CatalogoYoutube implements Catalogo {
   Future<Pagina<Comentario>> comentarios(
       ItemVideo item, Periodo periodo) async {
     // O leitor da biblioteca parou no formato antigo. Este lê o atual.
-    // ignore: invalid_use_of_internal_member
-    final dynamic pagina = (await _abrir(item.id)).watchPage;
-    final inicio = enderecoDosComentarios(pagina?.initialData?.root);
+    final inicio = enderecoDosComentarios(await _abrir(item.id));
     if (inicio == null) {
       anotar('Comentários de ${item.id}: desativados ou não encontrados');
       return const Pagina([]);
@@ -154,7 +159,7 @@ class CatalogoYoutube implements Catalogo {
     var lidos = 0;
     String? proxima = endereco;
     for (var i = 0; i < _levasPorVez && proxima != null; i++) {
-      final leva = lerComentarios(await _http.sendContinuation('next', proxima));
+      final leva = lerComentarios(await _pedir({'continuation': proxima}));
       lidos += leva.itens.length;
       for (final c in leva.itens) {
         final d = periodo.decidir(c.quando, DateTime.now());
@@ -173,23 +178,27 @@ class CatalogoYoutube implements Catalogo {
     return Pagina(bons, resto == null ? null : () => _levas(resto, periodo));
   }
 
-  Future<yt.Video> _abrir(String id) {
+  /// O que fica em volta do vídeo: relacionados e comentários. É bem mais
+  /// leve que a página inteira.
+  Future<Json> _abrir(String id) {
     if (_paginas.length > 12) _paginas.remove(_paginas.keys.first);
-    return _paginas[id] ??= _yt.videos.get(id).then<yt.Video>((v) => v,
+    return _paginas[id] ??= _pedir({'videoId': id}).then<Json>((v) => v,
         onError: (Object e, StackTrace s) {
       _paginas.remove(id);
       Error.throwWithStackTrace(e, s);
     });
   }
 
-  ItemVideo _item(yt.Video v) => ItemVideo(
-        id: v.id.value,
-        titulo: v.title,
-        canal: v.author,
-        canalId: v.channelId.value,
-        capa: Uri.parse(v.thumbnails.mediumResUrl),
-        duracao: v.duration,
-        dataTexto: v.uploadDateRaw,
-        visualizacoes: v.engagement.viewCount,
-      );
+  Future<Json> _pedir(Json dados) =>
+      _naFila(() => _http.sendPost('next', {
+            'context': {
+              'client': {
+                'clientName': 'WEB',
+                'clientVersion': '2.20250312.04.00',
+                'hl': 'pt',
+                'gl': 'BR',
+              },
+            },
+            ...dados,
+          }));
 }
