@@ -286,7 +286,8 @@ class _Destaque extends StatelessWidget {
             memoria: lista.memoria,
             chave: 'destaque',
             child: CartaoDeDestaque(v,
-                onTap: () => Anno.de(context).tocar(v, b.semEscondidos(lista.itens))),
+                onTap: () =>
+                    Anno.de(context).tocar(v, b.semEscondidos(lista.itens))),
           );
         }
         if (lista.erro != null) {
@@ -346,9 +347,8 @@ class _ParaOuvir extends StatelessWidget {
                       chave: 'ouvir ${itens[i].id}',
                       ordem: i,
                       child: CartaoDeMusica(itens[i],
-                          onTap: () =>
-                              Anno.de(context).tocar(
-                                  itens[i], b.semEscondidos(lista.itens))),
+                          onTap: () => Anno.de(context)
+                              .tocar(itens[i], b.semEscondidos(lista.itens))),
                     ),
             ),
           ),
