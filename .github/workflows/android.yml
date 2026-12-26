@@ -16,6 +16,10 @@ concurrency:
 jobs:
   verificar:
     uses: ./.github/workflows/ci.yml
+    # O CI pede estas permissões, e quem chama precisa ter todas.
+    permissions:
+      contents: write
+      pull-requests: read
 
   # Compila junto com as verificações. Só publica se as duas passarem.
   apk:
