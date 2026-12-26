@@ -18,8 +18,10 @@ class CatalogoGuardado implements Catalogo {
   final SharedPreferences _p;
   final DateTime Function() _agora;
 
-  static const _validade = Duration(days: 4);
-  static const _maximo = 120;
+  /// Ano que já acabou não ganha vídeo novo.
+  static const _doPassado = Duration(days: 30);
+  static const _doAnoAtual = Duration(days: 4);
+  static const _maximo = 240;
   static const _prefixo = 'busca|';
   static const _prefixoDoPais = 'pais|';
 
@@ -28,17 +30,19 @@ class CatalogoGuardado implements Catalogo {
       {Ordem ordem = Ordem.relevancia}) async {
     final chave = '$_prefixo${periodo.rotulo}|${ordem.name}|$termo';
     final salvo = _p.getString(chave);
-    if (salvo != null) {
-      final j = jsonDecode(salvo) as Map<String, Object?>;
-      final quando = DateTime.fromMillisecondsSinceEpoch(j['em']! as int);
-      if (_agora().difference(quando) < _validade) {
-        return Pagina([
-          for (final x in j['itens']! as List)
-            ItemVideo.deJson((x as Map).cast<String, Object?>())
-        ]);
-      }
+    final velho = salvo == null ? null : _abrir(salvo);
+    final validade = periodo.fim.isBefore(_agora()) ? _doPassado : _doAnoAtual;
+    if (velho != null && _agora().difference(velho.quando) < validade) {
+      return Pagina(velho.itens);
     }
-    final r = await _fonte.buscar(termo, periodo, ordem: ordem);
+    final Pagina<ItemVideo> r;
+    try {
+      r = await _fonte.buscar(termo, periodo, ordem: ordem);
+    } catch (_) {
+      // Melhor o de uns dias atrás do que nada.
+      if (velho != null) return Pagina(velho.itens);
+      rethrow;
+    }
     if (r.itens.isNotEmpty) {
       await _limpar();
       await _p.setString(
@@ -51,6 +55,17 @@ class CatalogoGuardado implements Catalogo {
           }));
     }
     return r;
+  }
+
+  static ({DateTime quando, List<ItemVideo> itens}) _abrir(String salvo) {
+    final j = jsonDecode(salvo) as Map<String, Object?>;
+    return (
+      quando: DateTime.fromMillisecondsSinceEpoch(j['em']! as int),
+      itens: [
+        for (final x in j['itens']! as List)
+          ItemVideo.deJson((x as Map).cast<String, Object?>())
+      ],
+    );
   }
 
   Future<void> _limpar() async {

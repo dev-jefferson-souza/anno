@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt;
 
 import '../diagnostico.dart';
 import 'catalogo.dart';
+import 'descanso.dart';
 import 'filtro_ano.dart';
 import 'fonte_de_videos.dart';
 import 'leitor_de_comentarios.dart';
@@ -12,12 +14,36 @@ import 'leitor_de_relacionados.dart';
 import 'textos.dart';
 
 /// Pede tudo em português. Em inglês, o YouTube traduz os títulos daqui.
+///
+/// Se o YouTube pedir para ir mais devagar, para de pedir por um tempo.
 class _EmPortugues extends yt.YoutubeHttpClient {
+  final _descanso = Descanso();
+
   @override
   Map<String, String> get headers => {
         ...super.headers,
         'accept-language': 'pt-BR,pt;q=0.9,en;q=0.5',
       };
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    _descanso.conferir();
+    try {
+      final r = await super.send(request);
+      if (r.statusCode == 429) throw _recusou();
+      _descanso.deuCerto();
+      return r;
+    } on http.ClientException catch (e) {
+      if (Descanso.ehRecusa('$e')) throw _recusou();
+      rethrow;
+    }
+  }
+
+  EmDescanso _recusou() {
+    final e = _descanso.recusou();
+    anotar('O YouTube pediu calma. Sem pedidos por ${e.falta.inSeconds} s');
+    return e;
+  }
 }
 
 class CatalogoYoutube implements Catalogo {
@@ -91,7 +117,9 @@ class CatalogoYoutube implements Catalogo {
 
   // ---- Poucos pedidos por vez, para o YouTube não estranhar
 
-  static const _aoMesmoTempo = 3;
+  static const _aoMesmoTempo = 2;
+  static const _intervalo = Duration(milliseconds: 250);
+  DateTime _ultimo = DateTime(0);
   int _abertos = 0;
   final _espera = Queue<Completer<void>>();
 
@@ -104,6 +132,9 @@ class CatalogoYoutube implements Catalogo {
       _abertos++;
     }
     try {
+      final cedo = _intervalo - DateTime.now().difference(_ultimo);
+      _ultimo = DateTime.now().add(cedo.isNegative ? Duration.zero : cedo);
+      if (!cedo.isNegative) await Future<void>.delayed(cedo);
       return await pedido();
     } finally {
       if (_espera.isEmpty) {

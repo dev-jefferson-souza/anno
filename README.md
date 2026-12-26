@@ -28,12 +28,14 @@ App pessoal em Flutter, para Android, com iPhone nos planos. Sem conta, sem serv
 
 - Modo áudio, que baixa só o som, e modo vídeo até 1080p.
 - O vídeo começa na menor qualidade e melhora sem parar a imagem.
+- No modo áudio, pula conversa e silêncio dos clipes, quando alguém já marcou o trecho no SponsorBlock. Dá para desligar.
 - Toca com a tela apagada, com controles na notificação.
 - Fila, repetir, embaralhar, velocidade, timer para dormir e tela cheia.
 
 **Guardar**
 
 - Playlists, favoritos e histórico, tudo no aparelho.
+- Compartilhar o link de qualquer vídeo.
 
 **Aparência**
 
@@ -55,7 +57,7 @@ flowchart TD
   E --> S[("Aparelho<br>shared_preferences")]
   R --> C(["Catalogo"])
   T --> C
-  C -. guarda por 4 dias .-> CG["CatalogoGuardado"]
+  C -. guarda por dias .-> CG["CatalogoGuardado"]
   CG --> CY["CatalogoYoutube<br>busca, canal, comentários"]
   P -. implementa .-> TO["Tocador<br>som, fila, notificação"]
   TO --> I["Imagem<br>vídeo mudo em camadas"]
@@ -110,10 +112,11 @@ Ao juntar na `main`, o APK sai sozinho em **Releases**. O plano e o que falta es
 
 ## Limites conhecidos
 
+- Muitas buscas seguidas fazem o YouTube barrar o aparelho por um tempo. O app faz poucas por vez, guarda os resultados e, se for barrado, espera antes de tentar de novo.
 - Quando o YouTube muda algo, a reprodução ou a busca pode parar até o app ser atualizado.
 - O YouTube só informa o ano aproximado dos comentários, então alguns podem ser do ano seguinte.
 - Favoritos e playlists ficam só no aparelho. Desinstalar apaga tudo.
 
 ## Créditos
 
-Fonte [Onest](assets/fontes/OFL.txt), sob a SIL Open Font License. Reprodução com [media_kit](https://github.com/media-kit/media-kit) e [audio_service](https://github.com/ryanheise/audio_service). Dados com [youtube_explode_dart](https://github.com/Hexer10/youtube_explode_dart).
+Fonte [Onest](assets/fontes/OFL.txt), sob a SIL Open Font License. Reprodução com [media_kit](https://github.com/media-kit/media-kit) e [audio_service](https://github.com/ryanheise/audio_service). Dados com [youtube_explode_dart](https://github.com/Hexer10/youtube_explode_dart). Trechos sem música do [SponsorBlock](https://sponsor.ajay.app), com dados sob [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).

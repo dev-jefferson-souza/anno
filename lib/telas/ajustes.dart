@@ -67,6 +67,18 @@ class _FolhaDeAjustesState extends State<_FolhaDeAjustes> {
                 padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
                 child: Text(a.abrirEm.explicacao,
                     style: Letras.detalhe.copyWith(color: c.textoSuave))),
+            nome('Trechos sem música, no áudio'),
+            Escolha<bool>(
+                opcoes: const [true, false],
+                valor: a.pularSemMusica,
+                nome: (p) => p ? 'Pular' : 'Tocar tudo',
+                aoEscolher: (p) => a.pularSemMusica = p),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+                child: Text(
+                    'Pula conversa e silêncio dos clipes que já foram '
+                    'marcados no SponsorBlock.',
+                    style: Letras.detalhe.copyWith(color: c.textoSuave))),
             nome('Tema'),
             Escolha<bool>(
                 opcoes: const [false, true],

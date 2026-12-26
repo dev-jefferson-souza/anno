@@ -5,9 +5,12 @@ import 'package:flutter/services.dart';
 
 import '../componentes/basicos.dart';
 import '../componentes/dock.dart';
+import '../dados/fonte_de_videos.dart';
+import '../estado/anno.dart';
 import '../player/reprodutor.dart';
 import '../tema/tema.dart';
 import 'player.dart';
+import 'playlists.dart';
 
 /// Vídeo deitado. Um toque mostra os controles, que somem sozinhos.
 class TelaCheia extends StatefulWidget {
@@ -30,7 +33,18 @@ class _TelaCheiaState extends State<TelaCheia> {
         [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
     unawaited(
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
-    _agendar();
+  }
+
+  /// Chamado também quando uma folha abre ou fecha por cima. Enquanto ela está
+  /// aberta, os controles esperam.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      _agendar();
+    } else {
+      _some?.cancel();
+    }
   }
 
   void _agendar() {
@@ -109,24 +123,11 @@ class _TelaCheiaState extends State<TelaCheia> {
         SafeArea(
           minimum: const EdgeInsets.fromLTRB(44, 20, 44, 32),
           child: Column(children: [
-            Row(children: [
-              BotaoRedondo(
-                  icone: Icons.fullscreen_exit_rounded,
-                  rotulo: 'Sair da tela cheia',
-                  fundo: const Color(0x73000000),
-                  cor: Colors.white,
-                  onTap: () => Navigator.pop(context)),
-              const SizedBox(width: 14),
-              Expanded(
-                child: ValueListenableBuilder(
-                  valueListenable: r.atual,
-                  builder: (context, v, _) => Text(v?.titulo ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Letras.item.copyWith(color: Colors.white)),
-                ),
-              ),
-            ]),
+            ValueListenableBuilder(
+              valueListenable: r.atual,
+              builder: (context, v, _) =>
+                  v == null ? const SizedBox(height: 48) : _topo(context, v),
+            ),
             const Spacer(),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _pular(Icons.skip_previous_rounded, 'Anterior', r.skipToPrevious),
@@ -136,10 +137,61 @@ class _TelaCheiaState extends State<TelaCheia> {
               _pular(Icons.skip_next_rounded, 'Próximo', r.skipToNext),
             ]),
             const Spacer(),
+            Row(children: [
+              SeletorDeQualidade(r),
+              const Spacer(),
+              BotaoRedondo(
+                  icone: Icons.fullscreen_exit_rounded,
+                  rotulo: 'Sair da tela cheia',
+                  tamanho: 30,
+                  fundo: Colors.transparent,
+                  cor: Colors.white,
+                  onTap: () => Navigator.pop(context)),
+            ]),
+            const SizedBox(height: 4),
             Progresso(r, Cores.escuro),
           ]),
         ),
       ]);
+
+  Widget _topo(BuildContext context, ItemVideo v) {
+    final b = Anno.de(context).biblioteca;
+    return Row(children: [
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(v.titulo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Letras.item.copyWith(color: Colors.white)),
+          Text(v.canal,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Letras.detalhe.copyWith(color: Cores.escuro.textoSuave)),
+        ]),
+      ),
+      const SizedBox(width: 14),
+      BotaoRedondo(
+          icone: Icons.playlist_add_rounded,
+          rotulo: 'Adicionar à playlist',
+          tamanho: 28,
+          fundo: Colors.transparent,
+          cor: Colors.white,
+          onTap: () => unawaited(adicionarAPlaylist(context, v))),
+      ListenableBuilder(
+        listenable: b,
+        builder: (context, _) {
+          final f = b.ehFavorito(v.id);
+          return BotaoRedondo(
+              icone: f ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              rotulo: f ? 'Tirar dos favoritos' : 'Favoritar',
+              tamanho: 26,
+              fundo: Colors.transparent,
+              cor: f ? Cores.escuro.destaque : Colors.white,
+              onTap: () => b.alternarFavorito(v));
+        },
+      ),
+    ]);
+  }
 
   Widget _pular(IconData i, String nome, VoidCallback f) => BotaoRedondo(
       icone: i,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../dados/fonte_de_videos.dart';
@@ -22,6 +23,10 @@ String detalhesDe(ItemVideo v) {
 Future<void> abrirNoYoutube(String id) =>
     launchUrl(Uri.parse('https://www.youtube.com/watch?v=$id'),
         mode: LaunchMode.externalApplication);
+
+/// Abre o menu de compartilhar do celular, com o link do vídeo.
+Future<void> compartilhar(ItemVideo v) => SharePlus.instance.share(ShareParams(
+    text: '${v.titulo}\nhttps://youtu.be/${v.id}', subject: v.titulo));
 
 class LinhaDeVideo extends StatelessWidget {
   const LinhaDeVideo(this.video,
@@ -269,6 +274,8 @@ Future<void> abrirOpcoes(BuildContext context, ItemVideo v,
               if (anno.reprodutor.atual.value != null)
                 _Opcao(Icons.queue_play_next_rounded, 'Tocar a seguir',
                     () => fechar(() => anno.reprodutor.tocarASeguir(v))),
+              _Opcao(Icons.share_rounded, 'Compartilhar',
+                  () => fechar(() => unawaited(compartilhar(v)))),
               _Opcao(Icons.account_circle_outlined, 'Ver ${v.canal}',
                   () => fechar(() => unawaited(abrirCanal(anno, tela, v)))),
               _Opcao(Icons.not_interested_rounded, 'Não quero ver isso',

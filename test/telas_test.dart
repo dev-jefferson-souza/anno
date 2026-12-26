@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:videos/dados/filtro_ano.dart';
@@ -62,6 +63,15 @@ void main() {
     expect(find.bySemanticsLabel('Qualidade: 1080p'), findsOneWidget);
     await b.tocarEm(find.bySemanticsLabel('Tela cheia'));
     await b.foto('tela_cheia');
+    await b.tocarEm(find.bySemanticsLabel('Favoritar').last);
+    expect(b.anno.biblioteca.ehFavorito('0'), isTrue);
+    await b.tocarEm(find.bySemanticsLabel('Tirar dos favoritos').last);
+    await b.tocarEm(find.bySemanticsLabel('Adicionar à playlist').last);
+    expect(find.text('Nova playlist'), findsOneWidget);
+    await b.tocarEm(find.text('Pronto'));
+    await b.tocarEm(find.bySemanticsLabel('Qualidade: 1080p').last);
+    await b.tocarEm(find.text('480p'));
+    expect(b.anno.ajustes.qualidade, 480);
     await b.tocarEm(find.bySemanticsLabel('Sair da tela cheia'));
     await b.tocarEm(find.text('Comentários'));
     expect(find.text('Botei no repeat e não consigo parar.'), findsOneWidget);
@@ -273,6 +283,21 @@ void main() {
     await b.foto('inicio_brasil');
     final salvos = Ajustes(await SharedPreferences.getInstance());
     expect(salvos.periodo, const Periodo(2017, brasil: true));
+  });
+
+  testWidgets('compartilhar manda o título e o link', (t) async {
+    final enviados = <Object?>[];
+    const canal = MethodChannel('dev.fluttercommunity.plus/share');
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (c) async {
+      enviados.add((c.arguments as Map)['text']);
+      return '';
+    });
+    final b = await Bancada.montar(t);
+    await t.longPress(find.text('Jocelyn Flores (Audio)'));
+    await b.assentar();
+    await b.foto('opcoes');
+    await b.tocarEm(find.text('Compartilhar'));
+    expect(enviados, ['Jocelyn Flores (Audio)\nhttps://youtu.be/0']);
   });
 
   testWidgets('tema claro', (t) async {
