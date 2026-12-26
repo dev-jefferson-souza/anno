@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -226,8 +227,10 @@ class _Arte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final video = r.modo.value == Modo.video;
-    final cheia = MediaQuery.sizeOf(context).width - 48;
-    final largura = video ? cheia : (pequena ? 96.0 : 192.0);
+    final tela = MediaQuery.sizeOf(context);
+    final cheia = min(tela.width - 48, tela.height * .27 * 16 / 9);
+    final largura =
+        video ? cheia : (pequena ? 96.0 : min(192.0, tela.height * .23));
     return Center(
       child: AnimatedContainer(
         duration: MediaQuery.disableAnimationsOf(context)
@@ -473,8 +476,9 @@ class _Controles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = Anno.de(context).biblioteca;
+    final baixo = MediaQuery.sizeOf(context).height < 720;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
+      padding: EdgeInsets.fromLTRB(24, 10, 24, baixo ? 2 : 10),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Expanded(
@@ -482,7 +486,7 @@ class _Controles extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(v.titulo,
-                      maxLines: 2,
+                      maxLines: baixo ? 1 : 2,
                       overflow: TextOverflow.ellipsis,
                       style: Letras.folha.copyWith(height: 1.18)),
                   const SizedBox(height: 4),
@@ -525,12 +529,17 @@ class _Controles extends StatelessWidget {
                         onTap: () => abrirNoYoutube(v.id)),
                   ])),
         ),
-        const SizedBox(height: 16),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          _Lateral(Icons.skip_previous_rounded, 'Anterior', r.skipToPrevious),
-          Container(
-            width: 126,
-            height: 76,
+        SizedBox(height: baixo ? 8 : 16),
+        Row(children: [
+          Expanded(
+              flex: 92,
+              child: _Lateral(
+                  Icons.skip_previous_rounded, 'Anterior', r.skipToPrevious)),
+          const SizedBox(width: 14),
+          Expanded(
+              flex: 126,
+              child: Container(
+            height: baixo ? 64 : 76,
             decoration: BoxDecoration(
               color: c.acao,
               borderRadius: BorderRadius.circular(38),
@@ -544,10 +553,14 @@ class _Controles extends StatelessWidget {
               ],
             ),
             child: const BotaoTocarLargo(),
-          ),
-          _Lateral(Icons.skip_next_rounded, 'Próximo', r.skipToNext),
+          )),
+          const SizedBox(width: 14),
+          Expanded(
+              flex: 92,
+              child: _Lateral(
+                  Icons.skip_next_rounded, 'Próximo', r.skipToNext)),
         ]),
-        const SizedBox(height: 14),
+        SizedBox(height: baixo ? 4 : 14),
         _Progresso(r, c),
       ]),
     );
@@ -611,9 +624,9 @@ class _Lateral extends StatelessWidget {
     return Apertavel(
       onTap: onTap,
       rotulo: rotulo,
+      garantirToque: false,
       child: Container(
-        width: 92,
-        height: 64,
+        height: 60,
         decoration: BoxDecoration(
             color: c.elevada,
             borderRadius: BorderRadius.circular(32),

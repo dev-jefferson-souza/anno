@@ -2,7 +2,7 @@ name: APK
 
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!fotos-das-telas']
   workflow_dispatch:
 
 permissions:
@@ -35,13 +35,14 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test --update-goldens
+      # Fotos das telas, para conferir o visual sem instalar.
       - name: Guardar as fotos das telas
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: telas
-          path: test/telas/
-          if-no-files-found: ignore
+        if: always() && github.ref != 'refs/heads/main'
+        run: |
+          [ -d test/telas ] || exit 0
+          cd test/telas && git init -qb fotos-das-telas && git add -f .
+          git -c user.name=Anno -c user.email=anno@users.noreply.github.com commit -qm "Fotos de $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fotos-das-telas
       - name: Usar sempre a mesma assinatura
         env:
           CHAVE: ${{ secrets.ANNO_CHAVE }}
