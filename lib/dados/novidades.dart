@@ -29,6 +29,7 @@ const historicoDeVersoes = <NotaDeVersao>[
     mudancas: [
       'Dentro de cada categoria, escolha entre Recomendados e Mais vistos.',
       'Ícone novo.',
+      'Gasta menos bateria com o som pausado e com o player de áudio aberto.',
     ],
   ),
   NotaDeVersao(

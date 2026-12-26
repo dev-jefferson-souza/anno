@@ -400,6 +400,16 @@ void main() {
     await b.foto('claro_inicio');
     await b.tocarEm(find.text('Lil Skies').last);
     await b.foto('claro_player');
+    // Com a capa parada, o fundo desfocado vira imagem. Tem que ficar igual.
+    await b.assentar();
+    await b.assentar();
+    expect(
+        t
+            .widget<SnapshotWidget>(find.byType(SnapshotWidget))
+            .controller
+            .allowSnapshotting,
+        isTrue);
+    await b.foto('claro_player_guardado');
     await b.tocarEm(find.bySemanticsLabel('Timer para dormir'));
     await b.foto('claro_folha');
   });

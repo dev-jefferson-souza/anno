@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:videos/dados/fonte_de_videos.dart';
+import 'package:videos/player/energia.dart';
 import 'package:videos/player/imagem.dart';
 
 /// Um som que anda com o relógio do teste.
@@ -36,7 +37,7 @@ class _Falsa implements Camada {
   bool esperando = false;
 
   @override
-  Future<void> preparar(Uri url, Duration onde) async {
+  Future<void> preparar(Faixa f, Duration onde) async {
     _base = onde;
     await Future<void>.delayed(demora);
     if (quebra) throw StateError('sem rede');
@@ -177,5 +178,49 @@ void main() {
     expect(avisos, 1);
     unawaited(i.desligar());
     await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('na pausa o relógio para, e volta com o som', (t) async {
+    final uma = _Falsa(t, Duration.zero);
+    final som = _Som(t);
+    final i = Imagem(som, () => uma);
+    unawaited(i.mostrar(_f(720)));
+    await t.pump(const Duration(milliseconds: 10));
+    await t.pump(const Duration(seconds: 2));
+    som.tocando = false;
+    unawaited(i.mestreMudou());
+    await t.pump(const Duration(milliseconds: 10));
+    expect(uma.toca, isFalse);
+    expect(i.acertando, isFalse);
+    som.tocando = true;
+    unawaited(i.mestreMudou());
+    await t.pump(const Duration(milliseconds: 10));
+    expect(uma.toca, isTrue);
+    expect(i.acertando, isTrue);
+    unawaited(i.desligar());
+    await t.pump(const Duration(seconds: 1));
+    expect(i.acertando, isFalse);
+  });
+
+  test('a qualidade de entrada guarda menos adiantado', () {
+    expect(reserva(144), lessThan(reserva(360)));
+    expect(reserva(360), lessThan(reserva(720)));
+    expect(reserva(null), reserva(1080));
+  });
+
+  test('o sistema só é avisado quando erraria a posição', () {
+    var agora = DateTime(2026);
+    final p = PosicaoAvisada(agora: () => agora);
+    expect(p.erraria(Duration.zero), isTrue);
+    p.avisou(const Duration(seconds: 10), tocando: true, ritmo: 1);
+    agora = agora.add(const Duration(minutes: 2));
+    expect(p.erraria(const Duration(seconds: 130)), isFalse);
+    expect(p.erraria(const Duration(seconds: 90)), isTrue, reason: 'pulo');
+    p.avisou(const Duration(seconds: 90), tocando: true, ritmo: 2);
+    agora = agora.add(const Duration(seconds: 10));
+    expect(p.erraria(const Duration(seconds: 110)), isFalse);
+    p.avisou(const Duration(seconds: 110), tocando: false, ritmo: 1);
+    agora = agora.add(const Duration(hours: 1));
+    expect(p.erraria(const Duration(seconds: 110)), isFalse);
   });
 }

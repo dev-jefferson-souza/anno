@@ -81,7 +81,7 @@ Os nomes em caixa arredondada são interfaces.
 | `lib/dados` | Modelos, regras de período e conversa com o YouTube |
 | `lib/recomendar` | Quem estava em alta (`em_alta.dart`), notas e ordem |
 | `lib/player` | Som, imagem e notificação |
-| `ferramentas` | Ajustes da pasta `android/`, que é gerada na compilação, e o ícone |
+| `ferramentas` | Ajustes da pasta `android/`, que é gerada na compilação, o código nativo e o ícone |
 | `test` | Regras e telas, com fotos |
 | `test_rede` | Consulta o YouTube de verdade, sob demanda |
 
