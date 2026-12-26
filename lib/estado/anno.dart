@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../dados/catalogo.dart';
+import '../dados/filtro_ano.dart';
 import '../dados/fonte_de_videos.dart';
 import '../player/reprodutor.dart';
 import '../recomendar/recomendador.dart';
@@ -31,6 +34,8 @@ class Anno {
   }) : recomendador =
             Recomendador(catalogoDoRecomendador ?? catalogo, biblioteca) {
     inicio = EstadoDoInicio(recomendador, ajustes, biblioteca);
+    reprodutor.atual.addListener(_aoMudarMusica);
+    reprodutor.repetir.addListener(_aoMudarMusica);
   }
 
   final Ajustes ajustes;
@@ -48,6 +53,65 @@ class Anno {
 
   /// Id da playlist aberta. O canal pode abrir por cima dela.
   final playlist = ValueNotifier<String?>(null);
+
+  String? _idRelacionados;
+  Periodo? _periodoRelacionados;
+  ListaPaginada<ItemVideo>? _relacionados;
+  bool _completouParaAtual = false;
+
+  /// Recomendados para [v]. Compartilhados com a tela do player para não
+  /// buscar duas vezes a mesma lista.
+  ListaPaginada<ItemVideo> relacionadosDe(ItemVideo v) {
+    final p = ajustes.periodo;
+    if (_idRelacionados == v.id &&
+        _periodoRelacionados == p &&
+        _relacionados != null) {
+      return _relacionados!;
+    }
+    _idRelacionados = v.id;
+    _periodoRelacionados = p;
+    _completouParaAtual = false;
+    return _relacionados = listaDeVideos(() => recomendador.emSequencia(v, p));
+  }
+
+  void _aoMudarMusica() => unawaited(_completarFilaSePrecisar());
+
+  /// Mantém a música tocando quando a fila acaba, mesmo com o player fechado.
+  Future<void> _completarFilaSePrecisar() async {
+    final v = reprodutor.atual.value;
+    if (v == null || reprodutor.repetir.value != Repetir.nao) return;
+    if (proximos(reprodutor).length >= 3) return;
+    final lista = relacionadosDe(v);
+    if (_completouParaAtual) return;
+    if (!lista.comecou) {
+      await lista.recarregar();
+    } else if (lista.carregando) {
+      await _esperarCarregar(lista);
+    }
+    if (reprodutor.atual.value?.id != v.id ||
+        reprodutor.repetir.value != Repetir.nao ||
+        proximos(reprodutor).length >= 3 ||
+        _completouParaAtual ||
+        lista.itens.isEmpty) {
+      return;
+    }
+    _completouParaAtual = true;
+    reprodutor.completarFila(lista.itens.take(8).toList());
+  }
+
+  Future<void> _esperarCarregar(ListaPaginada<ItemVideo> lista) {
+    if (!lista.carregando) return Future.value();
+    final fim = Completer<void>();
+    void ouvir() {
+      if (!lista.carregando && !fim.isCompleted) {
+        lista.removeListener(ouvir);
+        fim.complete();
+      }
+    }
+
+    lista.addListener(ouvir);
+    return fim.future;
+  }
 
   Future<void> tocar(ItemVideo v, List<ItemVideo> fila) =>
       reprodutor.tocar(v, fila, modo: ajustes.modoPara(v));
