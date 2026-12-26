@@ -109,6 +109,19 @@ class ReprodutorFalso implements Reprodutor {
   @override
   final ValueNotifier<DateTime?> dormirEm = ValueNotifier(null);
   @override
+  final ValueNotifier<List<int>> qualidades =
+      ValueNotifier(const [144, 360, 480, 720, 1080]);
+  @override
+  final ValueNotifier<int?> qualidadeAtual = ValueNotifier(720);
+  @override
+  final ValueNotifier<int> qualidadeEscolhida = ValueNotifier(0);
+  @override
+  Future<void> mudarQualidade(int altura) async {
+    qualidadeEscolhida.value = altura;
+    qualidadeAtual.value = alturaPara(qualidades.value, altura);
+  }
+
+  @override
   void embaralhar() => fila.value = [
         ...fila.value.take(1),
         ...fila.value.skip(1).toList().reversed,

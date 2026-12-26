@@ -203,7 +203,9 @@ class Recomendador {
       itens = [
         ...itens,
         for (final v in r.itens)
-          if (!_biblioteca.escondido(v.id) && ids.add(v.id))
+          if (!_biblioteca.escondido(v.id) &&
+              (!musica || _ehMusica(v)) &&
+              ids.add(v.id))
             musica ? v.comoMusica() : v
       ];
       if (acabou) return Pagina(itens, r.proxima);
@@ -216,13 +218,21 @@ class Recomendador {
                 reserva: reserva, musica: musica));
   }
 
+  /// Título com "trap" não basta: aula de "shin trap" não é música.
+  /// Precisa ser de um artista conhecido ou ter cara de lançamento musical.
+  static bool _ehMusica(ItemVideo v, {bool garantida = false}) =>
+      ehFaixa(v) &&
+      (garantida ||
+          pareceMusica(v) ||
+          generos.any((g) => g.artistas.any((a) => fala(v, a.nome))));
+
   Map<ItemVideo, double> _melhores(
       List<ItemVideo> itens, Consulta q, Periodo p, DateTime agora) {
     final bons = {
       for (final v in itens)
         if (!_biblioteca.escondido(v.id) &&
             (q.exige == null || fala(v, q.exige!)) &&
-            (!q.musica || ehFaixa(v)))
+            (!q.musica || _ehMusica(v, garantida: q.exige != null)))
           (q.musica ? v.comoMusica() : v): nota(v, p, agora, reforco: q.reforco)
     };
     final ordem = bons.keys.toList()
@@ -271,7 +281,7 @@ class Recomendador {
       () async {
         try {
           for (final v in await _catalogo.relacionados(item, p)) {
-            if (_biblioteca.escondido(v.id) || (musica && !ehFaixa(v))) {
+            if (_biblioteca.escondido(v.id) || (musica && !_ehMusica(v))) {
               continue;
             }
             notas[musica ? v.comoMusica() : v] =

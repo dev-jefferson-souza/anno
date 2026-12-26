@@ -147,10 +147,12 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
               fundo: Cores.de(context).elevada,
               onTap: () => Navigator.pop(context)),
           Expanded(
-            child: Text(
-                r.modo.value == Modo.audio ? 'Só áudio, menos dados' : 'Vídeo',
-                textAlign: TextAlign.center,
-                style: Letras.detalhe.copyWith(fontWeight: FontWeight.w600)),
+            child: r.modo.value == Modo.audio
+                ? Text('Só áudio, menos dados',
+                    textAlign: TextAlign.center,
+                    style:
+                        Letras.detalhe.copyWith(fontWeight: FontWeight.w600))
+                : _Qualidade(r),
           ),
           BotaoRedondo(
               icone: Icons.more_horiz_rounded,
@@ -216,9 +218,10 @@ class _Arte extends StatelessWidget {
         child: Stack(fit: StackFit.expand, children: [
           Capa(v, grande: true, key: ValueKey(v.id)),
           ValueListenableBuilder(
-            valueListenable: r.carregando,
-            builder: (context, espera, _) =>
-                espera ? const SizedBox.shrink() : r.imagem(),
+            valueListenable: r.qualidadeAtual,
+            // Até a imagem chegar, a capa segura o lugar.
+            builder: (context, q, _) =>
+                q == null ? const SizedBox.shrink() : r.imagem(),
           ),
           Positioned(
               right: 6,
@@ -686,6 +689,90 @@ class _Modo extends StatelessWidget {
           lado(Icons.videocam_outlined, !audio),
           lado(Icons.headphones_rounded, audio),
         ]),
+      ),
+    );
+  }
+}
+
+/// Mostra a qualidade e abre a escolha.
+class _Qualidade extends StatelessWidget {
+  const _Qualidade(this.r);
+
+  final Reprodutor r;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Cores.de(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge(
+          [r.qualidadeAtual, r.qualidadeEscolhida, r.qualidades]),
+      builder: (context, _) {
+        final q = r.qualidadeAtual.value;
+        final texto = q == null
+            ? 'Preparando vídeo'
+            : r.qualidadeEscolhida.value == 0
+                ? 'Automática, ${q}p'
+                : '${q}p';
+        final podeTrocar = r.qualidades.value.length > 1;
+        return Center(
+          child: Apertavel(
+            onTap: podeTrocar ? () => _escolher(context) : null,
+            rotulo: 'Qualidade: $texto',
+            child: ExcludeSemantics(
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.only(left: 16, right: 10),
+                decoration: BoxDecoration(
+                    color: c.elevada, borderRadius: BorderRadius.circular(18)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(texto,
+                      style: Letras.detalhe
+                          .copyWith(fontWeight: FontWeight.w600)),
+                  Icon(Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: podeTrocar ? c.textoSuave : Colors.transparent),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _escolher(BuildContext context) {
+    final ajustes = Anno.de(context).ajustes;
+    return abrirFolha<void>(
+      context,
+      'Qualidade',
+      Builder(
+        builder: (context) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6),
+                  child: Text('Qualidade', style: Letras.folha)),
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 16),
+                  child: Text(
+                      'A automática começa baixa e sobe sozinha. A escolha '
+                      'vale para os próximos vídeos.',
+                      style: Letras.detalhe
+                          .copyWith(color: Cores.de(context).textoSuave))),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final a in [0, ...r.qualidades.value.reversed])
+                  Etiqueta(
+                      texto: a == 0 ? 'Automática' : '${a}p',
+                      ativa: a == r.qualidadeEscolhida.value,
+                      onTap: () {
+                        Navigator.pop(context);
+                        ajustes.qualidade = a;
+                        r.mudarQualidade(a);
+                      }),
+              ]),
+              const SizedBox(height: 6),
+            ]),
       ),
     );
   }

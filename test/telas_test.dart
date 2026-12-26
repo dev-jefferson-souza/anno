@@ -51,6 +51,11 @@ void main() {
     await b.tocarEm(find.bySemanticsLabel('Mudar para vídeo'));
     expect(b.reprodutor.modo.value, Modo.video);
     await b.foto('player_video');
+    await b.tocarEm(find.bySemanticsLabel('Qualidade: Automática, 720p'));
+    await b.foto('qualidade');
+    await b.tocarEm(find.text('1080p'));
+    expect(b.anno.ajustes.qualidade, 1080);
+    expect(find.bySemanticsLabel('Qualidade: 1080p'), findsOneWidget);
     await b.tocarEm(find.text('Comentários'));
     expect(find.text('Botei no repeat e não consigo parar.'), findsOneWidget);
     await b.foto('comentarios');

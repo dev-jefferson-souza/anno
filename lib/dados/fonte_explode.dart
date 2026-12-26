@@ -319,6 +319,18 @@ class FonteExplode implements FonteDeVideos {
       });
     final video = videos.isEmpty ? null : videos.last;
 
+    // Uma faixa por altura, para o seletor de qualidade.
+    final porAltura = <int, yt.VideoOnlyStreamInfo>{};
+    for (final v in m.videoOnly.where((v) => v.fragments.isEmpty)) {
+      final altura = v.videoResolution.height;
+      final atual = porAltura[altura];
+      if (altura <= 1080 &&
+          (atual == null || _nota(v.videoCodec) > _nota(atual.videoCodec))) {
+        porAltura[altura] = v;
+      }
+    }
+    final alturas = porAltura.keys.toList()..sort();
+
     final juntos = m.muxed.toList()
       ..sort((a, b) =>
           a.videoResolution.height.compareTo(b.videoResolution.height));
@@ -337,6 +349,11 @@ class FonteExplode implements FonteDeVideos {
       video: video == null
           ? null
           : Faixa(video.url, '${video.videoCodec} ${video.qualityLabel}'),
+      videos: [
+        for (final a in alturas)
+          Faixa(porAltura[a]!.url, '${porAltura[a]!.videoCodec} ${a}p',
+              altura: a),
+      ],
       junto: juntoEscolhido == null
           ? null
           : Faixa(juntoEscolhido.url, juntoEscolhido.qualityLabel),

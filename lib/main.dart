@@ -33,10 +33,13 @@ Future<void> main() async {
       androidStopForegroundOnPause: false,
     ),
   );
-  tocador.aoTocar = biblioteca.registrar;
+  final ajustes = Ajustes(guardado);
+  tocador
+    ..aoTocar = biblioteca.registrar
+    ..qualidadeEscolhida.value = ajustes.qualidade;
 
   runApp(AnnoApp(Anno(
-    ajustes: Ajustes(guardado),
+    ajustes: ajustes,
     biblioteca: biblioteca,
     catalogo: CatalogoYoutube(),
     reprodutor: tocador,

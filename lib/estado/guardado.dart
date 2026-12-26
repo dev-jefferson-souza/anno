@@ -41,6 +41,7 @@ class Ajustes extends ChangeNotifier {
             _lerEnum(Tamanho.values, _p.getString('tamanho'), Tamanho.padrao),
         _abrirEm = _lerEnum(
             AbrirEm.values, _p.getString('abrirEm'), AbrirEm.automatico),
+        _qualidade = _p.getInt('qualidade') ?? 0,
         _periodo = Periodo(_p.getInt('ano') ?? 2017,
             somente: _p.getBool('somente') ?? false),
         _ligadas = _p.getStringList('categorias') ?? categoriasIniciais,
@@ -53,6 +54,7 @@ class Ajustes extends ChangeNotifier {
   bool _escuro;
   Tamanho _tamanho;
   AbrirEm _abrirEm;
+  int _qualidade;
   Periodo _periodo;
   List<String> _ligadas;
   List<Categoria> _proprias;
@@ -61,6 +63,9 @@ class Ajustes extends ChangeNotifier {
   Tamanho get tamanho => _tamanho;
   AbrirEm get abrirEm => _abrirEm;
   Periodo get periodo => _periodo;
+
+  /// Altura do vídeo. Zero é automática.
+  int get qualidade => _qualidade;
   bool get jaEscolheuGostos => _p.getStringList('categorias') != null;
 
   List<Categoria> get todas => [...categoriasPadrao, ..._proprias];
@@ -75,6 +80,9 @@ class Ajustes extends ChangeNotifier {
       _mudar(() => _tamanho = v, _p.setString('tamanho', v.name));
   set abrirEm(AbrirEm v) =>
       _mudar(() => _abrirEm = v, _p.setString('abrirEm', v.name));
+
+  set qualidade(int v) =>
+      _mudar(() => _qualidade = v, _p.setInt('qualidade', v));
 
   set periodo(Periodo v) {
     _p.setInt('ano', v.ano);

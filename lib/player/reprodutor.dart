@@ -20,6 +20,15 @@ abstract interface class Reprodutor {
   ValueListenable<Repetir> get repetir;
   ValueListenable<double> get velocidade;
 
+  /// Alturas que este vídeo oferece, da menor para a maior.
+  ValueListenable<List<int>> get qualidades;
+
+  /// O que está na tela agora. `null` enquanto não há imagem.
+  ValueListenable<int?> get qualidadeAtual;
+
+  /// A escolhida pela pessoa. Zero é automática.
+  ValueListenable<int> get qualidadeEscolhida;
+
   /// Hora em que o timer pausa. `null` quando está desligado.
   ValueListenable<DateTime?> get dormirEm;
 
@@ -37,6 +46,7 @@ abstract interface class Reprodutor {
   Future<void> mudarVelocidade(double v);
   void dormir(Duration? daquiA);
 
+  Future<void> mudarQualidade(int altura);
   Future<void> trocarModo(Modo novo);
   Future<void> play();
   Future<void> pause();
@@ -52,4 +62,11 @@ List<ItemVideo> proximos(Reprodutor r) {
   final fila = r.fila.value;
   final i = fila.indexWhere((v) => v.id == r.atual.value?.id);
   return i < 0 ? const [] : fila.sublist(i + 1);
+}
+
+/// Melhor altura disponível para o que a pessoa pediu (zero: automática).
+int? alturaPara(List<int> alturas, int pedida, {int teto = 720}) {
+  if (alturas.isEmpty) return null;
+  final limite = pedida == 0 ? teto : pedida;
+  return alturas.where((a) => a <= limite).lastOrNull ?? alturas.first;
 }

@@ -5,6 +5,7 @@ import 'package:videos/dados/categorias.dart';
 import 'package:videos/dados/filtro_ano.dart';
 import 'package:videos/dados/fonte_de_videos.dart';
 import 'package:videos/estado/guardado.dart';
+import 'package:videos/player/reprodutor.dart';
 import 'package:videos/recomendar/em_alta.dart';
 import 'package:videos/recomendar/ordenar.dart';
 import 'package:videos/recomendar/recomendador.dart';
@@ -34,6 +35,17 @@ class _Eco extends CatalogoFalso {
       v('Outra coisa', 'Qualquer', vistas: 999000000),
     ]);
   }
+}
+
+class _SoJiuJitsu extends CatalogoFalso {
+  @override
+  Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
+          {Ordem ordem = Ordem.relevancia}) async =>
+      Pagina([
+        v('Rafael Mendes | Guard Passing Options Using the Shin Trap',
+            'ART OF JIU JITSU', vistas: 900000, minutos: 8),
+        v('Gucci Gang (Official Music Video)', 'LilPumpVEVO', vistas: 100),
+      ]);
 }
 
 void main() {
@@ -114,6 +126,29 @@ void main() {
       v('Red Roses', 'Lil Skies'): 7.5,
     };
     expect(ordenar(notas).length, 2);
+  });
+
+  test('aula de jiu-jitsu com trap no título não entra', () async {
+    final r = Recomendador(_SoJiuJitsu(), await biblioteca());
+    const trap = Categoria('minha:trap', 'trap', ['trap'], propria: true);
+    final p = await r.daCategoria(trap, so, 0);
+    expect([for (final x in p.itens) x.canal], ['LilPumpVEVO']);
+  });
+
+  test('mesmo nome de música em artistas diferentes não some', () {
+    expect(
+        ordenar({v('Intro', 'Lil Skies'): 5.0, v('Intro', 'Migos'): 5.0})
+            .length,
+        2);
+  });
+
+  test('qualidade automática para em 720p, e a escolhida é respeitada', () {
+    const tem = [144, 360, 720, 1080];
+    expect(alturaPara(tem, 0), 720);
+    expect(alturaPara(tem, 480), 360);
+    expect(alturaPara(tem, 1080), 1080);
+    expect(alturaPara(const [240], 144), 240);
+    expect(alturaPara(const [], 0), isNull);
   });
 
   test('não quero ver isso', () async {

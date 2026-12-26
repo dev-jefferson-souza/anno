@@ -58,7 +58,9 @@ String chaveDaFaixa(ItemVideo v) {
       .replaceAll(RegExp(r'\b(ft|feat)\b.*$', caseSensitive: false), ' ');
   var s = simples(limpo).replaceAll(_enfeites, ' ');
   final canal = simples(v.canal).replaceAll(RegExp(r' ?(vevo|topic)$'), '');
-  if (canal.isNotEmpty) s = s.replaceFirst(canal, ' ');
+  // Títulos sem o artista ganham o nome do canal, para "Artista - Faixa" e
+  // "Faixa" no canal dele baterem.
+  if (canal.isNotEmpty && !s.contains(canal)) s = '$canal $s';
   s = s.replaceAll(RegExp(' +'), ' ').trim();
   return s.isEmpty ? v.id : s;
 }

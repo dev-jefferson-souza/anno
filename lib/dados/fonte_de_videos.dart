@@ -62,20 +62,25 @@ class ItemVideo {
 }
 
 class Faixa {
-  const Faixa(this.url, this.descricao);
+  const Faixa(this.url, this.descricao, {this.altura = 0});
 
   final Uri url;
   final String descricao;
+  final int altura;
 }
 
 /// Endereços para tocar um vídeo. Eles vencem, então não devem ser guardados.
 class Faixas {
-  const Faixas({required this.origem, this.audio, this.video, this.junto});
+  const Faixas({required this.origem, this.audio, this.video, this.junto,
+      this.videos = const []});
 
   /// Qual acesso ao YouTube funcionou. Aparece no diagnóstico.
   final String origem;
   final Faixa? audio;
   final Faixa? video;
+
+  /// Só imagem, da menor para a maior qualidade.
+  final List<Faixa> videos;
 
   /// Vídeo e áudio no mesmo arquivo. Reserva, no máximo 360p.
   final Faixa? junto;
