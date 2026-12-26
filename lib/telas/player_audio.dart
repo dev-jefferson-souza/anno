@@ -307,13 +307,12 @@ class _LuzAmbienteState extends State<LuzAmbiente> {
             opacity: c.luzAmbiente,
             // Só se mexe tocando em áudio. Em vídeo, quem se mexe é o vídeo.
             child: ListenableBuilder(
-              listenable:
-                  Listenable.merge([widget.r.tocando, widget.r.modo]),
+              listenable: Listenable.merge([widget.r.tocando, widget.r.modo]),
               child: mancha,
               builder: (context, filho) => Ritmo(
                 volta: const Duration(seconds: 26),
-                ligado: widget.r.tocando.value &&
-                    widget.r.modo.value == Modo.audio,
+                ligado:
+                    widget.r.tocando.value && widget.r.modo.value == Modo.audio,
                 child: filho,
                 builder: (context, x, filho) {
                   final a = x * 2 * pi;

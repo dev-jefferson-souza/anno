@@ -48,7 +48,8 @@ class Capa extends StatelessWidget {
                 ]),
         );
     return ClipRRect(
-        borderRadius: BorderRadius.circular(canto), child: montar(grande && !_semGrande.contains(video.id)));
+        borderRadius: BorderRadius.circular(canto),
+        child: montar(grande && !_semGrande.contains(video.id)));
   }
 }
 
