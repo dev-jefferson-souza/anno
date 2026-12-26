@@ -101,6 +101,7 @@ ItemVideo? _antigo(Object? v) {
     titulo: titulo,
     canal: _texto(pegar(v, const ['longBylineText'])) ??
         _texto(pegar(v, const ['shortBylineText'])) ??
+        _texto(pegar(v, const ['ownerText'])) ??
         '',
     canalId: _canal(pegar(v, const ['longBylineText'])),
     capa: _capa(id),
@@ -108,4 +109,52 @@ ItemVideo? _antigo(Object? v) {
     dataTexto: _texto(pegar(v, const ['publishedTimeText'])),
     visualizacoes: lerVistas(_texto(pegar(v, const ['viewCountText'])) ?? ''),
   );
+}
+
+/// Vídeos e próxima leva de uma busca dentro de um canal.
+({List<ItemVideo> itens, String? proxima}) lerBuscaNoCanal(Object? resposta) {
+  final itens = <ItemVideo>[];
+  String? proxima;
+  void andar(Object? x) {
+    if (x is Map) {
+      final v = _antigo(x['videoRenderer']) ?? _novo(x['lockupViewModel']);
+      if (v != null) {
+        itens.add(v);
+        return;
+      }
+      final t = pegar(x, const [
+        'continuationItemRenderer', 'continuationEndpoint', //
+        'continuationCommand', 'token'
+      ]);
+      if (t is String) proxima = t;
+      x.values.forEach(andar);
+    } else if (x is List) {
+      x.forEach(andar);
+    }
+  }
+
+  andar(resposta);
+  return (itens: itens, proxima: proxima);
+}
+
+/// Dono do vídeo, para quando a lista de onde ele veio não informou.
+({String id, String nome})? lerDono(Object? pagina) {
+  Object? dono;
+  void andar(Object? x) {
+    if (dono != null) return;
+    if (x is Map) {
+      if (x['videoOwnerRenderer'] is Map) {
+        dono = x['videoOwnerRenderer'];
+        return;
+      }
+      x.values.forEach(andar);
+    } else if (x is List) {
+      x.forEach(andar);
+    }
+  }
+
+  andar(pegar(pagina, const ['contents']));
+  final id = _canal(dono);
+  final nome = _texto(pegar(dono, const ['title']));
+  return id == null || nome == null ? null : (id: id, nome: nome);
 }

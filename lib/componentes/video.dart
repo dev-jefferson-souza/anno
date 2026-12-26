@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../dados/fonte_de_videos.dart';
 import '../dados/textos.dart';
+import '../diagnostico.dart';
 import '../estado/anno.dart';
 import '../tema/tema.dart';
 import 'basicos.dart';
@@ -200,10 +202,27 @@ class CartaoDeDestaque extends StatelessWidget {
       );
 }
 
+/// Fecha o player, se estiver aberto, e mostra o canal.
+Future<void> abrirCanal(Anno anno, NavigatorState tela, ItemVideo v) async {
+  var canal = v.canalId == null ? null : (id: v.canalId!, nome: v.canal);
+  if (canal == null) {
+    try {
+      canal = await anno.catalogo.donoDe(v);
+    } catch (e) {
+      anotar('Achar o canal de ${v.id} falhou: $e');
+    }
+  }
+  if (canal == null) return;
+  if (tela.mounted) tela.popUntil((r) => r.isFirst);
+  anno.canal.value = canal;
+}
+
 /// Segurar um vídeo abre isto.
 Future<void> abrirOpcoes(BuildContext context, ItemVideo v) {
   final anno = Anno.de(context);
   final favorito = anno.biblioteca.ehFavorito(v.id);
+  // Guardado antes: o contexto da folha morre junto com ela.
+  final tela = Navigator.of(context);
   return abrirFolha<void>(
     context,
     'Opções',
@@ -234,14 +253,8 @@ Future<void> abrirOpcoes(BuildContext context, ItemVideo v) {
               if (anno.reprodutor.atual.value != null)
                 _Opcao(Icons.playlist_add_rounded, 'Tocar a seguir',
                     () => fechar(() => anno.reprodutor.tocarASeguir(v))),
-              if (v.canalId != null)
-                _Opcao(
-                    Icons.account_circle_outlined,
-                    'Ver ${v.canal}',
-                    () => fechar(() {
-                          Navigator.of(context).popUntil((r) => r.isFirst);
-                          anno.canal.value = (id: v.canalId!, nome: v.canal);
-                        })),
+              _Opcao(Icons.account_circle_outlined, 'Ver ${v.canal}',
+                  () => fechar(() => unawaited(abrirCanal(anno, tela, v)))),
               _Opcao(Icons.not_interested_rounded, 'Não quero ver isso',
                   () => fechar(() => anno.biblioteca.esconder(v.id))),
               _Opcao(Icons.open_in_new_rounded, 'Abrir no YouTube',

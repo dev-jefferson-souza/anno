@@ -76,6 +76,10 @@ class CatalogoGuardado implements Catalogo {
       _fonte.canal(id, nome, periodo);
 
   @override
+  Future<({String id, String nome})?> donoDe(ItemVideo item) =>
+      _fonte.donoDe(item);
+
+  @override
   Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo periodo) =>
       _fonte.comentarios(item, periodo);
 }

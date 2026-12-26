@@ -51,20 +51,18 @@ class CatalogoYoutube implements Catalogo {
   /// Usa o conteúdo cru: a conversão da biblioteca derruba a busca inteira
   /// quando aparece uma live antiga ("Streamed 9y ago").
   Future<Pagina<ItemVideo>> _procurar(
-      String termo, Periodo periodo, yt.SearchFilter filtro,
-      {String? canalId}) async {
+      String termo, Periodo periodo, yt.SearchFilter filtro) async {
     final r = await _naFila(() => _yt.search
         .searchContent(periodo.aplicarNaBusca(termo), filter: filtro));
-    return _pagina(r, periodo, canalId);
+    return _pagina(r, periodo);
   }
 
-  Pagina<ItemVideo> _pagina(yt.SearchList r, Periodo periodo, String? canalId) {
+  Pagina<ItemVideo> _pagina(yt.SearchList r, Periodo periodo) {
     final agora = DateTime.now();
     return Pagina(
       [
         for (final v in r.whereType<yt.SearchVideo>())
           if (!v.isLive &&
-              (canalId == null || v.channelId == canalId) &&
               // A busca já vai com as datas exatas (before e after). Aqui só
               // sai o que com certeza está fora, sem abrir vídeo por vídeo.
               periodo.decidir(v.uploadDate, agora) != Decisao.fora)
@@ -86,7 +84,7 @@ class CatalogoYoutube implements Catalogo {
               final mais = await _naFila(r.nextPage);
               return mais == null || mais.isEmpty
                   ? const Pagina([])
-                  : _pagina(mais, periodo, canalId);
+                  : _pagina(mais, periodo);
             },
     );
   }
@@ -137,9 +135,43 @@ class CatalogoYoutube implements Catalogo {
   Future<Pagina<ItemVideo>> canal(
       String id, String nome, Periodo periodo) async {
     // A lista do canal vem do mais novo para o mais velho, longe demais do
-    // ano escolhido. Buscar pelo nome e filtrar pelo dono chega direto.
-    return _procurar(nome, periodo, yt.TypeFilters.video, canalId: id);
+    // ano escolhido. A busca dentro do canal aceita as datas.
+    final r = await _pedir({
+      'browseId': id,
+      'params': _buscaNoCanal,
+      'query': periodo.aplicarNaBusca('').trim(),
+    }, acao: 'browse');
+    return _doCanal(r, id, nome, periodo);
   }
+
+  /// Abre o canal já na aba de busca.
+  static const _buscaNoCanal = 'EgZzZWFyY2jyBgQKAloA';
+
+  Pagina<ItemVideo> _doCanal(
+      Json resposta, String id, String nome, Periodo periodo) {
+    final agora = DateTime.now();
+    final r = lerBuscaNoCanal(resposta);
+    final proxima = r.proxima;
+    anotar('Canal $nome, ${periodo.rotulo}: ${r.itens.length} vídeos');
+    return Pagina(
+      [
+        for (final v in r.itens)
+          if (periodo.decidir(v.dataTexto, agora) != Decisao.fora)
+            v.doCanal(id, nome),
+      ],
+      proxima == null
+          ? null
+          : () async => _doCanal(
+              await _pedir({'continuation': proxima}, acao: 'browse'),
+              id,
+              nome,
+              periodo),
+    );
+  }
+
+  @override
+  Future<({String id, String nome})?> donoDe(ItemVideo item) async =>
+      lerDono(await _abrir(item.id));
 
   @override
   Future<Pagina<Comentario>> comentarios(
@@ -192,7 +224,8 @@ class CatalogoYoutube implements Catalogo {
     });
   }
 
-  Future<Json> _pedir(Json dados) => _naFila(() => _http.sendPost('next', {
+  Future<Json> _pedir(Json dados, {String acao = 'next'}) =>
+      _naFila(() => _http.sendPost(acao, {
         'context': {
           'client': {
             'clientName': 'WEB',
