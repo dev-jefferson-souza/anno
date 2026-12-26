@@ -9,7 +9,7 @@ import '../diagnostico.dart';
 
 /// Um vídeo mudo, que segue o som de outro player.
 abstract interface class Camada {
-  Future<void> preparar(Uri url, Duration onde);
+  Future<void> preparar(Faixa f, Duration onde);
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration onde);
@@ -88,6 +88,9 @@ class Imagem {
   bool get ligada => _atual != null;
 
   @visibleForTesting
+  bool get acertando => _compasso != null;
+
+  @visibleForTesting
   Future<Duration> som() => _mestre.onde();
 
   /// `false` se outro pedido passou na frente.
@@ -97,7 +100,7 @@ class Imagem {
     final nova = _criar();
     try {
       final inicio = await _mestre.onde();
-      await nova.preparar(f.url, _mestre.tocando ? inicio + _folga : inicio);
+      await nova.preparar(f, _mestre.tocando ? inicio + _folga : inicio);
       if (meu != _pedido) {
         await nova.soltar();
         return false;
@@ -118,10 +121,7 @@ class Imagem {
     _parada = false;
     altura.value = f.altura;
     camadas.value = [if (antiga != null) antiga, nova];
-    _compasso ??= Timer.periodic(
-      const Duration(milliseconds: 500),
-      (_) => unawaited(_acertar()),
-    );
+    _marcarCompasso();
     if (antiga != null) {
       await Future<void>.delayed(_esmaecer * 1.5);
       if (camadas.value.contains(antiga)) {
@@ -133,6 +133,19 @@ class Imagem {
       await _soltarDepois(antiga);
     }
     return true;
+  }
+
+  /// Parado não há o que acertar, então o relógio também para.
+  void _marcarCompasso() {
+    if (_atual == null || !_mestre.tocando) {
+      _compasso?.cancel();
+      _compasso = null;
+      return;
+    }
+    _compasso ??= Timer.periodic(
+      const Duration(milliseconds: 500),
+      (_) => unawaited(_acertar()),
+    );
   }
 
   /// Espera o som alcançar a imagem e solta as duas juntas.
@@ -192,6 +205,7 @@ class Imagem {
   }
 
   Future<void> mestreMudou() async {
+    _marcarCompasso();
     final c = _atual;
     if (c == null) return;
     if (_mestre.tocando) {
@@ -258,6 +272,15 @@ class TelaDaImagem extends StatelessWidget {
       );
 }
 
+/// Quanto baixar adiantado, em bytes. É perto de um minuto em cada qualidade
+/// baixa. Com o mesmo tanto da alta, a de entrada baixaria o vídeo quase todo
+/// antes de ser trocada.
+int reserva(int? altura) => switch (altura ?? 0) {
+      > 0 && <= 144 => 1536 * 1024,
+      > 0 && <= 360 => 4 * 1024 * 1024,
+      _ => 12 * 1024 * 1024,
+    };
+
 /// A camada de verdade, com um player próprio.
 class CamadaMediaKit implements Camada {
   final _player = Player(
@@ -272,11 +295,14 @@ class CamadaMediaKit implements Camada {
   bool get esperando => _player.state.buffering;
 
   @override
-  Future<void> preparar(Uri url, Duration onde) async {
+  Future<void> preparar(Faixa f, Duration onde) async {
     final controle = _controle;
     final nativo = _player.platform;
-    if (nativo is NativePlayer) await nativo.setProperty('aid', 'no');
-    await _player.open(Media('$url', start: onde), play: false);
+    if (nativo is NativePlayer) {
+      await nativo.setProperty('aid', 'no');
+      await nativo.setProperty('demuxer-max-bytes', '${reserva(f.altura)}');
+    }
+    await _player.open(Media('${f.url}', start: onde), play: false);
     await controle.waitUntilFirstFrameRendered
         .timeout(const Duration(seconds: 15));
     // Alguns segundos guardados, para não engasgar logo depois de aparecer.

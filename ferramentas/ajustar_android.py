@@ -24,6 +24,7 @@ trocar(
 trocar('android:label="videos"', 'android:label="Anno"')
 trocar('android:name=".MainActivity"',
        'android:name="com.ryanheise.audioservice.AudioServiceActivity"')
+trocar('android:name="${applicationName}"', 'android:name=".Anno"')
 trocar(
     "    </application>",
     """        <service
@@ -54,3 +55,9 @@ propriedades.write_text(
     propriedades.read_text().rstrip()
     + "\norg.gradle.caching=true\norg.gradle.parallel=true\n"
 )
+
+codigo = Path("android/app/src/main/kotlin/dev/jefferson/videos")
+if not codigo.is_dir():
+    raise SystemExit(f"O modelo do Flutter mudou, não achei: {codigo}")
+shutil.copy("ferramentas/android/Anno.kt", codigo)
+shutil.copy("ferramentas/android/proguard-rules.pro", "android/app")

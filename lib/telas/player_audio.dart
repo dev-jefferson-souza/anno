@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../componentes/basicos.dart';
 import '../componentes/capa.dart';
 import '../componentes/movimento.dart';
+import '../componentes/ritmo.dart';
 import '../dados/fonte_de_videos.dart';
 import '../player/reprodutor.dart';
 import '../tema/tema.dart';
@@ -208,41 +209,45 @@ class LuzAmbiente extends StatefulWidget {
   State<LuzAmbiente> createState() => _LuzAmbienteState();
 }
 
-class _LuzAmbienteState extends State<LuzAmbiente>
-    with SingleTickerProviderStateMixin {
-  late final _c =
-      AnimationController(vsync: this, duration: const Duration(seconds: 26));
+class _LuzAmbienteState extends State<LuzAmbiente> {
+  /// Desfocar é o mais caro da tela, e seria refeito a cada quadro. Com a capa
+  /// carregada, guarda o resultado como imagem e só ela se move.
+  final _foto = SnapshotController();
+  int _pedido = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    widget.r.tocando.addListener(_ajustar);
-    widget.r.modo.addListener(_ajustar);
-  }
+  static const _troca = Duration(milliseconds: 700);
+  static const _desfoque = 46.0;
+
+  /// O desfoque passa da borda. A foto precisa caber com ele.
+  static const _sobra = _desfoque * 2.5;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _ajustar();
+    // O tema muda a cor da mancha.
+    Theme.of(context);
+    unawaited(_refazer());
   }
 
-  /// Só se mexe tocando em áudio. Em vídeo, quem se mexe é o vídeo.
-  void _ajustar() {
-    final deve = widget.r.tocando.value &&
-        widget.r.modo.value == Modo.audio &&
-        !MediaQuery.disableAnimationsOf(context);
-    if (deve && !_c.isAnimating) {
-      _c.repeat();
-    } else if (!deve && _c.isAnimating) {
-      _c.stop();
-    }
+  @override
+  void didUpdateWidget(LuzAmbiente antigo) {
+    super.didUpdateWidget(antigo);
+    if (antigo.v.id != widget.v.id) unawaited(_refazer());
+  }
+
+  Future<void> _refazer() async {
+    final meu = ++_pedido;
+    _foto.allowSnapshotting = false;
+    await precacheImage(Capa.imagem(widget.v, grande: false), context,
+        onError: (_, __) {});
+    // A capa surge e a anterior some. Só depois disso a cena está parada.
+    await Future<void>.delayed(_troca + const Duration(milliseconds: 500));
+    if (mounted && meu == _pedido) _foto.allowSnapshotting = true;
   }
 
   @override
   void dispose() {
-    widget.r.tocando.removeListener(_ajustar);
-    widget.r.modo.removeListener(_ajustar);
-    _c.dispose();
+    _foto.dispose();
     super.dispose();
   }
 
@@ -266,17 +271,27 @@ class _LuzAmbienteState extends State<LuzAmbiente>
   @override
   Widget build(BuildContext context) {
     final c = Cores.de(context);
-    // O desfoque é caro: fica pronto uma vez, e só a camada se move.
-    final mancha = RepaintBoundary(
-      child: ColorFiltered(
-        colorFilter: _lavar(c.clarear),
-        child: ImageFiltered(
-          imageFilter: ImageFilter.blur(
-              sigmaX: 46, sigmaY: 46, tileMode: TileMode.decal),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 700),
-            child: SizedBox.expand(
-                key: ValueKey(widget.v.id), child: Capa(widget.v)),
+    final mancha = MediaQuery(
+      // Já é um borrão: a foto não precisa da resolução da tela.
+      data: MediaQuery.of(context).copyWith(devicePixelRatio: 1),
+      child: SnapshotWidget(
+        controller: _foto,
+        mode: SnapshotMode.permissive,
+        child: Padding(
+          padding: const EdgeInsets.all(_sobra),
+          child: ColorFiltered(
+            colorFilter: _lavar(c.clarear),
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(
+                  sigmaX: _desfoque,
+                  sigmaY: _desfoque,
+                  tileMode: TileMode.decal),
+              child: AnimatedSwitcher(
+                duration: _troca,
+                child: SizedBox.expand(
+                    key: ValueKey(widget.v.id), child: Capa(widget.v)),
+              ),
+            ),
           ),
         ),
       ),
@@ -284,26 +299,34 @@ class _LuzAmbienteState extends State<LuzAmbiente>
     return Positioned.fill(
       child: Stack(children: [
         Positioned(
-          left: -90,
-          right: -90,
-          top: -90,
-          height: 700,
+          left: -90 - _sobra,
+          right: -90 - _sobra,
+          top: -90 - _sobra,
+          height: 700 + _sobra * 2,
           child: Opacity(
             opacity: c.luzAmbiente,
-            child: AnimatedBuilder(
-              animation: _c,
+            // Só se mexe tocando em áudio. Em vídeo, quem se mexe é o vídeo.
+            child: ListenableBuilder(
+              listenable:
+                  Listenable.merge([widget.r.tocando, widget.r.modo]),
               child: mancha,
-              builder: (context, filho) {
-                final a = _c.value * 2 * pi;
-                return Transform.translate(
-                  offset: Offset(sin(a) * 46, cos(a * 2) * 24 - 24),
-                  child: Transform.rotate(
-                    angle: sin(a) * .16,
-                    child:
-                        Transform.scale(scale: 1.1 + cos(a) * .1, child: filho),
-                  ),
-                );
-              },
+              builder: (context, filho) => Ritmo(
+                volta: const Duration(seconds: 26),
+                ligado: widget.r.tocando.value &&
+                    widget.r.modo.value == Modo.audio,
+                child: filho,
+                builder: (context, x, filho) {
+                  final a = x * 2 * pi;
+                  return Transform.translate(
+                    offset: Offset(sin(a) * 46, cos(a * 2) * 24 - 24),
+                    child: Transform.rotate(
+                      angle: sin(a) * .16,
+                      child: Transform.scale(
+                          scale: 1.1 + cos(a) * .1, child: filho),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ),

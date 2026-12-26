@@ -9,6 +9,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../dados/fonte_de_videos.dart';
 import '../dados/textos.dart';
 import '../diagnostico.dart';
+import 'energia.dart';
 import 'imagem.dart';
 import 'reprodutor.dart';
 import 'trechos.dart';
@@ -378,8 +379,11 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   @override
   Future<void> stop() async {
     _pedido++;
+    await _desligarImagem();
     await player.stop();
     await super.stop();
+    // Fechado de vez: devolve o som para os outros apps.
+    await (await AudioSession.instance).setActive(false);
   }
 
   @override
@@ -441,9 +445,13 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   void _ligarEventos() {
     player.stream.playing.listen((v) {
       tocando.value = v;
+      _energia.mudou(
+          tocando: v,
+          podeDormir: () => !player.state.playing && !_pausadoPelaSessao);
       unawaited(_imagem.mestreMudou());
       _publicar();
     });
+    carregando.addListener(_publicar);
     player.stream.buffering.listen((_) => _publicar());
     player.stream.duration.listen((d) {
       if (d > Duration.zero) duracao.value = d;
@@ -452,14 +460,15 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
         mediaItem.add(m.copyWith(duration: d));
       }
     });
-    // Um aviso por segundo basta: o sistema calcula o resto.
+    // A tela muda uma vez por segundo. O sistema soma o tempo sozinho e só
+    // recebe aviso quando erraria, como depois de um pulo.
     var ultimo = -1;
     player.stream.position.listen((p) {
       _pularSemMusica(p);
       if (p.inSeconds == ultimo) return;
       ultimo = p.inSeconds;
       posicao.value = p;
-      _publicar();
+      if (_avisada.erraria(p)) _publicar();
     });
     player.stream.completed.listen((fim) {
       if (fim) _acabou();
@@ -471,8 +480,12 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     });
   }
 
+  final _energia = Energia();
+  final _avisada = PosicaoAvisada();
+
   void _publicar() {
     final s = player.state;
+    _avisada.avisou(s.position, tocando: s.playing, ritmo: s.rate);
     playbackState.add(PlaybackState(
       controls: [
         MediaControl.skipToPrevious,

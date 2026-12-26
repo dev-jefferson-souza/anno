@@ -15,6 +15,7 @@ import '../tema/tema.dart';
 import 'basicos.dart';
 import 'capa.dart';
 import 'movimento.dart';
+import 'ritmo.dart';
 
 String detalhesDe(ItemVideo v) {
   final quando = dataEmPortugues(v.dataTexto);
@@ -355,70 +356,37 @@ class _TocandoAgora extends StatelessWidget {
   }
 }
 
-class _Barrinhas extends StatefulWidget {
+class _Barrinhas extends StatelessWidget {
   const _Barrinhas({required this.viva});
 
   final bool viva;
-
-  @override
-  State<_Barrinhas> createState() => _BarrinhasState();
-}
-
-class _BarrinhasState extends State<_Barrinhas>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1600));
-
-  void _ajustar() {
-    if (widget.viva && !MediaQuery.disableAnimationsOf(context)) {
-      if (!_c.isAnimating) _c.repeat();
-    } else {
-      _c.stop();
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _ajustar();
-  }
-
-  @override
-  void didUpdateWidget(_Barrinhas antigo) {
-    super.didUpdateWidget(antigo);
-    _ajustar();
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => Semantics(
         label: 'Tocando agora',
         child: SizedBox(
           height: 20,
-          child: AnimatedBuilder(
-            animation: _c,
-            builder: (context, _) => Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < 4; i++)
-                  Container(
-                    width: 3.5,
-                    height: 8 +
-                        11 *
-                            sin((_c.value * (1 + i % 2) + i * .23) * 2 * pi)
-                                .abs(),
-                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                    decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(2)),
-                  ),
-              ],
+          // Só as barrinhas são redesenhadas, e não a linha inteira.
+          child: RepaintBoundary(
+            child: Ritmo(
+              volta: const Duration(milliseconds: 1600),
+              ligado: viva,
+              builder: (context, x, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < 4; i++)
+                    Container(
+                      width: 3.5,
+                      height: 8 +
+                          11 * sin((x * (1 + i % 2) + i * .23) * 2 * pi).abs(),
+                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(2)),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

@@ -11,6 +11,9 @@ class Capa extends StatelessWidget {
   final bool grande;
   final double canto;
 
+  /// Vídeo antigo muitas vezes não tem a capa grande. Perguntar uma vez basta.
+  static final _semGrande = <String>{};
+
   /// Trocado nos testes, que não têm internet.
   static ImageProvider Function(ItemVideo v, {required bool grande}) imagem =
       (v, {required grande}) => NetworkImage(grande
@@ -28,7 +31,11 @@ class Capa extends StatelessWidget {
           height: double.infinity,
           gaplessPlayback: true,
           excludeFromSemantics: true,
-          errorBuilder: (_, __, ___) => boa ? montar(false) : fundo,
+          errorBuilder: (_, __, ___) {
+            if (!boa) return fundo;
+            _semGrande.add(video.id);
+            return montar(false);
+          },
           frameBuilder: (_, filho, quadro, naHora) => naHora
               ? filho
               : Stack(fit: StackFit.expand, children: [
@@ -41,7 +48,7 @@ class Capa extends StatelessWidget {
                 ]),
         );
     return ClipRRect(
-        borderRadius: BorderRadius.circular(canto), child: montar(grande));
+        borderRadius: BorderRadius.circular(canto), child: montar(grande && !_semGrande.contains(video.id)));
   }
 }
 
