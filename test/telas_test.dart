@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:videos/dados/filtro_ano.dart';
 import 'package:videos/dados/fonte_de_videos.dart';
 import 'package:videos/estado/guardado.dart';
 import 'package:videos/player/reprodutor.dart';
@@ -258,6 +259,21 @@ void main() {
       expect(b.anno.ajustes.ligadas.first.id, 'musica');
     });
   }
+
+  testWidgets('filtro do Brasil: liga no painel do ano e fica salvo',
+      (t) async {
+    final b = await Bancada.montar(t);
+    await b.tocarEm(find.bySemanticsLabel(RegExp('Mudar o ano')));
+    await b.tocarEm(find.text('Só do Brasil'));
+    await b.foto('ano_brasil');
+    await b.tocarEm(find.text('Mostrar vídeos'));
+    expect(find.text('Até 2017, Brasil'), findsOneWidget);
+    // Os canais do teste não têm país: a tela avisa em vez de ficar preta.
+    expect(find.text('Nada encontrado com esse filtro.'), findsOneWidget);
+    await b.foto('inicio_brasil');
+    final salvos = Ajustes(await SharedPreferences.getInstance());
+    expect(salvos.periodo, const Periodo(2017, brasil: true));
+  });
 
   testWidgets('tema claro', (t) async {
     final b = await Bancada.montar(t, guardado: {'escuro': false});

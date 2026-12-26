@@ -31,11 +31,13 @@ jobs:
         env:
           CHAVE: ${{ secrets.ANNO_CHAVE }}
         run: |
+          echo "NOTA=Baixe o arquivo .apk abaixo e abra no Android." >> "$GITHUB_ENV"
           if [ -n "$CHAVE" ]; then
             mkdir -p ~/.android
             echo "$CHAVE" | base64 -d > ~/.android/debug.keystore
           else
             echo "::warning::Sem ANNO_CHAVE: para atualizar, será preciso desinstalar o app antes."
+            echo "NOTA=Saiu sem a chave fixa: desinstale o Anno antes. Isso apaga favoritos e playlists." >> "$GITHUB_ENV"
           fi
       - run: flutter build apk --release --target-platform android-arm64 --build-number "$GITHUB_RUN_NUMBER"
       - name: Criar a release
@@ -46,4 +48,4 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "$apk"
           gh release create "v$GITHUB_RUN_NUMBER" "$apk" \
             --target "$GITHUB_SHA" --title "Anno $GITHUB_RUN_NUMBER" \
-            --notes "Baixe o arquivo .apk abaixo e abra no Android."
+            --notes "$NOTA"

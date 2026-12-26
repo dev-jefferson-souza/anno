@@ -32,14 +32,13 @@ class _FolhaDoAnoState extends State<_FolhaDoAno> {
           Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child:
-                  Text(p.rotulo, style: Letras.titulo.copyWith(fontSize: 34))),
+                  Text(p.titulo, style: Letras.titulo.copyWith(fontSize: 34))),
           const SizedBox(height: 18),
           Escolha<bool>(
             opcoes: const [false, true],
             valor: p.somente,
             nome: (s) => s ? 'Só esse ano' : 'Até esse ano',
-            aoEscolher: (s) =>
-                setState(() => _escolhido = Periodo(p.ano, somente: s)),
+            aoEscolher: (s) => setState(() => _escolhido = p.com(somente: s)),
           ),
           const SizedBox(height: 14),
           GridView.count(
@@ -55,8 +54,7 @@ class _FolhaDoAnoState extends State<_FolhaDoAno> {
                 Apertavel(
                   selecionado: a == p.ano,
                   garantirToque: false,
-                  onTap: () => setState(
-                      () => _escolhido = Periodo(a, somente: p.somente)),
+                  onTap: () => setState(() => _escolhido = p.com(ano: a)),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     alignment: Alignment.center,
@@ -70,6 +68,13 @@ class _FolhaDoAnoState extends State<_FolhaDoAno> {
                   ),
                 ),
             ],
+          ),
+          const SizedBox(height: 14),
+          Escolha<bool>(
+            opcoes: const [false, true],
+            valor: p.brasil,
+            nome: (b) => b ? 'Só do Brasil' : 'Todos os países',
+            aoEscolher: (b) => setState(() => _escolhido = p.com(brasil: b)),
           ),
           const SizedBox(height: 14),
           BotaoCheio(

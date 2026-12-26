@@ -1,16 +1,36 @@
 /// Regras de período. Tudo aqui é puro, para poder testar sem rede.
 class Periodo {
-  const Periodo(this.ano, {this.somente = false});
+  const Periodo(this.ano, {this.somente = false, this.brasil = false});
 
   final int ano;
 
   /// `false`: até o ano. `true`: só o ano.
   final bool somente;
 
+  /// Só canais brasileiros no Início e em "A seguir".
+  final bool brasil;
+
   DateTime get fim => DateTime.utc(ano + 1);
   DateTime? get inicio => somente ? DateTime.utc(ano) : null;
 
   String get rotulo => somente ? 'Só $ano' : 'Até $ano';
+
+  /// Como aparece no Início.
+  String get titulo => brasil ? '$rotulo, Brasil' : rotulo;
+
+  Periodo com({int? ano, bool? somente, bool? brasil}) =>
+      Periodo(ano ?? this.ano,
+          somente: somente ?? this.somente, brasil: brasil ?? this.brasil);
+
+  @override
+  bool operator ==(Object other) =>
+      other is Periodo &&
+      other.ano == ano &&
+      other.somente == somente &&
+      other.brasil == brasil;
+
+  @override
+  int get hashCode => Object.hash(ano, somente, brasil);
 
   bool contem(DateTime data) {
     final d = data.toUtc();

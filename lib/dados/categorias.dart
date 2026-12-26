@@ -28,9 +28,9 @@ const categoriasPadrao = <Categoria>[
     'rap official video {ano}',
   ]),
   Categoria('games', 'Games', [
-    'gameplay {ano}',
     'gameplay português {ano}',
-    'melhores momentos games {ano}',
+    'joguei pela primeira vez gameplay',
+    'melhores jogos de videogame {ano}',
   ]),
   Categoria(
       'humor', 'Humor', ['humor {ano}', 'comédia vídeos engraçados {ano}']),

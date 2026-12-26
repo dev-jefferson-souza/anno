@@ -29,11 +29,11 @@ class TelaDeInicio extends StatelessWidget {
             ligadas.where((c) => c.id == anno.inicio.categoria).firstOrNull;
         return Column(children: [
           SizedBox(height: MediaQuery.paddingOf(context).top + 8),
-          Aparece(child: _Topo(rotulo: periodo.rotulo)),
+          Aparece(child: _Topo(rotulo: periodo.titulo)),
           Aparece(ordem: 1, child: _Badges(ligadas: ligadas)),
           Expanded(
             child: TrocaAnimada(
-              chave: '${periodo.rotulo} ${escolhida?.id}',
+              chave: '${periodo.titulo} ${escolhida?.id}',
               child: RefreshIndicator(
                 color: Cores.de(context).destaque,
                 backgroundColor: Cores.de(context).elevada,
@@ -69,25 +69,34 @@ class _Topo extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(left: Medidas.margem, right: 16),
         child: Row(children: [
-          Apertavel(
-            onTap: () => abrirAno(context),
-            rotulo: '$rotulo. Mudar o ano',
-            child: ExcludeSemantics(
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(rotulo, style: Letras.titulo),
-                const SizedBox(width: 10),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                      color: Cores.de(context).badge, shape: BoxShape.circle),
-                  child:
-                      const Icon(Icons.keyboard_arrow_down_rounded, size: 22),
-                ),
-              ]),
-            ),
-          ),
-          const Spacer(),
+          Expanded(
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Apertavel(
+                    onTap: () => abrirAno(context),
+                    rotulo: '$rotulo. Mudar o ano',
+                    child: ExcludeSemantics(
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Flexible(
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(rotulo, style: Letras.titulo)),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                              color: Cores.de(context).badge,
+                              shape: BoxShape.circle),
+                          child: const Icon(Icons.keyboard_arrow_down_rounded,
+                              size: 22),
+                        ),
+                      ]),
+                    ),
+                  ))),
+          const SizedBox(width: 12),
           BotaoRedondo(
               icone: Icons.tune_rounded,
               rotulo: 'Ajustes',
@@ -132,6 +141,22 @@ class _Badges extends StatelessWidget {
   }
 }
 
+/// Seção sem vídeo some. Se todas sumirem, a tela diz o motivo.
+class _SeNadaApareceu extends StatelessWidget {
+  const _SeNadaApareceu(this.listas);
+
+  final List<ListaPaginada<ItemVideo>> listas;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge(listas),
+        builder: (context, _) => listas.every((l) => l.vazia)
+            ? Aviso('Nada encontrado com esse filtro.',
+                acao: 'Mudar o filtro', aoAgir: () => abrirAno(context))
+            : const SizedBox.shrink(),
+      );
+}
+
 class _Tudo extends StatelessWidget {
   const _Tudo({required this.ligadas});
 
@@ -163,6 +188,7 @@ class _Tudo extends StatelessWidget {
             quantos: 4,
             pular: i == 0 ? 1 : 0,
             verMais: () => inicio.categoria = c.id),
+      _SeNadaApareceu([for (final c in ligadas) inicio.lista(c)]),
     ];
     // Cada seção só busca quando a rolagem chega nela.
     return ListView.builder(

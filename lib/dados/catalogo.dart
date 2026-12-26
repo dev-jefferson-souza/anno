@@ -39,5 +39,8 @@ abstract interface class Catalogo {
 
   /// Quem publicou, quando o item não sabe.
   Future<({String id, String nome})?> donoDe(ItemVideo item);
+
+  /// País que o canal declara, como "Brasil". Vazio se ele não diz.
+  Future<String> paisDoCanal(String canalId);
   Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo periodo);
 }

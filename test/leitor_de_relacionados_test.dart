@@ -117,4 +117,33 @@ void main() {
     final item = r.itens.single.doCanal('UC1', 'Dona');
     expect((item.canal, item.canalId), ('Dona', 'UC1'));
   });
+
+  test('país do canal e continuações', () {
+    expect(
+        lerPais({
+          'a': [
+            {
+              'aboutChannelViewModel': {'country': 'Brasil'}
+            }
+          ]
+        }),
+        'Brasil');
+    expect(lerPais({'aboutChannelViewModel': <String, Object?>{}}), '');
+    expect(lerPais({'country': 'Brasil'}), isNull);
+    expect(
+        lerContinuacoes([
+          {
+            'continuationCommand': {'token': 'outros'}
+          },
+          {
+            'x': {
+              'continuationCommand': {'token': 'sobre'}
+            }
+          },
+          {
+            'continuationCommand': {'token': 'sobre'}
+          },
+        ]),
+        ['outros', 'sobre']);
+  });
 }

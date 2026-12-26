@@ -19,6 +19,7 @@ App pessoal em Flutter, para Android, com iPhone nos planos. Sem conta, sem serv
 
 - Período em qualquer ano desde 2005: "até" ou "só esse ano".
 - Recomendações de quem estava em alta em cada época, por gênero, ajustadas ao que você ouve e favorita.
+- Filtro "Só do Brasil" no Início e em "A seguir", pelo país que cada canal declara.
 - Quinze categorias, mais as que você criar. Segure e arraste para mudar a ordem.
 - Busca com sugestões, filtros e histórico, e a página de cada canal dentro do período.
 - Comentários da época, só leitura.
@@ -40,7 +41,7 @@ App pessoal em Flutter, para Android, com iPhone nos planos. Sem conta, sem serv
 
 ## Como instalar
 
-Baixe o `.apk` mais novo em [Releases](../../releases) e abra no Android (64 bits). O iPhone ainda não tem versão.
+Baixe o `.apk` mais novo em [Releases](../../releases) e abra no Android (64 bits). Para atualizar por cima, sem desinstalar, os APKs precisam sair com a mesma assinatura: ela fica no secret `ANNO_CHAVE` (um keystore em base64). O iPhone ainda não tem versão.
 
 ## Arquitetura
 

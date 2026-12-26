@@ -139,7 +139,7 @@ class EstadoDoInicio extends ChangeNotifier {
 
   void _conferir() {
     final novo = _ajustes.periodo;
-    if (novo.ano != _periodo.ano || novo.somente != _periodo.somente) {
+    if (novo != _periodo) {
       _periodo = novo;
       _limpar();
     }

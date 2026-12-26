@@ -173,6 +173,21 @@ class CatalogoYoutube implements Catalogo {
   Future<({String id, String nome})?> donoDe(ItemVideo item) async =>
       lerDono(await _abrir(item.id));
 
+  /// Abre o canal em "Sobre". O país vem num segundo pedaço.
+  static const _sobreOCanal = 'EgVhYm91dPIGBAoCEgA%3D';
+
+  @override
+  Future<String> paisDoCanal(String canalId) async {
+    final pagina = await _pedir({'browseId': canalId, 'params': _sobreOCanal},
+        acao: 'browse');
+    final direto = lerPais(pagina);
+    if (direto != null) return direto;
+    // Outras listas do canal também têm continuação. A do "Sobre" é a última.
+    final sobre = lerContinuacoes(pagina).lastOrNull;
+    if (sobre == null) return '';
+    return lerPais(await _pedir({'continuation': sobre}, acao: 'browse')) ?? '';
+  }
+
   @override
   Future<Pagina<Comentario>> comentarios(
       ItemVideo item, Periodo periodo) async {

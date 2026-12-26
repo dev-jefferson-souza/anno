@@ -80,6 +80,15 @@ class CatalogoFalso implements Catalogo {
   Future<({String id, String nome})?> donoDe(ItemVideo item) async =>
       (id: 'dono', nome: item.canal);
 
+  final paisesPedidos = <String>[];
+  Map<String, String> paises = {};
+
+  @override
+  Future<String> paisDoCanal(String canalId) async {
+    paisesPedidos.add(canalId);
+    return paises[canalId] ?? '';
+  }
+
   @override
   Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo p) async =>
       const Pagina([

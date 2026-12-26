@@ -158,3 +158,41 @@ ItemVideo? _antigo(Object? v) {
   final nome = _texto(pegar(dono, const ['title']));
   return id == null || nome == null ? null : (id: id, nome: nome);
 }
+
+/// País no "Sobre" de um canal.
+String? lerPais(Object? x) {
+  if (x is Map) {
+    final sobre = x['aboutChannelViewModel'];
+    if (sobre is Map) {
+      final pais = sobre['country'];
+      return pais is String ? pais : '';
+    }
+    for (final y in x.values) {
+      final achado = lerPais(y);
+      if (achado != null) return achado;
+    }
+  } else if (x is List) {
+    for (final y in x) {
+      final achado = lerPais(y);
+      if (achado != null) return achado;
+    }
+  }
+  return null;
+}
+
+/// Endereços do que falta carregar, na ordem em que aparecem.
+List<String> lerContinuacoes(Object? x) {
+  final saida = <String>{};
+  void ler(Object? y) {
+    if (y is Map) {
+      final t = pegar(y, const ['continuationCommand', 'token']);
+      if (t is String) saida.add(t);
+      y.values.forEach(ler);
+    } else if (y is List) {
+      y.forEach(ler);
+    }
+  }
+
+  ler(x);
+  return saida.toList();
+}
