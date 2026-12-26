@@ -81,7 +81,7 @@ Os nomes em caixa arredondada são interfaces.
 | `lib/dados` | Modelos, regras de período e conversa com o YouTube |
 | `lib/recomendar` | Quem estava em alta (`em_alta.dart`), notas e ordem |
 | `lib/player` | Som, imagem e notificação |
-| `ferramentas` | Ajustes da pasta `android/`, que é gerada na compilação, o código nativo e o ícone |
+| `ferramentas` | Validação antes do PR, ajustes da pasta `android/`, que é gerada na compilação, o código nativo e o ícone |
 | `test` | Regras e telas, com fotos |
 | `test_rede` | Consulta o YouTube de verdade, sob demanda |
 
@@ -104,7 +104,7 @@ python3 ferramentas/ajustar_android.py
 flutter run
 ```
 
-Nada vai direto para a `main`. Crie uma branch, abra um PR e espere o CI:
+Nada vai direto para a `main`. Crie uma branch, rode `python3 ferramentas/validar.py`, que confere tudo abaixo, e só então abra o PR. O CI confere de novo:
 
 | Verificação | O que olha | Comando local |
 |---|---|---|
@@ -113,7 +113,7 @@ Nada vai direto para a `main`. Crie uma branch, abra um PR e espere o CI:
 | Testes | Regras e telas | `flutter test --update-goldens` |
 | Compila o Android | Se o APK fecha, só quando muda dependência, recurso ou configuração | `flutter build apk` |
 
-Ao juntar na `main`, o APK sai sozinho em **Releases**. O plano e o que falta estão em [PLAN.md](PLAN.md).
+Ao juntar na `main`, o APK sai sozinho em **Releases**. O plano e o que falta estão em [PLAN.md](PLAN.md). As instruções para ferramentas de IA ficam em [AGENTS.md](AGENTS.md) e na pasta `.agents`.
 
 ## Limites conhecidos
 
