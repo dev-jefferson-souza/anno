@@ -206,10 +206,11 @@ class _Tudo extends StatelessWidget {
             verMais: () => inicio.categoria = c.id),
       _SeNadaApareceu([for (final c in ligadas) inicio.lista(c)]),
     ];
-    // Cada seção só busca quando a rolagem chega nela.
+    // Cada seção só busca quando a rolagem chega perto dela.
     return ListView.builder(
       key: const PageStorageKey('tudo'),
       physics: const AlwaysScrollableScrollPhysics(),
+      cacheExtent: 120,
       padding: const EdgeInsets.only(bottom: Medidas.reservaDoDock),
       itemCount: secoes.length,
       itemBuilder: (context, i) => secoes[i],

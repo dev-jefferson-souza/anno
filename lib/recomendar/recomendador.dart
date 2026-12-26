@@ -416,7 +416,7 @@ class Recomendador {
     }
     Object? falha;
     if (sim.length < _minimo) {
-      final canais = {for (final v in duvida) v.canalId!}.take(4);
+      final canais = {for (final v in duvida) v.canalId!}.take(2);
       await Future.wait(canais.map((id) async {
         try {
           final pais = await _catalogo.paisDoCanal(id);
@@ -450,23 +450,32 @@ class Recomendador {
   }
 
   /// Vídeos de uma categoria, em rodadas.
-  Future<Pagina<ItemVideo>> daCategoria(Categoria c, Periodo p, int sorteio) =>
+  ///
+  /// [porRodada] e [minimo] valem só na primeira leva (ex.: resumo do Início);
+  /// as páginas seguintes sempre usam o ritmo completo.
+  Future<Pagina<ItemVideo>> daCategoria(Categoria c, Periodo p, int sorteio,
+          {int? porRodada, int? minimo}) =>
       _rodada(plano(c, p, sorteio), 0, p, {},
           musica: c.ehMusica || (c.propria && generoDe(c.nome) != null),
-          jogo: c.id == 'games');
+          jogo: c.id == 'games',
+          porRodada: porRodada ?? _porRodada,
+          minimo: minimo ?? _minimo);
 
   /// [vistas] atravessa as rodadas, para a letra de uma música não aparecer
   /// depois do clipe dela.
   Future<Pagina<ItemVideo>> _rodada(
       List<Consulta> plano, int de, Periodo p, Set<String> vistas,
-      {required bool musica, required bool jogo}) async {
+      {required bool musica,
+      required bool jogo,
+      int porRodada = _porRodada,
+      int minimo = _minimo}) async {
     final agora = DateTime.now();
     final itens = <ItemVideo>[];
     var i = de;
     for (var volta = 0;
-        volta < _rodadasPorLeva && i < plano.length && itens.length < _minimo;
+        volta < _rodadasPorLeva && i < plano.length && itens.length < minimo;
         volta++) {
-      final trecho = plano.skip(i).take(_porRodada).toList();
+      final trecho = plano.skip(i).take(porRodada).toList();
       final notas = <ItemVideo, double>{};
       final certos = <String>{};
       Object? falha;
@@ -492,7 +501,7 @@ class Recomendador {
         if (itens.isEmpty) rethrow;
         break;
       }
-      i += _porRodada;
+      i += porRodada;
     }
     return Pagina(
         itens,
@@ -540,7 +549,7 @@ class Recomendador {
   /// Parecidos com [item]: relacionados do YouTube, o mesmo artista e outros
   /// nomes do mesmo gênero e da mesma época.
   Future<List<ItemVideo>> parecidos(ItemVideo item, Periodo p,
-      {int outros = 3}) async {
+      {int outros = 2}) async {
     final agora = DateTime.now();
     final musica = pareceMusica(item);
     final gosto = _gosto();
@@ -584,7 +593,7 @@ class Recomendador {
     }
     // Com bastante relacionado, uma busca basta. Pedir demais faz o YouTube
     // barrar por um tempo.
-    final buscas = notas.length >= 8 ? consultas.take(1) : consultas;
+    final buscas = notas.length >= 6 ? consultas.take(1) : consultas;
     final certos = <String>{};
     await Future.wait([
       for (final q in buscas)
@@ -620,7 +629,7 @@ class Recomendador {
     }
     final escolhidas = sementes.values.toList()..shuffle(_sorte);
     final grupos = await Future.wait(
-        escolhidas.take(2).map((v) => parecidos(v, p, outros: 2)));
+        escolhidas.take(2).map((v) => parecidos(v, p, outros: 1)));
     final vistos = {for (final v in _biblioteca.historico.take(60)) v.id};
     final saida = <ItemVideo>[];
     final maior = grupos.fold(0, (m, g) => max(m, g.length));

@@ -403,4 +403,16 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  testWidgets('ajustes mostra a versão e abre o que mudou', (t) async {
+    final b = await Bancada.montar(t);
+    await b.tocarEm(find.bySemanticsLabel('Ajustes'));
+    expect(find.text('O que mudou'), findsOneWidget);
+    expect(find.textContaining('Versão 0.3.0'), findsOneWidget);
+    await b.tocarEm(find.text('O que mudou'));
+    await b.foto('novidades');
+    expect(find.text('v0.3.0'), findsOneWidget);
+    expect(find.text('v0.2.0'), findsOneWidget);
+    expect(find.text('v0.1.0'), findsOneWidget);
+  });
 }

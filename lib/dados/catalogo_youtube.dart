@@ -13,17 +13,23 @@ import 'leitor_de_comentarios.dart';
 import 'leitor_de_relacionados.dart';
 import 'textos.dart';
 
-/// Pede tudo em português. Em inglês, o YouTube traduz os títulos daqui.
+/// Pede tudo em português com cabeçalhos atuais de navegador.
 ///
 /// Se o YouTube pedir para ir mais devagar, para de pedir por um tempo.
 class _EmPortugues extends yt.YoutubeHttpClient {
   final _descanso = Descanso();
   bool get delicado => _descanso.delicado;
 
+  static const _userAgent =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36';
+
   @override
   Map<String, String> get headers => {
         ...super.headers,
+        'user-agent': _userAgent,
         'accept-language': 'pt-BR,pt;q=0.9,en;q=0.5',
+        'origin': 'https://www.youtube.com',
       };
 
   @override
@@ -54,6 +60,12 @@ class CatalogoYoutube implements Catalogo {
   /// Páginas já abertas. Servem a relacionados, comentários e data.
   final _paginas = <String, Future<Json>>{};
 
+  /// Identificador de sessão devolvido pelo próprio YouTube. Reenviar evita
+  /// parecer um cliente novo a cada pedido.
+  String? _visitorData;
+
+  static const _versaoWeb = '2.20260708.05.00';
+
   /// Os mais relevantes misturam épocas, então é preciso ler várias levas.
   static const _levasPorVez = 8;
 
@@ -61,58 +73,44 @@ class CatalogoYoutube implements Catalogo {
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
       {Ordem ordem = Ordem.relevancia}) async {
     final relogio = Stopwatch()..start();
-    final p = await _procurar(
-        termo,
-        periodo,
-        switch (ordem) {
-          Ordem.relevancia => yt.TypeFilters.video,
-          Ordem.maisVistos => yt.SortFilters.viewCount,
-          Ordem.curtos => yt.DurationFilters.short,
-          Ordem.longos => yt.DurationFilters.long,
-        });
+    final resposta = await _pedir({
+      'query': periodo.aplicarNaBusca(termo),
+      'params': _filtro(ordem),
+    }, acao: 'search');
+    final p = _paginaDeBusca(resposta, periodo);
     anotar('Busca "$termo", ${periodo.rotulo}: ${p.itens.length} em '
         '${relogio.elapsedMilliseconds} ms');
     return p;
   }
 
-  /// Usa o conteúdo cru: a conversão da biblioteca derruba a busca inteira
-  /// quando aparece uma live antiga ("Streamed 9y ago").
-  Future<Pagina<ItemVideo>> _procurar(
-      String termo, Periodo periodo, yt.SearchFilter filtro) async {
-    final r = await _naFila(() => _yt.search
-        .searchContent(periodo.aplicarNaBusca(termo), filter: filtro));
-    return _pagina(r, periodo);
+  @override
+  Future<Pagina<ItemVideo>> continuarBusca(
+      String continuacao, Periodo periodo) async {
+    final resposta =
+        await _pedir({'continuation': continuacao}, acao: 'search');
+    return _paginaDeBusca(resposta, periodo);
   }
 
-  Pagina<ItemVideo> _pagina(yt.SearchList r, Periodo periodo) {
+  static String _filtro(Ordem ordem) => switch (ordem) {
+        Ordem.relevancia => 'EgIQAQ==',
+        Ordem.maisVistos => 'CAMSAhAB',
+        Ordem.curtos => 'EgIYAQ==',
+        Ordem.longos => 'EgIYAg==',
+      };
+
+  Pagina<ItemVideo> _paginaDeBusca(Json resposta, Periodo periodo) {
     final agora = DateTime.now();
+    final lido = lerBusca(resposta);
+    final proxima = lido.proxima;
     return Pagina(
       [
-        for (final v in r.whereType<yt.SearchVideo>())
-          if (!v.isLive &&
-              // A busca já vai com as datas exatas (before e after). Aqui só
-              // sai o que com certeza está fora, sem abrir vídeo por vídeo.
-              periodo.decidir(v.uploadDate, agora) != Decisao.fora)
-            ItemVideo(
-              id: v.id.value,
-              titulo: v.title,
-              canal: v.author,
-              canalId: v.channelId,
-              capa: Uri.parse(
-                  'https://i.ytimg.com/vi/${v.id.value}/mqdefault.jpg'),
-              duracao: lerDuracao(v.duration),
-              dataTexto: v.uploadDate,
-              visualizacoes: v.viewCount,
-            ),
+        for (final v in lido.itens)
+          // A busca já vai com as datas exatas (before e after). Aqui só
+          // sai o que com certeza está fora, sem abrir vídeo por vídeo.
+          if (periodo.decidir(v.dataTexto, agora) != Decisao.fora) v,
       ],
-      r.isEmpty
-          ? null
-          : () async {
-              final mais = await _naFila(r.nextPage);
-              return mais == null || mais.isEmpty
-                  ? const Pagina([])
-                  : _pagina(mais, periodo);
-            },
+      proxima == null ? null : () => continuarBusca(proxima, periodo),
+      proxima,
     );
   }
 
@@ -199,6 +197,7 @@ class CatalogoYoutube implements Catalogo {
               id,
               nome,
               periodo),
+      proxima,
     );
   }
 
@@ -272,16 +271,29 @@ class CatalogoYoutube implements Catalogo {
     });
   }
 
-  Future<Json> _pedir(Json dados, {String acao = 'next'}) =>
-      _naFila(() => _http.sendPost(acao, {
+  Future<Json> _pedir(Json dados, {String acao = 'next'}) async {
+    final resposta = await _naFila(() => _http.sendPost(
+          acao,
+          {
             'context': {
               'client': {
                 'clientName': 'WEB',
-                'clientVersion': '2.20250312.04.00',
+                'clientVersion': _versaoWeb,
                 'hl': 'pt',
                 'gl': 'BR',
+                if (_visitorData != null) 'visitorData': _visitorData,
               },
             },
             ...dados,
-          }));
+          },
+          headers: {
+            'X-Youtube-Client-Name': '1',
+            'X-Youtube-Client-Version': _versaoWeb,
+            if (_visitorData != null) 'X-Goog-Visitor-Id': _visitorData!,
+          },
+        ));
+    final visitor = pegar(resposta, const ['responseContext', 'visitorData']);
+    if (visitor is String && visitor.isNotEmpty) _visitorData ??= visitor;
+    return resposta;
+  }
 }
