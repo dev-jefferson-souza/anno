@@ -1,0 +1,152 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../componentes/basicos.dart';
+import '../componentes/dock.dart';
+import '../player/reprodutor.dart';
+import '../tema/tema.dart';
+import 'player.dart';
+
+/// Vídeo deitado. Um toque mostra os controles, que somem sozinhos.
+class TelaCheia extends StatefulWidget {
+  const TelaCheia(this.r, {super.key});
+
+  final Reprodutor r;
+
+  @override
+  State<TelaCheia> createState() => _TelaCheiaState();
+}
+
+class _TelaCheiaState extends State<TelaCheia> {
+  bool _visiveis = true;
+  Timer? _some;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(SystemChrome.setPreferredOrientations(
+        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
+    unawaited(
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
+    _agendar();
+  }
+
+  void _agendar() {
+    _some?.cancel();
+    _some = Timer(const Duration(seconds: 3), () {
+      if (mounted && widget.r.tocando.value) setState(() => _visiveis = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _some?.cancel();
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    unawaited(
+        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.r;
+    return Theme(
+      // Sobre o vídeo, sempre escuro.
+      data: montarTema(Brightness.dark),
+      child: Material(
+        color: Colors.black,
+        child: Stack(fit: StackFit.expand, children: [
+          r.imagem(),
+          Semantics(
+            button: true,
+            label: _visiveis ? 'Esconder controles' : 'Mostrar controles',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                setState(() => _visiveis = !_visiveis);
+                if (_visiveis) _agendar();
+              },
+            ),
+          ),
+          IgnorePointer(
+            ignoring: !_visiveis,
+            child: AnimatedOpacity(
+              opacity: _visiveis ? 1 : 0,
+              duration: const Duration(milliseconds: 220),
+              child: Listener(
+                onPointerDown: (_) => _agendar(),
+                child: _controles(r),
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _controles(Reprodutor r) => Stack(children: [
+        const Positioned.fill(
+            child: IgnorePointer(
+                child: DecoratedBox(
+                    decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: [
+              0,
+              .35,
+              .6,
+              1
+            ],
+                            colors: [
+              Color(0xA6000000),
+              Color(0x00000000),
+              Color(0x00000000),
+              Color(0xCC000000),
+            ]))))),
+        SafeArea(
+          minimum: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+          child: Column(children: [
+            Row(children: [
+              BotaoRedondo(
+                  icone: Icons.fullscreen_exit_rounded,
+                  rotulo: 'Sair da tela cheia',
+                  fundo: const Color(0x73000000),
+                  cor: Colors.white,
+                  onTap: () => Navigator.pop(context)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: ValueListenableBuilder(
+                  valueListenable: r.atual,
+                  builder: (context, v, _) => Text(v?.titulo ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Letras.item.copyWith(color: Colors.white)),
+                ),
+              ),
+            ]),
+            const Spacer(),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _pular(Icons.skip_previous_rounded, 'Anterior', r.skipToPrevious),
+              const SizedBox(width: 34),
+              const BotaoTocar(lado: 72, tamanho: 60),
+              const SizedBox(width: 34),
+              _pular(Icons.skip_next_rounded, 'Próximo', r.skipToNext),
+            ]),
+            const Spacer(),
+            Progresso(r, Cores.escuro),
+          ]),
+        ),
+      ]);
+
+  Widget _pular(IconData i, String nome, VoidCallback f) => BotaoRedondo(
+      icone: i,
+      rotulo: nome,
+      lado: 56,
+      tamanho: 40,
+      fundo: Colors.transparent,
+      cor: Colors.white,
+      onTap: f);
+}

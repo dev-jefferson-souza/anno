@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../componentes/basicos.dart';
 import '../componentes/capa.dart';
@@ -16,6 +15,7 @@ import '../estado/listas.dart';
 import '../player/reprodutor.dart';
 import '../tema/tema.dart';
 import 'player_audio.dart';
+import 'tela_cheia.dart';
 
 Future<void> abrirPlayer(BuildContext context) {
   final parado = MediaQuery.disableAnimationsOf(context);
@@ -90,6 +90,8 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
                 _topo(r),
                 const SizedBox(height: 14),
                 GestureDetector(
+                  // Senão a capa inteira herda o nome do botão dentro dela.
+                  excludeFromSemantics: true,
                   onVerticalDragEnd: (d) {
                     if ((d.primaryVelocity ?? 0) > 300) Navigator.pop(context);
                   },
@@ -244,21 +246,12 @@ class _Arte extends StatelessWidget {
     );
   }
 
-  Future<void> _telaCheia(BuildContext context) async {
-    await SystemChrome.setPreferredOrientations(
-        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    if (context.mounted) {
-      await Navigator.of(context).push(PageRouteBuilder<void>(
-        pageBuilder: (_, __, ___) => ColoredBox(
-            color: Colors.black, child: r.imagem(comControles: true)),
+  Future<void> _telaCheia(BuildContext context) =>
+      Navigator.of(context).push(PageRouteBuilder<void>(
+        pageBuilder: (_, __, ___) => TelaCheia(r),
         transitionsBuilder: (_, a, __, f) =>
             FadeTransition(opacity: a, child: f),
       ));
-    }
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  }
 }
 
 class _ASeguir extends StatelessWidget {
@@ -536,7 +529,7 @@ class _Controles extends StatelessWidget {
                   _Lateral(Icons.skip_next_rounded, 'Próximo', r.skipToNext)),
         ]),
         SizedBox(height: baixo ? 4 : 14),
-        _Progresso(r, c),
+        Progresso(r, c),
         SizedBox(height: baixo ? 0 : 4),
         FaixaDeAcoes(r, meio: _Modo(r, c)),
       ]),
@@ -613,17 +606,17 @@ class _Lateral extends StatelessWidget {
   }
 }
 
-class _Progresso extends StatefulWidget {
-  const _Progresso(this.r, this.c);
+class Progresso extends StatefulWidget {
+  const Progresso(this.r, this.c, {super.key});
 
   final Reprodutor r;
   final Cores c;
 
   @override
-  State<_Progresso> createState() => _ProgressoState();
+  State<Progresso> createState() => _EstadoDoProgresso();
 }
 
-class _ProgressoState extends State<_Progresso> {
+class _EstadoDoProgresso extends State<Progresso> {
   /// Enquanto arrasta, o dedo manda e o player espera.
   double? _arrasto;
 

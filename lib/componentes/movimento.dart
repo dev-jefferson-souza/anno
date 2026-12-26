@@ -197,6 +197,7 @@ class _ApertavelState extends State<Apertavel> {
       );
     }
     return Semantics(
+      container: true,
       button: true,
       enabled: widget.onTap != null,
       selected: widget.selecionado,

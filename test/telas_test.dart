@@ -56,6 +56,9 @@ void main() {
     await b.tocarEm(find.text('1080p'));
     expect(b.anno.ajustes.qualidade, 1080);
     expect(find.bySemanticsLabel('Qualidade: 1080p'), findsOneWidget);
+    await b.tocarEm(find.bySemanticsLabel('Tela cheia'));
+    await b.foto('tela_cheia');
+    await b.tocarEm(find.bySemanticsLabel('Sair da tela cheia'));
     await b.tocarEm(find.text('Comentários'));
     expect(find.text('Botei no repeat e não consigo parar.'), findsOneWidget);
     await b.foto('comentarios');

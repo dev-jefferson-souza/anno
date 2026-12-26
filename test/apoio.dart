@@ -174,7 +174,7 @@ class ReprodutorFalso implements Reprodutor {
   @override
   Future<void> skipToPrevious() async {}
   @override
-  Widget imagem({bool comControles = false}) => const SizedBox.shrink();
+  Widget imagem() => const SizedBox.shrink();
 }
 
 /// Letras e ícones de verdade, para as fotos parecerem o app.
@@ -205,6 +205,9 @@ class Bancada {
     t.view.devicePixelRatio = 2;
     t.view.physicalSize = tela * 2;
     addTearDown(t.view.reset);
+    // Girar a tela e esconder as barras: aqui não há Android para responder.
+    t.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
     Capa.imagem =
         (v, {required grande}) => _imagens[int.parse(v.id) % _imagens.length];
     SharedPreferences.setMockInitialValues({
