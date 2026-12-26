@@ -40,6 +40,9 @@ abstract interface class Reprodutor {
   /// Põe logo depois do que está tocando.
   void tocarASeguir(ItemVideo item);
 
+  /// Troca tudo que ainda vai tocar. O atual e os que já foram ficam.
+  void mudarProximos(List<ItemVideo> itens);
+
   /// Muda a ordem do que ainda vai tocar. Zero é o próximo.
   void moverNaFila(int de, int para);
 
@@ -65,6 +68,13 @@ List<ItemVideo> proximos(Reprodutor r) {
   final fila = r.fila.value;
   final i = fila.indexWhere((v) => v.id == r.atual.value?.id);
   return i < 0 ? const [] : fila.sublist(i + 1);
+}
+
+/// A fila com outros próximos. Sem nada tocando, fica como está.
+List<ItemVideo> filaCom(Reprodutor r, List<ItemVideo> itens) {
+  final fila = r.fila.value;
+  final i = fila.indexWhere((v) => v.id == r.atual.value?.id);
+  return i < 0 ? fila : [...fila.take(i + 1), ...itens];
 }
 
 /// A fila depois de mover um dos próximos.

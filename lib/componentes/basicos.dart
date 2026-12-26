@@ -259,18 +259,26 @@ Future<T?> abrirFolha<T>(BuildContext context, String nome, Widget conteudo) =>
     );
 
 /// Recado rápido no pé da tela.
-void avisar(BuildContext context, String t) {
+void avisar(BuildContext context, String t,
+    {String? acao, VoidCallback? aoAgir}) {
   final c = Cores.de(context);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Text(t,
-          textAlign: TextAlign.center,
+          textAlign: acao == null ? TextAlign.center : TextAlign.start,
           style: Letras.botao.copyWith(color: c.fundo)),
+      action: acao == null
+          ? null
+          : SnackBarAction(
+              label: acao, textColor: c.fundo, onPressed: aoAgir ?? () {}),
+      persist: false,
       backgroundColor: c.texto,
       behavior: SnackBarBehavior.floating,
-      duration: const Duration(milliseconds: 1400),
-      margin: const EdgeInsets.fromLTRB(70, 0, 70, 20),
+      duration: Duration(milliseconds: acao == null ? 1400 : 5000),
+      margin: acao == null
+          ? const EdgeInsets.fromLTRB(70, 0, 70, 20)
+          : const EdgeInsets.fromLTRB(24, 0, 24, 20),
       shape: const StadiumBorder(),
     ));
 }
