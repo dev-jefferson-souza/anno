@@ -758,8 +758,8 @@ class Recomendador {
         if (canais.add(simples(v.canal))) v
     ];
     final proximas = [...sementes.skip(1), ...novas.take(3)];
-    return Pagina(itens,
-        proximas.isEmpty ? null : () => _sequencia(proximas, canais, p));
+    return Pagina(
+        itens, proximas.isEmpty ? null : () => _sequencia(proximas, canais, p));
   }
 
   /// "Para você": parte do que foi visto e favoritado.

@@ -519,8 +519,7 @@ void main() {
         segurando: true);
     expect(fila().take(3), ['2', '1', '3']);
     // E direto pela alça.
-    await arrastar(
-        t.getCenter(find.bySemanticsLabel('Mover XO TOUR Llif3')),
+    await arrastar(t.getCenter(find.bySemanticsLabel('Mover XO TOUR Llif3')),
         segurando: false);
     expect(fila().take(3), ['1', '2', '3']);
     expect(b.reprodutor.fila.value.first.id, '0');

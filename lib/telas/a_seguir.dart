@@ -29,8 +29,8 @@ Future<void> abrirASeguir(BuildContext context,
     titulo: 'A seguir',
     fechar: 'Fechar A seguir',
     detalhe: comAtual((v) => Text('Tocando ${v.titulo}')),
-    corpo: comAtual((v) =>
-        TrocaAnimada(chave: v.id, child: ListaASeguir(relacionados(v)))),
+    corpo: comAtual(
+        (v) => TrocaAnimada(chave: v.id, child: ListaASeguir(relacionados(v)))),
   );
 }
 
@@ -98,8 +98,8 @@ class ListaASeguir extends StatelessWidget {
                   ordem: i % 20,
                   child: LinhaDeVideo(v,
                       compacta: true,
-                      onTap: () => anno.tocar(
-                          v, [v, ...outros.where((x) => x.id != v.id)])),
+                      onTap: () => anno
+                          .tocar(v, [v, ...outros.where((x) => x.id != v.id)])),
                 );
               },
             ),

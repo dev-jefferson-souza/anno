@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../componentes/basicos.dart';
 import '../componentes/capa.dart';
-import '../componentes/lista.dart';
 import '../componentes/movimento.dart';
 import '../componentes/toque_duplo.dart';
 import '../componentes/video.dart';

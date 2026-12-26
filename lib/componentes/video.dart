@@ -32,7 +32,8 @@ Future<void> compartilhar(ItemVideo v) => SharePlus.instance.share(ShareParams(
 
 class LinhaDeVideo extends StatelessWidget {
   const LinhaDeVideo(this.video,
-      {super.key, required this.onTap,
+      {super.key,
+      required this.onTap,
       this.compacta = false,
       this.naPlaylist,
       this.segurar = true});
