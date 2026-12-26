@@ -240,9 +240,7 @@ Future<T?> abrirFolha<T>(BuildContext context, String nome, Widget conteudo) =>
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(Medidas.cantoFolha),
                     // Sobre o fundo escurecido, o brilho do claro sobra.
-                    boxShadow: [
-                      BoxShadow(color: c.sombra, blurRadius: 32)
-                    ]),
+                    boxShadow: [BoxShadow(color: c.sombra, blurRadius: 32)]),
                 child: Material(
                   color: c.elevada,
                   clipBehavior: Clip.antiAlias,
