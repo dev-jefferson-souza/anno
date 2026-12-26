@@ -47,3 +47,10 @@ p.write_text(s)
 
 shutil.copytree("ferramentas/icone/res", "android/app/src/main/res",
                 dirs_exist_ok=True)
+
+# Reaproveita tarefas já feitas, inclusive de outra máquina.
+propriedades = Path("android/gradle.properties")
+propriedades.write_text(
+    propriedades.read_text().rstrip()
+    + "\norg.gradle.caching=true\norg.gradle.parallel=true\n"
+)

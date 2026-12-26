@@ -83,9 +83,29 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
+      # Mudança só em Dart já passa pelo lint e pelos testes. Compilar aqui só
+      # acrescenta algo quando muda dependência, configuração ou recurso.
+      - name: Precisa compilar?
+        id: precisa
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          mudou=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+          if grep -qE '^(pubspec\.|ferramentas/|assets/|\.github/)' <<< "$mudou"; then
+            echo "sim=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Só mudou Dart ou texto. O APK é compilado ao juntar na main." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/checkout@v5
+        if: steps.precisa.outputs.sim
       - uses: ./.github/actions/flutter
+        if: steps.precisa.outputs.sim
         with:
           android: "true"
       - run: flutter build apk --release --target-platform android-arm64
+        if: steps.precisa.outputs.sim

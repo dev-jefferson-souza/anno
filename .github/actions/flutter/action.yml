@@ -26,5 +26,22 @@ runs:
         flutter create --no-pub --platforms=android --org dev.jefferson --project-name videos "$RUNNER_TEMP/base"
         cp -r "$RUNNER_TEMP/base/android" android
         python3 ferramentas/ajustar_android.py
+    # O que não muda entre versões: bibliotecas do Gradle e o que já foi
+    # compilado delas. A chave só muda com as dependências ou a configuração.
+    # Vem depois da pasta android, que é criada do zero acima.
+    - name: Aproveitar a compilação anterior
+      if: inputs.android == 'true'
+      uses: actions/cache@v5
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+          ~/.pub-cache/hosted/pub.dev/*/android/.cxx
+          /usr/local/lib/android/sdk/cmake/3.22.1
+          android/.gradle
+          build
+          !build/app/outputs
+        key: android-1-${{ hashFiles('pubspec.yaml', 'ferramentas/ajustar_android.py', '.github/actions/flutter/action.yml') }}
+        restore-keys: android-1-
     - run: flutter pub get
       shell: bash

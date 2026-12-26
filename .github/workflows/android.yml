@@ -16,36 +16,64 @@ concurrency:
 jobs:
   verificar:
     uses: ./.github/workflows/ci.yml
+    # O CI pede estas permissões, e quem chama precisa ter todas.
+    permissions:
+      contents: write
+      pull-requests: read
 
+  # Compila junto com as verificações. Só publica se as duas passarem.
   apk:
-    name: Publicar o APK
-    needs: verificar
+    name: Compilar o APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      nota: ${{ steps.chave.outputs.nota }}
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/flutter
         with:
           android: "true"
       - name: Usar sempre a mesma assinatura
+        id: chave
         env:
           CHAVE: ${{ secrets.ANNO_CHAVE }}
         run: |
-          echo "NOTA=Baixe o arquivo .apk abaixo e abra no Android." >> "$GITHUB_ENV"
+          nota="Baixe o arquivo .apk abaixo e abra no Android."
           if [ -n "$CHAVE" ]; then
             mkdir -p ~/.android
             echo "$CHAVE" | base64 -d > ~/.android/debug.keystore
           else
             echo "::warning::Sem ANNO_CHAVE: para atualizar, será preciso desinstalar o app antes."
-            echo "NOTA=Saiu sem a chave fixa: desinstale o Anno antes. Isso apaga favoritos e playlists." >> "$GITHUB_ENV"
+            nota="Saiu sem a chave fixa: desinstale o Anno antes. Isso apaga favoritos e playlists."
           fi
+          echo "nota=$nota" >> "$GITHUB_OUTPUT"
       - run: flutter build apk --release --target-platform android-arm64 --build-number "$GITHUB_RUN_NUMBER" --dart-define=ANNO_BUILD="$GITHUB_RUN_NUMBER"
+      - run: cp build/app/outputs/flutter-apk/app-release.apk "anno-$GITHUB_RUN_NUMBER.apk"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: apk
+          path: anno-*.apk
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  publicar:
+    name: Publicar o APK
+    needs: [verificar, apk]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: apk
       - name: Criar a release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOTA: ${{ needs.apk.outputs.nota }}
         run: |
-          apk="anno-$GITHUB_RUN_NUMBER.apk"
-          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
-          gh release create "v$GITHUB_RUN_NUMBER" "$apk" \
+          gh release create "v$GITHUB_RUN_NUMBER" "anno-$GITHUB_RUN_NUMBER.apk" \
             --target "$GITHUB_SHA" --title "Anno $GITHUB_RUN_NUMBER" \
             --notes "$NOTA"
