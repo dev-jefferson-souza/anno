@@ -35,6 +35,7 @@ App pessoal em Flutter, para Android, com iPhone nos planos. Sem conta, sem serv
 **Guardar**
 
 - Playlists, favoritos e histórico, tudo no aparelho.
+- Compartilhar o link de qualquer vídeo.
 
 **Aparência**
 

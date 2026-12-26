@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:videos/dados/filtro_ano.dart';
@@ -282,6 +283,21 @@ void main() {
     await b.foto('inicio_brasil');
     final salvos = Ajustes(await SharedPreferences.getInstance());
     expect(salvos.periodo, const Periodo(2017, brasil: true));
+  });
+
+  testWidgets('compartilhar manda o título e o link', (t) async {
+    final enviados = <Object?>[];
+    const canal = MethodChannel('dev.fluttercommunity.plus/share');
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, (c) async {
+      enviados.add((c.arguments as Map)['text']);
+      return '';
+    });
+    final b = await Bancada.montar(t);
+    await t.longPress(find.text('Jocelyn Flores (Audio)'));
+    await b.assentar();
+    await b.foto('opcoes');
+    await b.tocarEm(find.text('Compartilhar'));
+    expect(enviados, ['Jocelyn Flores (Audio)\nhttps://youtu.be/0']);
   });
 
   testWidgets('tema claro', (t) async {
