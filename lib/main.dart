@@ -38,7 +38,9 @@ Future<void> main() async {
   final ajustes = Ajustes(guardado);
   tocador
     ..aoTocar = biblioteca.registrar
-    ..qualidadeEscolhida.value = ajustes.qualidade;
+    ..qualidadeEscolhida.value = ajustes.qualidade
+    ..pularSemMusica = ajustes.pularSemMusica;
+  ajustes.addListener(() => tocador.pularSemMusica = ajustes.pularSemMusica);
 
   runApp(AnnoApp(Anno(
     ajustes: ajustes,

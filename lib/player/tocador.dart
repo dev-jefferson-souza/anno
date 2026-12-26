@@ -7,9 +7,11 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../dados/fonte_de_videos.dart';
+import '../dados/textos.dart';
 import '../diagnostico.dart';
 import 'imagem.dart';
 import 'reprodutor.dart';
+import 'trechos.dart';
 
 /// Junta o player com a notificação e a tela de bloqueio.
 class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
@@ -103,6 +105,37 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   /// Avisa quando algo novo começa, para o histórico.
   void Function(ItemVideo item)? aoTocar;
 
+  /// Pular o que não é música, no modo áudio.
+  bool pularSemMusica = true;
+  final _sponsorBlock = SponsorBlock();
+  Saltos? _saltos;
+
+  /// Corre junto com a busca do som, sem atrasar o começo.
+  Future<void> _procurarTrechos(ItemVideo item, int meu) async {
+    if (!pularSemMusica || !pareceMusica(item)) return;
+    try {
+      final t = await _sponsorBlock.semMusica(item.id);
+      if (meu != _pedido || t.isEmpty) return;
+      anotar('${t.length} trechos sem música em ${item.id}');
+      _saltos = Saltos(t);
+    } catch (e) {
+      anotar('Trechos de ${item.id} falhou: $e');
+    }
+  }
+
+  void _pularSemMusica(Duration p) {
+    if (!pularSemMusica || modo.value != Modo.audio || carregando.value) return;
+    final alvo = _saltos?.destino(p);
+    if (alvo == null) return;
+    final fim = player.state.duration;
+    anotar('Pulou de ${p.inSeconds}s para ${alvo.inSeconds}s');
+    if (fim > Duration.zero && alvo >= fim - const Duration(seconds: 2)) {
+      unawaited(_acabou());
+    } else {
+      unawaited(seek(alvo));
+    }
+  }
+
   Faixas? _faixas;
 
   /// Cada pedido novo invalida o anterior, para toques rápidos não se cruzarem.
@@ -121,6 +154,8 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     erro.value = null;
     carregando.value = true;
     _faixas = null;
+    _saltos = null;
+    unawaited(_procurarTrechos(item, meu));
     unawaited(_desligarImagem());
     mediaItem.add(MediaItem(
       id: item.id,
@@ -134,7 +169,10 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
       final f = await _fonte.faixas(item.id);
       if (meu != _pedido) return;
       _faixas = f;
-      await _abrir(meu, Duration.zero);
+      // Se já se sabe que o começo é conversa, nem abre nele.
+      final pula = pularSemMusica && this.modo.value == Modo.audio;
+      await _abrir(
+          meu, (pula ? _saltos?.destino(Duration.zero) : null) ?? Duration.zero);
     } catch (e) {
       if (meu == _pedido) _falhar(e);
     } finally {
@@ -417,6 +455,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     // Um aviso por segundo basta: o sistema calcula o resto.
     var ultimo = -1;
     player.stream.position.listen((p) {
+      _pularSemMusica(p);
       if (p.inSeconds == ultimo) return;
       ultimo = p.inSeconds;
       posicao.value = p;

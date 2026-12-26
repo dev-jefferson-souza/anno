@@ -152,7 +152,7 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
                 ? Text('Só áudio, menos dados',
                     textAlign: TextAlign.center,
                     style: Letras.detalhe.copyWith(fontWeight: FontWeight.w600))
-                : _Qualidade(r),
+                : SeletorDeQualidade(r),
           ),
           BotaoRedondo(
               icone: Icons.more_horiz_rounded,
@@ -691,8 +691,8 @@ class _Modo extends StatelessWidget {
 }
 
 /// Mostra a qualidade e abre a escolha.
-class _Qualidade extends StatelessWidget {
-  const _Qualidade(this.r);
+class SeletorDeQualidade extends StatelessWidget {
+  const SeletorDeQualidade(this.r, {super.key});
 
   final Reprodutor r;
 

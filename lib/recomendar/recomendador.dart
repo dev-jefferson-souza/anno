@@ -40,7 +40,7 @@ class Recomendador {
   final Biblioteca _biblioteca;
   final Random _sorte;
 
-  static const _porRodada = 5;
+  static const _porRodada = 3;
   static const _porConsulta = 4;
 
   /// Quem estava em alta no período, do mais forte para o mais fraco.
@@ -205,7 +205,7 @@ class Recomendador {
         for (final a in g.artistas) a.nome,
   ].map(simples).toSet();
 
-  static const _paisesPorVez = 12;
+  static const _paisesPorVez = 6;
 
   /// Tira o que não é de canal brasileiro. O título não serve de pista: o
   /// YouTube traduz os de fora. Perguntar custa, então vai do melhor ao pior
@@ -360,20 +360,19 @@ class Recomendador {
     }
 
     final notas = <ItemVideo, double>{};
+    try {
+      for (final v in await _catalogo.relacionados(item, p)) {
+        if (_biblioteca.escondido(v.id) || (musica && !_ehMusica(v))) continue;
+        notas[musica ? v.comoMusica() : v] = nota(v, p, agora, reforco: 1);
+      }
+    } catch (e) {
+      anotar('Relacionados de ${item.id} falhou: $e');
+    }
+    // Com bastante relacionado, uma busca basta. Pedir demais faz o YouTube
+    // barrar por um tempo.
+    final buscas = notas.length >= 8 ? consultas.take(1) : consultas;
     await Future.wait([
-      () async {
-        try {
-          for (final v in await _catalogo.relacionados(item, p)) {
-            if (_biblioteca.escondido(v.id) || (musica && !_ehMusica(v))) {
-              continue;
-            }
-            notas[musica ? v.comoMusica() : v] = nota(v, p, agora, reforco: 1);
-          }
-        } catch (e) {
-          anotar('Relacionados de ${item.id} falhou: $e');
-        }
-      }(),
-      for (final q in consultas)
+      for (final q in buscas)
         () async {
           try {
             final r = await _catalogo.buscar(q.termo, p, ordem: q.ordem);

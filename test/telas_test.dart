@@ -62,6 +62,15 @@ void main() {
     expect(find.bySemanticsLabel('Qualidade: 1080p'), findsOneWidget);
     await b.tocarEm(find.bySemanticsLabel('Tela cheia'));
     await b.foto('tela_cheia');
+    await b.tocarEm(find.bySemanticsLabel('Favoritar').last);
+    expect(b.anno.biblioteca.ehFavorito('0'), isTrue);
+    await b.tocarEm(find.bySemanticsLabel('Tirar dos favoritos').last);
+    await b.tocarEm(find.bySemanticsLabel('Adicionar à playlist').last);
+    expect(find.text('Nova playlist'), findsOneWidget);
+    await b.tocarEm(find.text('Pronto'));
+    await b.tocarEm(find.bySemanticsLabel('Qualidade: 1080p').last);
+    await b.tocarEm(find.text('480p'));
+    expect(b.anno.ajustes.qualidade, 480);
     await b.tocarEm(find.bySemanticsLabel('Sair da tela cheia'));
     await b.tocarEm(find.text('Comentários'));
     expect(find.text('Botei no repeat e não consigo parar.'), findsOneWidget);

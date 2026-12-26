@@ -199,11 +199,17 @@ class Aviso extends StatelessWidget {
 }
 
 /// Transforma o erro técnico em algo que ajuda.
-String erroAmigavel(String e) => e.contains('SocketException') ||
-        e.contains('Failed host lookup') ||
-        e.contains('ClientException')
-    ? 'Sem conexão com a internet.'
-    : 'O YouTube não respondeu como esperado.';
+String erroAmigavel(String e) {
+  if (e.contains('EmDescanso')) {
+    return 'O YouTube pediu uma pausa nas buscas. Tente de novo em alguns '
+        'minutos. O que está tocando continua.';
+  }
+  return e.contains('SocketException') ||
+          e.contains('Failed host lookup') ||
+          e.contains('ClientException')
+      ? 'Sem conexão com a internet.'
+      : 'O YouTube não respondeu como esperado.';
+}
 
 /// Painel que sobe de baixo, solto das bordas.
 Future<T?> abrirFolha<T>(BuildContext context, String nome, Widget conteudo) =>
