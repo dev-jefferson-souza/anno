@@ -1,5 +1,5 @@
 /// Versão do app e histórico do que entrou em cada atualização.
-const versaoDoApp = '0.4.1';
+const versaoDoApp = '0.4.2';
 
 /// Número do build vindo do GitHub Actions (`--dart-define=ANNO_BUILD=...`).
 const _buildDoApp = String.fromEnvironment('ANNO_BUILD');
@@ -23,6 +23,13 @@ class NotaDeVersao {
 
 /// Do mais novo para o mais antigo.
 const historicoDeVersoes = <NotaDeVersao>[
+  NotaDeVersao(
+    versao: '0.4.2',
+    data: 'Dezembro 2026',
+    mudancas: [
+      '"Não quero ver isso" tira o vídeo na hora, com opção de desfazer.',
+    ],
+  ),
   NotaDeVersao(
     versao: '0.4.1',
     data: 'Dezembro 2026',
