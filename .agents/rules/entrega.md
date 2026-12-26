@@ -32,11 +32,34 @@ python3 ferramentas/validar.py
 
 ## Branch, commit e PR
 
-- Nunca envie direto para a `main`. Crie uma branch como `feat/...`, `fix/...` ou `perf/...` e abra um PR.
+- Nunca envie direto para a `main`. Crie uma branch com o tipo na frente, como `feat/mais-vistos`, e abra um PR.
 - Só o dono autoriza juntar. Juntar na `main` publica um APK em Releases.
+- Junte com merge normal, sem squash, para manter os commits separados.
 - Use a identidade do git já configurada. Não troque nome nem e-mail do autor.
 - Mensagem e descrição em português, dizendo o que muda para quem usa. No PR, conte também como validou e o que só dá para conferir no celular.
 - Mudança de comportamento vem com teste. Correção de bug vem com um teste que falhava antes.
+
+### Commits semânticos
+
+Formato: `tipo: o que muda`, em português e com o tipo em minúsculas. Exemplo: `fix: "Para ouvir" não anda mais sozinha ao voltar ao topo`.
+
+| Tipo | Quando usar | Tag do PR |
+|---|---|---|
+| `feat` | Função nova para quem usa | `[FEAT]` |
+| `improvement` | Melhora algo que já existe | `[IMPROVEMENT]` |
+| `fix` | Corrige um erro | `[FIX]` |
+| `perf` | Mais rápido, menos bateria ou menos dados | `[PERF]` |
+| `refactor` | Muda o código sem mudar o comportamento | `[REFACTOR]` |
+| `styles` | Formatação e lint | `[STYLES]` |
+| `test` | Só testes | `[TEST]` |
+| `docs` | README, plano e instruções para IA | `[DOCS]` |
+| `ci` | GitHub Actions | `[CI]` |
+| `chore` | Dependências, versão e outras tarefas | `[CHORE]` |
+
+- Um commit por funcionalidade ou correção, já com os testes dela. Não junte duas coisas no mesmo commit.
+- Ajustes de formatação e lint vão juntos no último commit do PR, como `styles`.
+- O nome do PR começa com a tag: `[FEAT] Mais vistos dentro das categorias`. Se o PR tem mais de um tipo, use o da mudança principal.
+- Não reescreva commits que já foram enviados só para encaixar no padrão.
 
 ## Versão
 
