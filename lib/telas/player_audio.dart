@@ -246,18 +246,38 @@ class _LuzAmbienteState extends State<LuzAmbiente>
     super.dispose();
   }
 
+  /// Reforça a cor e mistura com branco. Com zero, não muda nada.
+  static ColorFilter _lavar(double branco) {
+    if (branco == 0) {
+      return const ColorFilter.mode(Colors.transparent, BlendMode.dst);
+    }
+    const s = 2.4;
+    final k = 1 - branco;
+    const r = .213 * (1 - s), g = .715 * (1 - s), b = .072 * (1 - s);
+    final soma = 255 * branco;
+    return ColorFilter.matrix([
+      k * (r + s), k * g, k * b, 0, soma, //
+      k * r, k * (g + s), k * b, 0, soma, //
+      k * r, k * g, k * (b + s), 0, soma, //
+      0, 0, 0, 1, 0,
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = Cores.de(context);
     // O desfoque é caro: fica pronto uma vez, e só a camada se move.
     final mancha = RepaintBoundary(
-      child: ImageFiltered(
-        imageFilter:
-            ImageFilter.blur(sigmaX: 46, sigmaY: 46, tileMode: TileMode.decal),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 700),
-          child: SizedBox.expand(
-              key: ValueKey(widget.v.id), child: Capa(widget.v)),
+      child: ColorFiltered(
+        colorFilter: _lavar(c.clarear),
+        child: ImageFiltered(
+          imageFilter: ImageFilter.blur(
+              sigmaX: 46, sigmaY: 46, tileMode: TileMode.decal),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 700),
+            child: SizedBox.expand(
+                key: ValueKey(widget.v.id), child: Capa(widget.v)),
+          ),
         ),
       ),
     );
@@ -333,7 +353,7 @@ class FaixaDeAcoes extends StatelessWidget {
             children: [
               botao(Icons.shuffle_rounded, 'Embaralhar a fila', false, () {
                 r.embaralhar();
-                _avisar(context, 'Fila embaralhada');
+                avisar(context, 'Fila embaralhada');
               }),
               botao(
                   rep == Repetir.uma
@@ -376,22 +396,6 @@ class FaixaDeAcoes extends StatelessWidget {
   static String _nome(double v) =>
       '${v == v.roundToDouble() ? v.toInt() : '$v'.replaceAll('.', ',')}x';
 
-  void _avisar(BuildContext context, String t) {
-    final c = Cores.de(context);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(t,
-            textAlign: TextAlign.center,
-            style: Letras.botao.copyWith(color: c.fundo)),
-        backgroundColor: c.texto,
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(milliseconds: 1400),
-        margin: const EdgeInsets.fromLTRB(70, 0, 70, 20),
-        shape: const StadiumBorder(),
-      ));
-  }
-
   Future<void> _velocidade(BuildContext context) => abrirFolha<void>(
         context,
         'Velocidade',
@@ -417,7 +421,7 @@ class FaixaDeAcoes extends StatelessWidget {
           atual: null,
           aoEscolher: (m) {
             r.dormir(m == 0 ? null : Duration(minutes: m));
-            if (m > 0) _avisar(context, 'Pausa em $m min');
+            if (m > 0) avisar(context, 'Pausa em $m min');
           },
         ),
       );

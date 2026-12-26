@@ -3,22 +3,12 @@ import 'package:flutter/material.dart';
 import '../tema/tema.dart';
 import 'movimento.dart';
 
-List<BoxShadow> _luz(Cores c, double forca) => [
-      if (c.brilho.a > 0)
-        BoxShadow(
-            color: c.brilho,
-            blurRadius: 14 * forca,
-            offset: Offset(-4 * forca, -5 * forca)),
-    ];
-
 /// Peças que flutuam: dock, folhas e botões do player.
 List<BoxShadow> sombraAlta(Cores c) => [
-      ..._luz(c, 1),
       BoxShadow(color: c.sombra, blurRadius: 32, offset: const Offset(0, 14)),
     ];
 
 List<BoxShadow> sombraDeCapa(Cores c) => [
-      ..._luz(c, .9),
       BoxShadow(
           color: c.sombra,
           blurRadius: 26,
@@ -52,7 +42,7 @@ class Etiqueta extends StatelessWidget {
     final c = Cores.de(context);
     final (fundo, letra) = discreta
         ? (
-            ativa ? c.trilho : Colors.transparent,
+            ativa ? c.escolhaDiscreta : Colors.transparent,
             ativa ? c.texto : c.textoSuave
           )
         : (ativa ? c.texto : c.badge, ativa ? c.fundo : c.texto);
@@ -201,8 +191,8 @@ class Aviso extends StatelessWidget {
 /// Transforma o erro técnico em algo que ajuda.
 String erroAmigavel(String e) {
   if (e.contains('EmDescanso')) {
-    return 'O YouTube pediu uma pausa nas buscas. Tente de novo em alguns '
-        'minutos. O que está tocando continua.';
+    return 'O YouTube pediu uma pausa nas buscas. Continuo sozinho em '
+        'instantes.';
   }
   return e.contains('SocketException') ||
           e.contains('Failed host lookup') ||
@@ -245,7 +235,6 @@ Future<T?> abrirFolha<T>(BuildContext context, String nome, Widget conteudo) =>
               child: DecoratedBox(
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(Medidas.cantoFolha),
-                    // Sobre o fundo escurecido, o brilho do claro sobra.
                     boxShadow: [BoxShadow(color: c.sombra, blurRadius: 32)]),
                 child: Material(
                   color: c.elevada,
@@ -268,3 +257,20 @@ Future<T?> abrirFolha<T>(BuildContext context, String nome, Widget conteudo) =>
         );
       },
     );
+
+/// Recado rápido no pé da tela.
+void avisar(BuildContext context, String t) {
+  final c = Cores.de(context);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(t,
+          textAlign: TextAlign.center,
+          style: Letras.botao.copyWith(color: c.fundo)),
+      backgroundColor: c.texto,
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(milliseconds: 1400),
+      margin: const EdgeInsets.fromLTRB(70, 0, 70, 20),
+      shape: const StadiumBorder(),
+    ));
+}

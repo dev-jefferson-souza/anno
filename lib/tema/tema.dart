@@ -12,9 +12,10 @@ class Cores {
     required this.acao,
     required this.destaque,
     required this.sombra,
-    required this.brilho,
     required this.brilhoDaBorda,
     required this.luzAmbiente,
+    required this.clarear,
+    required this.escolhaDiscreta,
   });
 
   final Color fundo;
@@ -31,13 +32,17 @@ class Cores {
   final Color destaque;
   final Color sombra;
 
-  /// No claro a sombra se inverte: a peça recebe luz por cima e só um toque
-  /// azulado embaixo. No escuro não existe.
-  final Color brilho;
   final Color brilhoDaBorda;
 
   /// Força da capa desfocada atrás do player.
   final double luzAmbiente;
+
+  /// Quanto de branco entra na capa desfocada. No claro, sem isso, capa
+  /// escura vira uma mancha cinza.
+  final double clarear;
+
+  /// Aba escolhida dentro do player, por cima da luz da capa.
+  final Color escolhaDiscreta;
 
   /// Detalhe por cima da cor da capa, onde o texto suave some.
   Color get textoDoFlutuante => texto.withValues(alpha: .78);
@@ -52,9 +57,10 @@ class Cores {
     acao: Color(0xFFE3142A),
     destaque: Color(0xFFFF4A57),
     sombra: Color(0x99000000),
-    brilho: Color(0x00FFFFFF),
     brilhoDaBorda: Color(0x17FFFFFF),
     luzAmbiente: .6,
+    clarear: 0,
+    escolhaDiscreta: Color(0x33FFFFFF),
   );
 
   static const claro = Cores(
@@ -66,10 +72,11 @@ class Cores {
     trilho: Color(0x2414161C),
     acao: Color(0xFFD90F25),
     destaque: Color(0xFFC30C20),
-    sombra: Color(0x33667089),
-    brilho: Color(0xF2FFFFFF),
+    sombra: Color(0x2B5A6685),
     brilhoDaBorda: Color(0xB3FFFFFF),
-    luzAmbiente: .5,
+    luzAmbiente: 1,
+    clarear: .74,
+    escolhaDiscreta: Color(0xE6FFFFFF),
   );
 
   static Cores de(BuildContext context) =>

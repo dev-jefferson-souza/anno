@@ -27,20 +27,35 @@ class CatalogoGuardado implements Catalogo {
 
   @override
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
-      {Ordem ordem = Ordem.relevancia}) async {
-    final chave = '$_prefixo${periodo.rotulo}|${ordem.name}|$termo';
+          {Ordem ordem = Ordem.relevancia}) =>
+      _folha('$_prefixo${periodo.rotulo}|${ordem.name}|$termo', 1, periodo,
+          () => _fonte.buscar(termo, periodo, ordem: ordem));
+
+  /// Uma página da busca. As seguintes também ficam guardadas.
+  Future<Pagina<ItemVideo>> _folha(String base, int n, Periodo periodo,
+      Future<Pagina<ItemVideo>> Function() pedir) async {
+    final chave = n == 1 ? base : '$base|$n';
     final salvo = _p.getString(chave);
     final velho = salvo == null ? null : _abrir(salvo);
+
+    Pagina<ItemVideo> guardada(List<ItemVideo> itens) => Pagina(
+        itens,
+        // O endereço da próxima não dura. Para continuar, refaz o caminho.
+        () => _folha(base, n + 1, periodo, () async {
+              final proxima = (await pedir()).proxima;
+              return proxima == null ? const Pagina([]) : proxima();
+            }));
+
     final validade = periodo.fim.isBefore(_agora()) ? _doPassado : _doAnoAtual;
     if (velho != null && _agora().difference(velho.quando) < validade) {
-      return Pagina(velho.itens);
+      return guardada(velho.itens);
     }
     final Pagina<ItemVideo> r;
     try {
-      r = await _fonte.buscar(termo, periodo, ordem: ordem);
+      r = await pedir();
     } catch (_) {
       // Melhor o de uns dias atrás do que nada.
-      if (velho != null) return Pagina(velho.itens);
+      if (velho != null) return guardada(velho.itens);
       rethrow;
     }
     if (r.itens.isNotEmpty) {
@@ -54,7 +69,9 @@ class CatalogoGuardado implements Catalogo {
             ],
           }));
     }
-    return r;
+    final proxima = r.proxima;
+    return Pagina(r.itens,
+        proxima == null ? null : () => _folha(base, n + 1, periodo, proxima));
   }
 
   static ({DateTime quando, List<ItemVideo> itens}) _abrir(String salvo) {

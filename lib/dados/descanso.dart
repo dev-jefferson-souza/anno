@@ -18,6 +18,7 @@ class Descanso {
 
   static const _primeiro = Duration(minutes: 1);
   static const _maior = Duration(minutes: 15);
+  static const _cuidado = Duration(minutes: 5);
 
   final DateTime Function() _agora;
   DateTime? _ate;
@@ -26,6 +27,12 @@ class Descanso {
   Duration get falta {
     final f = _ate?.difference(_agora()) ?? Duration.zero;
     return f.isNegative ? Duration.zero : f;
+  }
+
+  /// Logo depois de uma recusa, vale ir mais devagar.
+  bool get delicado {
+    final ate = _ate;
+    return ate != null && _agora().difference(ate) < _cuidado;
   }
 
   /// Lança se ainda não é hora de pedir.

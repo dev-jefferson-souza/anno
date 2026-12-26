@@ -46,7 +46,9 @@ class Ajustes extends ChangeNotifier {
         _pularSemMusica = _p.getBool('pularSemMusica') ?? true,
         _periodo = Periodo(_p.getInt('ano') ?? 2017,
             somente: _p.getBool('somente') ?? false,
-            brasil: _p.getBool('brasil') ?? false),
+            origem: Origem.values.asNameMap()[_p.getString('origem')] ??
+                // Como era salvo quando só havia Brasil.
+                (_p.getBool('brasil') ?? false ? Origem.brasil : Origem.todas)),
         _ligadas = _p.getStringList('categorias') ?? categoriasIniciais,
         _proprias = [
           for (final j
@@ -96,7 +98,7 @@ class Ajustes extends ChangeNotifier {
 
   set periodo(Periodo v) {
     _p.setInt('ano', v.ano);
-    _p.setBool('brasil', v.brasil);
+    _p.setString('origem', v.origem.name);
     _mudar(() => _periodo = v, _p.setBool('somente', v.somente));
   }
 
@@ -170,7 +172,14 @@ class Biblioteca extends ChangeNotifier {
             Playlist.deJson(jsonDecode(j) as Map<String, Object?>)
         ],
         _buscas = _p.getStringList('buscas') ?? const [],
-        _escondidos = {...?_p.getStringList('escondidos')};
+        _escondidos = {...?_p.getStringList('escondidos')},
+        _semPeso = {...?_p.getStringList('semPeso')},
+        _gostos = {
+          for (final n in _p.getStringList('gostaMais') ?? const <String>[])
+            n: 1,
+          for (final n in _p.getStringList('gostaMenos') ?? const <String>[])
+            n: -1,
+        };
 
   final SharedPreferences _p;
   List<ItemVideo> _favoritos;
@@ -178,6 +187,8 @@ class Biblioteca extends ChangeNotifier {
   List<Playlist> _playlists;
   List<String> _buscas;
   final Set<String> _escondidos;
+  final Set<String> _semPeso;
+  final Map<String, int> _gostos;
 
   static const _maximoDeHistorico = 200;
   static const _maximoDeBuscas = 12;
@@ -195,9 +206,58 @@ class Biblioteca extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Gosto
+
+  /// O que a pessoa disse: 1 é mais, -1 é menos. Gênero usa "genero:id".
+  Map<String, int> get gostos => _gostos;
+  int gostoDe(String nome) => _gostos[nome] ?? 0;
+
+  void mudarGosto(String nome, int valor) {
+    if (valor == 0) {
+      _gostos.remove(nome);
+    } else {
+      _gostos[nome] = valor;
+    }
+    _guardarGosto();
+  }
+
+  /// Depois de recomeçar, o que já foi visto deixa de contar.
+  bool pesaNoGosto(String id) => !_semPeso.contains(id);
+
+  /// Esquece o que aprendeu, sem apagar histórico, favoritos nem playlists.
+  void recomecarGosto() {
+    _gostos.clear();
+    _escondidos.clear();
+    _semPeso.addAll([
+      for (final v in _historico) v.id,
+      for (final v in _favoritos) v.id,
+    ]);
+    _p.setStringList('escondidos', const []);
+    _guardarGosto();
+  }
+
+  void _guardarGosto() {
+    List<String> com(int valor) => [
+          for (final g in _gostos.entries)
+            if (g.value == valor) g.key
+        ];
+    _p.setStringList('gostaMais', com(1));
+    _p.setStringList('gostaMenos', com(-1));
+    _p.setStringList('semPeso', _semPeso.toList());
+    notifyListeners();
+  }
+
+  /// Ver ou favoritar de novo volta a contar.
+  void _voltaAPesar(String id) {
+    if (_semPeso.remove(id)) {
+      _p.setStringList('semPeso', _semPeso.toList());
+    }
+  }
+
   bool ehFavorito(String id) => _favoritos.any((v) => v.id == id);
 
   void alternarFavorito(ItemVideo v) {
+    _voltaAPesar(v.id);
     _favoritos = ehFavorito(v.id)
         ? [
             for (final x in _favoritos)
@@ -208,6 +268,7 @@ class Biblioteca extends ChangeNotifier {
   }
 
   void registrar(ItemVideo v) {
+    _voltaAPesar(v.id);
     _historico = [v, ..._historico.where((x) => x.id != v.id)]
         .take(_maximoDeHistorico)
         .toList();

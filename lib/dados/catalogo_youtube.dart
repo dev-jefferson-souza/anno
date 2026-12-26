@@ -18,6 +18,7 @@ import 'textos.dart';
 /// Se o YouTube pedir para ir mais devagar, para de pedir por um tempo.
 class _EmPortugues extends yt.YoutubeHttpClient {
   final _descanso = Descanso();
+  bool get delicado => _descanso.delicado;
 
   @override
   Map<String, String> get headers => {
@@ -118,7 +119,8 @@ class CatalogoYoutube implements Catalogo {
   // ---- Poucos pedidos por vez, para o YouTube não estranhar
 
   static const _aoMesmoTempo = 2;
-  static const _intervalo = Duration(milliseconds: 250);
+  Duration get _intervalo =>
+      Duration(milliseconds: _http.delicado ? 1500 : 350);
   DateTime _ultimo = DateTime(0);
   int _abertos = 0;
   final _espera = Queue<Completer<void>>();

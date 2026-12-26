@@ -128,3 +128,24 @@ bool ehDeJogo(ItemVideo v, Iterable<String> conhecidos) {
   if (conhecidos.any((j) => fala(v, j)) && !tudo.contains('hbo')) return true;
   return _palavraDeJogo.hasMatch(tudo) && !_outroJogo.hasMatch(tudo);
 }
+
+final _emPortugues = RegExp(
+    r'\b(de|do|da|dos|das|com|para|pra|uma?|que|como|em|no|na|nos|nas|mais|'
+    r'meu|minha|nao|sem|por|pelo|voce|eu|foi|muito|melhor|melhores|'
+    r'part|clipe|oficial|jogando|joguei|comecando|novo|nova|episodio)\b');
+
+final _emIngles = RegExp(
+    r'\b(the|of|and|with|for|to|is|are|my|your|you|we|how|what|why|when|'
+    r'this|that|in|on|at|from|his|her|was|have|get|got|playing|best|ever|new|'
+    r'official|video|every|first|episode|walkthrough|lets)\b');
+
+/// "pt", "en" ou `null` quando não dá para saber. É só uma pista: o YouTube
+/// traduz para português alguns títulos de fora.
+String? idiomaDe(String titulo) {
+  final t = simples(titulo);
+  final pt = _emPortugues.allMatches(t).length +
+      (RegExp('[ãõçêâ]', caseSensitive: false).hasMatch(titulo) ? 2 : 0);
+  final en = _emIngles.allMatches(t).length;
+  if (pt == en) return null;
+  return pt > en ? 'pt' : 'en';
+}

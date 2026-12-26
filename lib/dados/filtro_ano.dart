@@ -1,14 +1,17 @@
 /// Regras de período. Tudo aqui é puro, para poder testar sem rede.
 class Periodo {
-  const Periodo(this.ano, {this.somente = false, this.brasil = false});
+  const Periodo(this.ano, {this.somente = false, this.origem = Origem.todas});
 
   final int ano;
 
   /// `false`: até o ano. `true`: só o ano.
   final bool somente;
 
-  /// Só canais brasileiros no Início e em "A seguir".
-  final bool brasil;
+  /// De onde vem o que aparece no Início e em "A seguir".
+  final Origem origem;
+
+  bool get brasil => origem == Origem.brasil;
+  bool get ingles => origem == Origem.ingles;
 
   DateTime get fim => DateTime.utc(ano + 1);
   DateTime? get inicio => somente ? DateTime.utc(ano) : null;
@@ -16,21 +19,25 @@ class Periodo {
   String get rotulo => somente ? 'Só $ano' : 'Até $ano';
 
   /// Como aparece no Início.
-  String get titulo => brasil ? '$rotulo, Brasil' : rotulo;
+  String get titulo => switch (origem) {
+        Origem.todas => rotulo,
+        Origem.brasil => '$rotulo, Brasil',
+        Origem.ingles => '$rotulo, inglês',
+      };
 
-  Periodo com({int? ano, bool? somente, bool? brasil}) =>
+  Periodo com({int? ano, bool? somente, Origem? origem}) =>
       Periodo(ano ?? this.ano,
-          somente: somente ?? this.somente, brasil: brasil ?? this.brasil);
+          somente: somente ?? this.somente, origem: origem ?? this.origem);
 
   @override
   bool operator ==(Object other) =>
       other is Periodo &&
       other.ano == ano &&
       other.somente == somente &&
-      other.brasil == brasil;
+      other.origem == origem;
 
   @override
-  int get hashCode => Object.hash(ano, somente, brasil);
+  int get hashCode => Object.hash(ano, somente, origem);
 
   bool contem(DateTime data) {
     final d = data.toUtc();
@@ -138,4 +145,14 @@ class FaixaDeData {
       voltar(n).add(const Duration(days: 1)),
     );
   }
+}
+
+/// De onde vêm os vídeos recomendados.
+enum Origem {
+  todas('Tudo'),
+  brasil('Brasil'),
+  ingles('Em inglês');
+
+  const Origem(this.nome);
+  final String nome;
 }

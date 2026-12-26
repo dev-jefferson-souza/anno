@@ -9,6 +9,7 @@ import '../dados/fonte_de_videos.dart';
 import '../dados/textos.dart';
 import '../diagnostico.dart';
 import '../estado/anno.dart';
+import '../recomendar/recomendador.dart';
 import '../telas/playlists.dart';
 import '../tema/tema.dart';
 import 'basicos.dart';
@@ -231,6 +232,7 @@ Future<void> abrirOpcoes(BuildContext context, ItemVideo v,
     {String? naPlaylist}) {
   final anno = Anno.de(context);
   final favorito = anno.biblioteca.ehFavorito(v.id);
+  final quem = Recomendador.quemFez(v);
   // Guardado antes: o contexto da folha morre junto com ela.
   final tela = Navigator.of(context);
   return abrirFolha<void>(
@@ -282,6 +284,21 @@ Future<void> abrirOpcoes(BuildContext context, ItemVideo v,
                   () => fechar(() => anno.biblioteca.esconder(v.id))),
               _Opcao(Icons.open_in_new_rounded, 'Abrir no YouTube',
                   () => fechar(() => abrirNoYoutube(v.id))),
+              const SizedBox(height: 10),
+              Escolha<int>(
+                opcoes: const [1, -1],
+                valor: anno.biblioteca.gostoDe(quem),
+                nome: (x) => x > 0 ? 'Mais assim' : 'Menos assim',
+                aoEscolher: (x) => fechar(() {
+                  final desfaz = anno.biblioteca.gostoDe(quem) == x;
+                  anno.biblioteca.mudarGosto(quem, desfaz ? 0 : x);
+                  avisar(
+                      tela.context,
+                      desfaz
+                          ? '$quem voltou ao normal'
+                          : 'Vou mostrar ${x > 0 ? 'mais' : 'menos'} $quem');
+                }),
+              ),
             ]);
       },
     ),

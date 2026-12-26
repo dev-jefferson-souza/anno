@@ -3,9 +3,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:videos/dados/catalogo.dart';
 import 'package:videos/dados/catalogo_guardado.dart';
 import 'package:videos/dados/categorias.dart';
+import 'package:videos/dados/descanso.dart';
 import 'package:videos/dados/filtro_ano.dart';
 import 'package:videos/dados/fonte_de_videos.dart';
 import 'package:videos/estado/guardado.dart';
+import 'package:videos/estado/listas.dart';
 import 'package:videos/player/reprodutor.dart';
 import 'package:videos/recomendar/em_alta.dart';
 import 'package:videos/recomendar/ordenar.dart';
@@ -59,6 +61,20 @@ class _Fixo extends CatalogoFalso {
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
           {Ordem ordem = Ordem.relevancia}) async =>
       Pagina(itens);
+}
+
+class _DuasPaginas extends CatalogoFalso {
+  int pedidos = 0;
+
+  @override
+  Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
+      {Ordem ordem = Ordem.relevancia}) async {
+    pedidos++;
+    return Pagina([v('primeira', 'a')], () async {
+      pedidos++;
+      return Pagina([v('segunda', 'a')]);
+    });
+  }
 }
 
 void main() {
@@ -233,7 +249,7 @@ void main() {
   });
 
   group('só do Brasil', () {
-    const br = Periodo(2018, somente: true, brasil: true);
+    const br = Periodo(2018, somente: true, origem: Origem.brasil);
 
     test('música vem só dos gêneros daqui', () async {
       final r = Recomendador(_Eco(), await biblioteca());
@@ -278,6 +294,158 @@ void main() {
       final r = Recomendador(c, await biblioteca());
       await r.daCategoria(categoriasPadrao[1], so, 0);
       expect(c.paisesPedidos, isEmpty);
+    });
+  });
+
+  group('lista não acaba cedo', () {
+    const br = Periodo(2017, somente: true, origem: Origem.brasil);
+    const en = Periodo(2017, somente: true, origem: Origem.ingles);
+    const trap = Categoria('minha:trap', 'trap', ['trap'], propria: true);
+
+    test('trap no Brasil busca o trap daqui', () async {
+      final r = Recomendador(_Eco(), await biblioteca());
+      final nomes = [for (final q in r.plano(trap, br, 0)) q.exige];
+      expect(nomes.first, 'Matuê');
+      expect(nomes, containsAll(['Haikaiss', 'Costa Gold', 'Raffa Moreira']));
+      expect(nomes, isNot(contains('Future')));
+    });
+
+    test('o plano aproveita a sobra de cada busca e segue para a página 2',
+        () async {
+      final r = Recomendador(_Eco(), await biblioteca());
+      for (final c in categoriasPadrao.take(3)) {
+        final plano = r.plano(c, br, 0);
+        expect({for (final q in plano) q.termo}.length, greaterThan(20),
+            reason: c.nome);
+        expect(plano.any((q) => q.pula > 0), isTrue);
+        expect(plano.last.pagina, 4);
+      }
+    });
+
+    test('música daqui em canal de gravadora entra sem perguntar o país',
+        () async {
+      final c = _Fixo([
+        ItemVideo(
+            id: 'm',
+            titulo: 'Matuê - Anos Luz (Clipe Oficial)',
+            canal: '30PRAUM',
+            canalId: 'gravadora',
+            duracao: const Duration(minutes: 4),
+            capa: Uri.parse('https://exemplo.test/x')),
+      ]);
+      final p =
+          await Recomendador(c, await biblioteca()).daCategoria(trap, br, 0);
+      expect(p.itens.single.id, 'm');
+      expect(c.paisesPedidos, isEmpty);
+    });
+
+    test('em inglês: fica o título em inglês, sai o daqui', () async {
+      final c = _Fixo([
+        v('How to beat the first boss in Cuphead', 'Someone'),
+        v('Cuphead: como passar do primeiro chefe', 'Alguém'),
+        v('Cuphead with my friends', 'Zangado'),
+      ]);
+      final r = Recomendador(c, await biblioteca());
+      final p = await r.daCategoria(categoriasPadrao[1], en, 0);
+      expect([for (final x in p.itens) x.canal], ['Someone']);
+      final nomes = [
+        for (final q in r.plano(categoriasPadrao[1], en, 0)) q.exige
+      ];
+      expect(nomes, contains('Markiplier'));
+      expect(nomes, isNot(contains('AuthenticGames')));
+      final generosPedidos = [
+        for (final q in r.plano(categoriasPadrao.first, en, 0)) q.exige
+      ];
+      expect(generosPedidos, isNot(contains('MC Kevinho')));
+      expect(generosPedidos, isNot(contains('BTS')));
+    });
+
+    test('rodada vazia não encerra, e erro não perde o lugar', () async {
+      var volta = 0;
+      Future<Pagina<int>> leva() async {
+        final n = volta++;
+        if (n == 3) throw EmDescanso(const Duration(hours: 1));
+        return Pagina(n.isEven ? [n] : const [], leva);
+      }
+
+      final l = ListaPaginada<int>(leva, (x) => x, insiste: 2);
+      addTearDown(l.dispose);
+      await l.recarregar();
+      expect(l.itens, [0]);
+      await l.mais(); // a vazia passa direto
+      expect(l.itens, [0, 2]);
+      await l.mais();
+      expect(l.erro, contains('EmDescanso'));
+      expect(l.temMais, isFalse, reason: 'não insiste sozinha');
+      expect(l.acabou, isFalse);
+      await l.continuar();
+      expect(l.itens, [0, 2, 4]);
+    });
+
+    test('muitas vazias seguidas: para e pergunta', () async {
+      var pedidos = 0;
+      Future<Pagina<int>> leva() async => Pagina(const [], () {
+            pedidos++;
+            return leva();
+          });
+      final l = ListaPaginada<int>(leva, (x) => x, insiste: 2);
+      addTearDown(l.dispose);
+      await l.recarregar();
+      expect(l.cansou, isTrue);
+      expect(pedidos, 1);
+      await l.continuar();
+      expect(pedidos, 3);
+    });
+
+    test('a página 2 também fica guardada', () async {
+      await biblioteca();
+      final eco = _DuasPaginas();
+      final p = await SharedPreferences.getInstance();
+      final a = await CatalogoGuardado(eco, p).buscar('x', so);
+      expect((await a.proxima!()).itens.single.titulo, 'segunda');
+      expect(eco.pedidos, 2);
+      final b = await CatalogoGuardado(eco, p).buscar('x', so);
+      expect((await b.proxima!()).itens.single.titulo, 'segunda');
+      expect(eco.pedidos, 2);
+    });
+  });
+
+  group('gosto', () {
+    test('mais sobe, menos some, e gênero dispensado sai', () async {
+      final b = await biblioteca();
+      b
+        ..mudarGosto('Migos', 1)
+        ..mudarGosto('XXXTENTACION', -1)
+        ..mudarGosto('genero:kpop', -1);
+      final r = Recomendador(_Eco(), b);
+      final nomes = [
+        for (final q in r.plano(categoriasPadrao.first, so, 0)) q.exige
+      ];
+      expect(nomes.first, 'Migos');
+      expect(nomes, isNot(contains('XXXTENTACION')));
+      expect(nomes, isNot(contains('BTS')));
+      // Sobrevive a fechar o app.
+      final outra = Biblioteca(await SharedPreferences.getInstance());
+      expect(outra.gostos, b.gostos);
+    });
+
+    test('recomeçar esquece o gosto e guarda os vídeos', () async {
+      final b = await biblioteca();
+      final x = v('Nowadays', 'Lil Skies');
+      b
+        ..alternarFavorito(x)
+        ..registrar(x)
+        ..esconder('algum')
+        ..mudarGosto('Migos', -1);
+      final r = Recomendador(_Eco(), b);
+      expect(r.aprendido(), containsAll(['Migos', 'Lil Skies']));
+      b.recomecarGosto();
+      expect(r.aprendido(), isEmpty);
+      expect(b.favoritos, isNotEmpty);
+      expect(b.historico, isNotEmpty);
+      expect(b.escondido('algum'), isFalse);
+      b.registrar(x);
+      expect(r.aprendido(), ['Lil Skies']);
     });
   });
 }

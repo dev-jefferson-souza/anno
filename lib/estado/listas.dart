@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../dados/catalogo.dart';
 import '../dados/categorias.dart';
+import '../dados/descanso.dart';
 import '../dados/filtro_ano.dart';
 import '../dados/fonte_de_videos.dart';
 import '../diagnostico.dart';
@@ -13,10 +14,13 @@ import 'guardado.dart';
 
 /// Lista que carrega aos poucos. Só busca quando alguém pede.
 class ListaPaginada<T> extends ChangeNotifier {
-  ListaPaginada(this._primeira, this._id);
+  ListaPaginada(this._primeira, this._id, {this.insiste = 1});
 
   final Future<Pagina<T>> Function() _primeira;
   final Object Function(T) _id;
+
+  /// Quantas levas seguidas sem novidade até parar e perguntar.
+  final int insiste;
 
   final _vistos = <Object>{};
 
@@ -29,8 +33,15 @@ class ListaPaginada<T> extends ChangeNotifier {
   String? erro;
   Future<Pagina<T>> Function()? _proxima;
   bool _descartada = false;
+  int _semNovidade = 0;
+  Timer? _volta;
 
-  bool get temMais => _proxima != null;
+  /// Há mais onde procurar, mas as últimas levas vieram vazias.
+  bool get cansou => _semNovidade >= insiste && _proxima != null;
+
+  /// Pode seguir sozinha quando a rolagem chega perto do fim.
+  bool get temMais => _proxima != null && erro == null && !cansou;
+  bool get acabou => comecou && !carregando && erro == null && _proxima == null;
   bool get vazia => comecou && !carregando && erro == null && itens.isEmpty;
 
   void garantir() {
@@ -39,6 +50,8 @@ class ListaPaginada<T> extends ChangeNotifier {
 
   Future<void> recarregar() {
     comecou = true;
+    _proxima = null;
+    _semNovidade = 0;
     _vistos.clear();
     itens = const [];
     return _buscar(_primeira);
@@ -49,24 +62,43 @@ class ListaPaginada<T> extends ChangeNotifier {
     if (p != null && !carregando) await _buscar(p);
   }
 
+  /// Depois de um erro ou de parar por falta de novidade.
+  Future<void> continuar() {
+    _semNovidade = 0;
+    return _proxima == null ? recarregar() : mais();
+  }
+
   Future<void> _buscar(Future<Pagina<T>> Function() pedido) async {
+    _volta?.cancel();
     carregando = true;
     erro = null;
     // Pode ser chamado durante a montagem de uma tela.
     unawaited(Future.microtask(_avisar));
     try {
-      final p = await pedido();
-      final novos = [
-        for (final x in p.itens)
-          if (_vistos.add(_id(x))) x
-      ];
-      itens = [...itens, ...novos];
-      // Uma página sem nada novo encerra, para não rodar sem fim.
-      _proxima = novos.isEmpty ? null : p.proxima;
+      var p = await pedido();
+      while (true) {
+        final novos = [
+          for (final x in p.itens)
+            if (_vistos.add(_id(x))) x
+        ];
+        itens = [...itens, ...novos];
+        _proxima = p.proxima;
+        _semNovidade = novos.isEmpty ? _semNovidade + 1 : 0;
+        if (novos.isNotEmpty || _proxima == null || cansou || _descartada) {
+          break;
+        }
+        p = await _proxima!();
+      }
     } catch (e) {
       erro = '$e';
-      _proxima = null;
+      // O que falhou fica guardado, para tentar de novo do mesmo ponto.
+      _proxima ??= itens.isEmpty ? null : pedido;
       anotar('ERRO ao carregar: $e');
+      if (e is EmDescanso) {
+        _volta = Timer(e.falta + const Duration(seconds: 2), () {
+          if (hasListeners) unawaited(continuar());
+        });
+      }
     }
     carregando = false;
     _avisar();
@@ -78,6 +110,7 @@ class ListaPaginada<T> extends ChangeNotifier {
 
   @override
   void dispose() {
+    _volta?.cancel();
     _descartada = true;
     super.dispose();
   }
@@ -85,7 +118,7 @@ class ListaPaginada<T> extends ChangeNotifier {
 
 ListaPaginada<ItemVideo> listaDeVideos(
         Future<Pagina<ItemVideo>> Function() primeira) =>
-    ListaPaginada(primeira, (v) => v.id);
+    ListaPaginada(primeira, (v) => v.id, insiste: 2);
 
 /// O que o Início mostra. Refaz tudo quando o período muda.
 class EstadoDoInicio extends ChangeNotifier {
@@ -118,9 +151,13 @@ class EstadoDoInicio extends ChangeNotifier {
 
   /// Sai do que a pessoa viu e favoritou. `null` enquanto não há nada.
   ListaPaginada<ItemVideo>? get recomendados {
-    final vistos = [for (final v in _biblioteca.historico.take(12)) v.id];
+    final vistos = [
+      for (final v in _biblioteca.historico.take(12))
+        if (_biblioteca.pesaNoGosto(v.id)) v.id
+    ];
     final novos = vistos.where((id) => !_base.contains(id)).length;
-    final temBase = vistos.isNotEmpty || _biblioteca.favoritos.isNotEmpty;
+    final temBase = vistos.isNotEmpty ||
+        _biblioteca.favoritos.any((v) => _biblioteca.pesaNoGosto(v.id));
     // Refaz quando o gosto recente mudou de verdade, não a cada vídeo.
     if (temBase && (_recomendados == null || novos >= 5)) {
       _base = vistos.toSet();
@@ -128,6 +165,7 @@ class EstadoDoInicio extends ChangeNotifier {
       _recomendados =
           listaDeVideos(() async => Pagina(await _recomendador.paraVoce(p)));
     }
+    if (!temBase) _recomendados = null;
     return _recomendados;
   }
 
