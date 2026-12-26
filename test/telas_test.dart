@@ -9,6 +9,7 @@ import 'package:videos/dados/fonte_de_videos.dart';
 import 'package:videos/dados/novidades.dart';
 import 'package:videos/estado/guardado.dart';
 import 'package:videos/player/reprodutor.dart';
+import 'package:videos/telas/a_seguir.dart';
 import 'package:videos/telas/player_audio.dart';
 
 import 'apoio.dart';
@@ -529,5 +530,24 @@ void main() {
     await b.assentar();
     expect(find.text('Compartilhar'), findsOneWidget);
     expect(fila().take(3), ['1', '2', '3']);
+  });
+
+  testWidgets('A seguir mostra a fila inteira', (t) async {
+    final b = await Bancada.montar(t);
+    final longa = [
+      for (var i = 100; i < 140; i++) item(i, 'Faixa número $i', 'Canal $i')
+    ];
+    await b.anno.tocar(longa.first, longa);
+    await b.assentar();
+    await b.tocarEm(find.text('Canal 100').last);
+    await t.scrollUntilVisible(find.text('Faixa número 139'), 400,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListaASeguir),
+                matching: find.byType(Scrollable))
+            .first,
+        maxScrolls: 60);
+    expect(find.text('Faixa número 139'), findsOneWidget);
+    await b.assentar();
   });
 }

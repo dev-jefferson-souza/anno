@@ -19,6 +19,11 @@ class ListaASeguir extends StatelessWidget {
 
   final ListaPaginada<ItemVideo> relacionados;
 
+  void _pedirMais() {
+    if (!relacionados.temMais || relacionados.carregando) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => relacionados.mais());
+  }
+
   @override
   Widget build(BuildContext context) {
     final anno = Anno.de(context);
@@ -63,6 +68,7 @@ class ListaASeguir extends StatelessWidget {
             SliverList.builder(
               itemCount: outros.length,
               itemBuilder: (context, i) {
+                if (i >= outros.length - 4) _pedirMais();
                 final v = outros[i];
                 return Aparece(
                   key: ValueKey('rec ${v.id}'),
@@ -76,15 +82,23 @@ class ListaASeguir extends StatelessWidget {
                 );
               },
             ),
-            SliverToBoxAdapter(
-              child: Column(children: [
-                if (relacionados.carregando)
-                  for (var i = 0; i < 3; i++)
-                    const LinhaCarregando(compacta: true)
-                else if (seguir.isEmpty && outros.isEmpty)
-                  const Aviso('Nada na fila.'),
-                const SizedBox(height: 30),
-              ]),
+            // Só é montado quando a rolagem chega perto do fim.
+            SliverList.builder(
+              itemCount: 1,
+              itemBuilder: (context, _) {
+                _pedirMais();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 30),
+                  child: outros.isEmpty && relacionados.carregando
+                      ? Column(children: [
+                          for (var i = 0; i < 3; i++)
+                            const LinhaCarregando(compacta: true)
+                        ])
+                      : seguir.isEmpty && relacionados.vazia
+                          ? const Aviso('Nada na fila.')
+                          : RodapeDaLista(relacionados),
+                );
+              },
             ),
           ],
         );

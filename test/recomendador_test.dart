@@ -54,6 +54,21 @@ class _Vinte extends CatalogoFalso {
   }
 }
 
+/// Cada vídeo leva a outros, de canais novos.
+class _Corrente extends CatalogoFalso {
+  int _n = 0;
+
+  @override
+  Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
+          {Ordem ordem = Ordem.relevancia}) async =>
+      const Pagina([]);
+
+  @override
+  Future<List<ItemVideo>> relacionados(ItemVideo item, Periodo p) async => [
+        for (var i = 0; i < 6; i++) v('Assunto ${++_n}', 'canal $_n'),
+      ];
+}
+
 class _SoJiuJitsu extends CatalogoFalso {
   @override
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
@@ -627,6 +642,25 @@ void main() {
       await poucos.atualizar();
       expect(poucos.lista(musica).itens, hasLength(antes));
     });
+  });
+
+  test('parecidos continuam depois da primeira leva', () async {
+    SharedPreferences.setMockInitialValues({});
+    final r = Recomendador(
+        _Corrente(), Biblioteca(await SharedPreferences.getInstance()));
+    final l = listaDeVideos(
+        () => r.emSequencia(v('Começo', 'canal 0'), const Periodo(2017)));
+    await l.recarregar();
+    final tamanhos = [l.itens.length];
+    for (var i = 0; i < 5; i++) {
+      expect(l.temMais, isTrue, reason: 'leva $i');
+      await l.mais();
+      tamanhos.add(l.itens.length);
+    }
+    for (var i = 1; i < tamanhos.length; i++) {
+      expect(tamanhos[i], greaterThan(tamanhos[i - 1]));
+    }
+    expect({for (final x in l.itens) x.id}, hasLength(l.itens.length));
   });
 }
 

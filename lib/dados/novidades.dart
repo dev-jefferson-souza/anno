@@ -29,6 +29,7 @@ const historicoDeVersoes = <NotaDeVersao>[
     mudancas: [
       'Puxar o Início para atualizar agora traz outros vídeos.',
       'Em A seguir, segure e arraste para mudar a ordem.',
+      'A seguir mostra a fila inteira e continua carregando.',
       'De áudio para vídeo, a imagem entra direto na qualidade automática.',
     ],
   ),
