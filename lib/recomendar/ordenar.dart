@@ -32,8 +32,8 @@ String _simplificar(String s) {
     if (bruto == "'" || bruto == '’' || bruto == '.') continue;
     final c = _acentos[bruto] ?? bruto;
     final n = c.codeUnitAt(0);
-    final vale = c.length == 1 &&
-        ((n >= 0x61 && n <= 0x7a) || (n >= 0x30 && n <= 0x39));
+    final vale =
+        c.length == 1 && ((n >= 0x61 && n <= 0x7a) || (n >= 0x30 && n <= 0x39));
     if (!vale) {
       espaco = saida.isNotEmpty;
       continue;

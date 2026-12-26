@@ -56,8 +56,8 @@ class _TelaDosComentarios extends StatelessWidget {
                         Text(v.titulo,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Letras.detalhe.copyWith(
-                                color: Cores.de(context).textoSuave)),
+                            style: Letras.detalhe
+                                .copyWith(color: Cores.de(context).textoSuave)),
                       ]),
                 ),
                 const SizedBox(width: 12),
@@ -124,7 +124,8 @@ class ListaDeComentarios extends StatelessWidget {
     );
   }
 
-  Widget _pe() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _pe() =>
+      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (lista.carregando) const _Esperando(),
         if (lista.erro != null)
           Aviso(erroAmigavel(lista.erro!),
@@ -191,8 +192,8 @@ class _ComentarioState extends State<_Comentario>
     final buscar = widget.x.respostas;
     if (buscar == null) return;
     setState(() => _aberto = !_aberto);
-    (_respostas ??= ListaPaginada(buscar, (c) => '${c.autor}${c.texto}',
-            insiste: 3))
+    (_respostas ??=
+            ListaPaginada(buscar, (c) => '${c.autor}${c.texto}', insiste: 3))
         .garantir();
     updateKeepAlive();
   }
@@ -270,7 +271,8 @@ class _Respostas extends StatelessWidget {
         if (lista.carregando) const _Esperando(),
         if (lista.erro != null)
           AvisoLeve(erroAmigavel(lista.erro!),
-              acao: 'Tentar de novo', aoAgir: () => unawaited(lista.continuar()))
+              acao: 'Tentar de novo',
+              aoAgir: () => unawaited(lista.continuar()))
         else if (!lista.carregando && (lista.temMais || lista.cansou))
           Etiqueta(
               texto: 'Mais respostas',
@@ -306,7 +308,8 @@ class _Corpo extends StatelessWidget {
               TextSpan(
                   text: x.autor,
                   style: x.doCanal
-                      ? TextStyle(color: c.destaque, fontWeight: FontWeight.w600)
+                      ? TextStyle(
+                          color: c.destaque, fontWeight: FontWeight.w600)
                       : null),
               if (x.quando.isNotEmpty) TextSpan(text: ', ${x.quando}'),
             ]),
@@ -323,7 +326,8 @@ class _Corpo extends StatelessWidget {
                 label: '${x.curtidas} curtidas',
                 child: ExcludeSemantics(
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.thumb_up_outlined, size: 15, color: c.textoSuave),
+                    Icon(Icons.thumb_up_outlined,
+                        size: 15, color: c.textoSuave),
                     const SizedBox(width: 6),
                     Text(x.curtidas, style: suave),
                   ]),
@@ -364,7 +368,6 @@ class _Foto extends StatelessWidget {
     );
   }
 }
-
 
 class _Inicial extends StatelessWidget {
   const _Inicial(this.nome);

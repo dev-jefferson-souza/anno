@@ -57,9 +57,12 @@ class _EmPortugues extends yt.YoutubeHttpClient {
   /// rolagem. Entrega a ela só um número, e o texto é lido em outra linha.
   @override
   Future<http.Response> post(Uri url,
-      {Map<String, String>? headers, Object? body, Encoding? encoding}) async {
-    final r =
-        await super.post(url, headers: headers, body: body, encoding: encoding);
+      {Map<String, String>? headers,
+      Object? body,
+      Encoding? encoding,
+      bool validate = false}) async {
+    final r = await super.post(url,
+        headers: headers, body: body, encoding: encoding, validate: validate);
     if (r.statusCode != 200) return r;
     final n = ++_numero;
     _cruas[n] = r.bodyBytes;
@@ -97,10 +100,13 @@ class CatalogoYoutube implements Catalogo {
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
       {Ordem ordem = Ordem.relevancia}) async {
     final relogio = Stopwatch()..start();
-    final resposta = await _pedir(lerBusca, {
-      'query': periodo.aplicarNaBusca(termo),
-      'params': _filtro(ordem),
-    }, acao: 'search');
+    final resposta = await _pedir(
+        lerBusca,
+        {
+          'query': periodo.aplicarNaBusca(termo),
+          'params': _filtro(ordem),
+        },
+        acao: 'search');
     final p = _paginaDeBusca(resposta, periodo);
     anotar('Busca "$termo", ${periodo.rotulo}: ${p.itens.length} em '
         '${relogio.elapsedMilliseconds} ms');
@@ -191,11 +197,14 @@ class CatalogoYoutube implements Catalogo {
       String id, String nome, Periodo periodo) async {
     // A lista do canal vem do mais novo para o mais velho, longe demais do
     // ano escolhido. A busca dentro do canal aceita as datas.
-    final r = await _pedir(lerBuscaNoCanal, {
-      'browseId': id,
-      'params': _buscaNoCanal,
-      'query': periodo.aplicarNaBusca('').trim(),
-    }, acao: 'browse');
+    final r = await _pedir(
+        lerBuscaNoCanal,
+        {
+          'browseId': id,
+          'params': _buscaNoCanal,
+          'query': periodo.aplicarNaBusca('').trim(),
+        },
+        acao: 'browse');
     return _doCanal(r, id, nome, periodo);
   }
 
@@ -314,8 +323,7 @@ class CatalogoYoutube implements Catalogo {
   Future<PaginaDoVideo> _abrir(String id) {
     if (_paginas.length > 12) _paginas.remove(_paginas.keys.first);
     return _paginas[id] ??= _pedir(lerPaginaDoVideo, {'videoId': id})
-        .then<PaginaDoVideo>((v) => v,
-        onError: (Object e, StackTrace s) {
+        .then<PaginaDoVideo>((v) => v, onError: (Object e, StackTrace s) {
       _paginas.remove(id);
       Error.throwWithStackTrace(e, s);
     });

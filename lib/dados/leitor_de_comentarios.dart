@@ -68,21 +68,20 @@ LevaDeComentarios _ler(Json resposta, {required bool respostas}) {
   final itens = <Comentario>[];
   final levas = [
     for (final e in _lista(resposta['onResponseReceivedEndpoints']))
-      ..._lista(pegar(e, const [
-            'reloadContinuationItemsCommand',
-            'continuationItems'
-          ]) ??
-          pegar(e, const ['appendContinuationItemsAction', 'continuationItems']))
+      ..._lista(pegar(e,
+              const ['reloadContinuationItemsCommand', 'continuationItems']) ??
+          pegar(
+              e, const ['appendContinuationItemsAction', 'continuationItems']))
   ];
 
   // Onde estão as respostas de cada comentário.
   final tokens = <String, String>{};
   for (final x in levas) {
     final fio = pegar(x, const ['commentThreadRenderer']);
-    final id = pegar(
-        fio, const ['commentViewModel', 'commentViewModel', 'commentId']);
-    final partes = pegar(
-        fio, const ['replies', 'commentRepliesRenderer', 'contents']);
+    final id =
+        pegar(fio, const ['commentViewModel', 'commentViewModel', 'commentId']);
+    final partes =
+        pegar(fio, const ['replies', 'commentRepliesRenderer', 'contents']);
     final t = _lista(partes).map(_continuacao).nonNulls.firstOrNull;
     if (id is String && t != null) tokens[id] = t;
   }
@@ -104,8 +103,7 @@ LevaDeComentarios _ler(Json resposta, {required bool respostas}) {
       curtidas: _texto(pegar(c, const ['toolbar', 'likeCountNotliked'])),
       foto: foto is String ? Uri.tryParse(foto) : null,
       doCanal: pegar(c, const ['author', 'isCreator']) == true,
-      tokenDasRespostas:
-          tokens[pegar(c, const ['properties', 'commentId'])],
+      tokenDasRespostas: tokens[pegar(c, const ['properties', 'commentId'])],
     ));
   }
 

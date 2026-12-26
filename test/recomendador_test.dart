@@ -167,7 +167,7 @@ void main() {
   });
 
   test('limpeza de texto', () {
-    expect(simples("  Matuê - É Sal!! (Clipe  Oficial) "),
+    expect(simples('  Matuê - É Sal!! (Clipe  Oficial) '),
         'matue e sal clipe oficial');
     expect(simples(r"A$AP Rocky's P.O.W"), 'asap rockys pow');
     expect(simples('日本語'), '');
