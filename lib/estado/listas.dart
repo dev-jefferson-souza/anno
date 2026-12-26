@@ -134,6 +134,12 @@ class EstadoDoInicio extends ChangeNotifier {
 
   /// Muda a cada abertura do app, para a Home variar.
   int _sorteio = Random().nextInt(1000);
+
+  /// Liga na primeira vez que a pessoa atualiza.
+  bool _variar = false;
+
+  /// Muda quando tudo é refeito, para uma atualização antiga não valer mais.
+  int _geracao = 0;
   final _porCategoria = <String, ListaPaginada<ItemVideo>>{};
   final _maisVistos = <String, ListaPaginada<ItemVideo>>{};
   ListaPaginada<ItemVideo>? _recomendados;
@@ -147,9 +153,12 @@ class EstadoDoInicio extends ChangeNotifier {
     notifyListeners();
   }
 
-  ListaPaginada<ItemVideo> lista(Categoria c) => _porCategoria[c.id] ??=
+  ListaPaginada<ItemVideo> lista(Categoria c) =>
+      _porCategoria[c.id] ??= _nova(c);
+
+  ListaPaginada<ItemVideo> _nova(Categoria c) =>
       listaDeVideos(() => _recomendador.daCategoria(c, _periodo, _sorteio,
-          porRodada: 2, minimo: c.ehMusica ? 5 : 4));
+          porRodada: 2, minimo: c.ehMusica ? 5 : 4, variar: _variar));
 
   ListaPaginada<ItemVideo> maisVistos(Categoria c) => _maisVistos[c.id] ??=
       listaDeVideos(() => _recomendador.maisVistos(c, _periodo));
@@ -166,15 +175,81 @@ class EstadoDoInicio extends ChangeNotifier {
     // Refaz quando o gosto recente mudou de verdade, não a cada vídeo.
     if (temBase && (_recomendados == null || novos >= 5)) {
       _base = vistos.toSet();
-      final p = _periodo;
-      _recomendados =
-          listaDeVideos(() async => Pagina(await _recomendador.paraVoce(p)));
+      _recomendados = _novosRecomendados();
     }
     if (!temBase) _recomendados = null;
     return _recomendados;
   }
 
-  Future<void> atualizar() async {
+  ListaPaginada<ItemVideo> _novosRecomendados() {
+    final p = _periodo;
+    return listaDeVideos(() async => Pagina(await _recomendador.paraVoce(p)));
+  }
+
+  /// A pessoa puxou para atualizar: traz outros vídeos.
+  ///
+  /// O que está na tela só sai quando o novo chega. `false` quando não veio
+  /// nada, e aí tudo fica como estava.
+  Future<bool> atualizar() async {
+    final geracao = ++_geracao;
+    final ligadas = _ajustes.ligadas;
+    final escolhida = ligadas.where((c) => c.id == _categoria).firstOrNull;
+    _recomendador.jaMostrados([
+      for (final l in _porCategoria.values)
+        for (final v in l.itens) v.id,
+      for (final v in _recomendados?.itens ?? const <ItemVideo>[]) v.id,
+    ]);
+    _sorteio = Random().nextInt(1000);
+    _variar = true;
+
+    var mudou = false;
+    Future<void> trocar(
+        ListaPaginada<ItemVideo> nova, void Function() por) async {
+      await nova.recarregar();
+      if (geracao != _geracao || nova.itens.isEmpty) return;
+      mudou = true;
+      por();
+      notifyListeners();
+    }
+
+    if (escolhida != null) {
+      final c = escolhida;
+      if (_ajustes.maisVistos) {
+        final nova =
+            listaDeVideos(() => _recomendador.maisVistos(c, _periodo));
+        await trocar(nova, () => _maisVistos[c.id] = nova);
+      } else {
+        final nova = _nova(c);
+        await trocar(nova, () => _porCategoria[c.id] = nova);
+      }
+      return mudou || geracao != _geracao;
+    }
+
+    // Só o topo é buscado agora. O resto se refaz quando a rolagem chegar.
+    final topo = [
+      ligadas.where((c) => !c.ehMusica).firstOrNull,
+      ligadas.where((c) => c.ehMusica).firstOrNull,
+    ].nonNulls.toList();
+    final paraVoce = _recomendados == null ? null : _novosRecomendados();
+    await Future.wait([
+      for (final c in topo)
+        () {
+          final nova = _nova(c);
+          return trocar(nova, () => _porCategoria[c.id] = nova);
+        }(),
+      if (paraVoce != null) trocar(paraVoce, () => _recomendados = paraVoce),
+    ]);
+    if (geracao != _geracao) return true;
+    if (mudou) {
+      final ids = {for (final c in topo) c.id};
+      _porCategoria.removeWhere((id, _) => !ids.contains(id));
+      notifyListeners();
+    }
+    return mudou;
+  }
+
+  /// O gosto mudou: o que está na tela não serve mais.
+  void refazer() {
     _sorteio = Random().nextInt(1000);
     _limpar();
     notifyListeners();
@@ -195,6 +270,7 @@ class EstadoDoInicio extends ChangeNotifier {
 
   void _limpar() {
     // Quem ainda mostra uma lista antiga solta sozinho na próxima montagem.
+    _geracao++;
     _porCategoria.clear();
     _maisVistos.clear();
     _recomendados = null;

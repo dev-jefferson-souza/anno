@@ -51,7 +51,13 @@ class TelaDeInicio extends StatelessWidget {
               child: RefreshIndicator(
                 color: Cores.de(context).destaque,
                 backgroundColor: Cores.de(context).elevada,
-                onRefresh: anno.inicio.atualizar,
+                onRefresh: () async {
+                  final mudou = await anno.inicio.atualizar();
+                  if (!mudou && context.mounted) {
+                    avisar(context,
+                        'Não deu para atualizar agora. Tente daqui a pouco.');
+                  }
+                },
                 child: escolhida == null
                     ? _Tudo(ligadas: ligadas)
                     : CustomScrollView(

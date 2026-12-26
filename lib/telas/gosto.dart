@@ -16,7 +16,7 @@ Future<void> abrirGosto(BuildContext context) async {
   final depois = anno.biblioteca.gostos;
   final mudou = antes.length != depois.length ||
       antes.entries.any((g) => depois[g.key] != g.value);
-  if (mudou) await anno.inicio.atualizar();
+  if (mudou) anno.inicio.refazer();
 }
 
 class _Gosto extends StatefulWidget {
@@ -64,7 +64,7 @@ class _GostoState extends State<_Gosto> {
     );
     if (!(sim ?? false)) return;
     anno.biblioteca.recomecarGosto();
-    unawaited(anno.inicio.atualizar());
+    anno.inicio.refazer();
     if (mounted) setState(() => _nomes = const []);
   }
 
