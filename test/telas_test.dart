@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:videos/estado/guardado.dart';
+import 'package:videos/player/reprodutor.dart';
+
+import 'apoio.dart';
+
+void main() {
+  setUpAll(carregarFontes);
+
+  testWidgets('início, painel do ano e troca de período', (t) async {
+    final b = await Bancada.montar(t);
+    expect(find.text('Até 2017'), findsOneWidget);
+    await b.foto('inicio');
+    await b.tocarEm(find.text('Até 2017'));
+    await b.foto('ano');
+    await b.tocarEm(find.text('2015'));
+    await b.tocarEm(find.text('Só esse ano'));
+    final antes = b.catalogo.buscas;
+    await b.tocarEm(find.text('Mostrar vídeos'));
+    expect(find.text('Só 2015'), findsOneWidget);
+    expect(b.catalogo.buscas, greaterThan(antes));
+  });
+
+  testWidgets('toca uma música, abre o player e troca o modo', (t) async {
+    final b = await Bancada.montar(t);
+    await b.tocarEm(find.text('XO TOUR Llif3'));
+    expect(b.reprodutor.modo.value, Modo.audio);
+    await b.foto('tocando');
+    await b.tocarEm(find.text('LIL UZI VERT').last);
+    expect(find.text('HUMBLE.'), findsOneWidget);
+    await b.foto('player_audio');
+    await b.tocarEm(find.bySemanticsLabel('Mudar para vídeo'));
+    expect(b.reprodutor.modo.value, Modo.video);
+    await b.foto('player_video');
+    await b.tocarEm(find.text('Comentários'));
+    expect(find.text('Botei no repeat e não consigo parar.'), findsOneWidget);
+    await b.foto('comentarios');
+    await b.tocarEm(find.bySemanticsLabel('Favoritar'));
+    expect(b.anno.biblioteca.ehFavorito('2'), isTrue);
+    await b.tocarEm(find.bySemanticsLabel('Próximo').last);
+    expect(b.reprodutor.atual.value!.titulo, 'HUMBLE.');
+  });
+
+  testWidgets('game abre em vídeo no Automático', (t) async {
+    final b = await Bancada.montar(t);
+    await b.tocarEm(find.textContaining('Cuphead'));
+    expect(b.reprodutor.modo.value, Modo.video);
+  });
+
+  testWidgets('busca com sugestões e resultado', (t) async {
+    final b = await Bancada.montar(t);
+    await b.tocarEm(find.bySemanticsLabel('Busca'));
+    await t.enterText(find.byType(TextField), 'minecraft');
+    await b.assentar();
+    await b.foto('sugestoes');
+    await b.tocarEm(find.text('minecraft 2017'));
+    expect(find.text('Hollow Knight: começo da jornada'), findsOneWidget);
+    await b.foto('busca');
+    expect(b.anno.biblioteca.buscas, ['minecraft 2017']);
+  });
+
+  testWidgets('categorias: liga, cria e salva', (t) async {
+    final b = await Bancada.montar(t, primeiraVez: true);
+    expect(find.text('Do que você gosta?'), findsOneWidget);
+    await b.foto('gostos');
+    await b.tocarEm(find.text('Carros'));
+    await t.enterText(find.byType(TextField), 'rap nacional');
+    await b.tocarEm(find.bySemanticsLabel('Criar categoria'));
+    await b.tocarEm(find.text('Pronto'));
+    final nomes = [for (final c in b.anno.ajustes.ligadas) c.nome];
+    expect(nomes, containsAll(['Carros', 'rap nacional']));
+  });
+
+  testWidgets('ajustes mudam tema e tamanho na hora', (t) async {
+    final b = await Bancada.montar(t);
+    await b.tocarEm(find.bySemanticsLabel('Ajustes'));
+    await b.foto('ajustes');
+    await b.tocarEm(find.text('Claro'));
+    await b.tocarEm(find.bySemanticsLabel('Mínimo'));
+    expect(b.anno.ajustes.tamanho, Tamanho.minimo);
+    await t.tapAt(const Offset(195, 40));
+    await b.assentar();
+    await b.foto('inicio_claro_minimo');
+  });
+
+  testWidgets('sem internet explica e deixa tentar de novo', (t) async {
+    final b = await Bancada.montar(t,
+        preparar: (c) => c.falha = Exception('SocketException: sem rede'));
+    expect(find.text('Sem conexão com a internet.'), findsWidgets);
+    b.catalogo.falha = null;
+    await b.tocarEm(find.text('Tentar de novo').first);
+    expect(find.textContaining('Cuphead'), findsWidgets);
+  });
+
+  testWidgets('favoritos e canal', (t) async {
+    final b = await Bancada.montar(t);
+    b.anno.biblioteca
+      ..alternarFavorito(musicas[0])
+      ..alternarFavorito(outros[1]);
+    await b.tocarEm(find.bySemanticsLabel('Favoritos'));
+    await b.foto('favoritos');
+    await t.longPress(find.text('Hollow Knight: começo da jornada'));
+    await b.assentar();
+    await b.foto('opcoes');
+    await b.tocarEm(find.text('Ver Canal de exemplo'));
+    expect(find.bySemanticsLabel('Voltar'), findsOneWidget);
+    await b.foto('canal');
+  });
+
+  // Nada pode estourar em celular pequeno, em nenhum tamanho.
+  for (final tamanho in Tamanho.values) {
+    testWidgets('cabe em 360x640 no tamanho ${tamanho.nome}', (t) async {
+      final b = await Bancada.montar(t,
+          tela: const Size(360, 640), guardado: {'tamanho': tamanho.name});
+      await b.tocarEm(find.bySemanticsLabel('Ajustes'));
+      await t.tapAt(const Offset(180, 8));
+      await b.assentar();
+      await b.anno.tocar(musicas[1], musicas);
+      await b.assentar();
+      await b.tocarEm(find.text('Lil Skies').last);
+      await b.foto('pequeno_${tamanho.name}');
+      await b.tocarEm(find.bySemanticsLabel('Mudar para vídeo'));
+      expect(t.takeException(), isNull);
+    });
+  }
+}

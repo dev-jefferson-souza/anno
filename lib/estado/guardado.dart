@@ -1,0 +1,191 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../dados/categorias.dart';
+import '../dados/filtro_ano.dart';
+import '../dados/fonte_de_videos.dart';
+import '../dados/textos.dart';
+import '../player/reprodutor.dart';
+
+enum AbrirEm {
+  video('Vídeo', 'Tudo abre com imagem.'),
+  automatico('Automático', 'Música abre em áudio, o resto em vídeo.'),
+  audio('Áudio', 'Tudo abre só com som, gastando menos dados.');
+
+  const AbrirEm(this.nome, this.explicacao);
+  final String nome;
+  final String explicacao;
+}
+
+enum Tamanho {
+  minimo('Mínimo', .8),
+  menor('Menor', .9),
+  padrao('Padrão', 1),
+  maior('Maior', 1.1);
+
+  const Tamanho(this.nome, this.fator);
+  final String nome;
+  final double fator;
+}
+
+T _lerEnum<T extends Enum>(List<T> valores, String? nome, T padrao) =>
+    valores.where((v) => v.name == nome).firstOrNull ?? padrao;
+
+/// Preferências do dono do aparelho.
+class Ajustes extends ChangeNotifier {
+  Ajustes(this._p)
+      : _escuro = _p.getBool('escuro') ?? true,
+        _tamanho =
+            _lerEnum(Tamanho.values, _p.getString('tamanho'), Tamanho.padrao),
+        _abrirEm = _lerEnum(
+            AbrirEm.values, _p.getString('abrirEm'), AbrirEm.automatico),
+        _periodo = Periodo(_p.getInt('ano') ?? 2017,
+            somente: _p.getBool('somente') ?? false),
+        _ligadas = _p.getStringList('categorias') ?? categoriasIniciais,
+        _proprias = [
+          for (final j in _p.getStringList('categoriasProprias') ?? const [])
+            Categoria.deJson(jsonDecode(j) as Map<String, Object?>)
+        ];
+
+  final SharedPreferences _p;
+  bool _escuro;
+  Tamanho _tamanho;
+  AbrirEm _abrirEm;
+  Periodo _periodo;
+  List<String> _ligadas;
+  List<Categoria> _proprias;
+
+  bool get escuro => _escuro;
+  Tamanho get tamanho => _tamanho;
+  AbrirEm get abrirEm => _abrirEm;
+  Periodo get periodo => _periodo;
+  bool get jaEscolheuGostos => _p.getStringList('categorias') != null;
+
+  List<Categoria> get todas => [...categoriasPadrao, ..._proprias];
+
+  /// As que aparecem no Início, na ordem do dono.
+  List<Categoria> get ligadas => [
+        for (final id in _ligadas) ...todas.where((c) => c.id == id),
+      ];
+
+  set escuro(bool v) => _mudar(() => _escuro = v, _p.setBool('escuro', v));
+  set tamanho(Tamanho v) =>
+      _mudar(() => _tamanho = v, _p.setString('tamanho', v.name));
+  set abrirEm(AbrirEm v) =>
+      _mudar(() => _abrirEm = v, _p.setString('abrirEm', v.name));
+
+  set periodo(Periodo v) {
+    _p.setInt('ano', v.ano);
+    _mudar(() => _periodo = v, _p.setBool('somente', v.somente));
+  }
+
+  void alternarCategoria(String id) => _salvarLigadas(_ligadas.contains(id)
+      ? [for (final x in _ligadas) if (x != id) x]
+      : [..._ligadas, id]);
+
+  /// Leva para o começo da lista.
+  void trazerParaFrente(String id) =>
+      _salvarLigadas([id, for (final x in _ligadas) if (x != id) x]);
+
+  void confirmarGostos() => _salvarLigadas(_ligadas);
+
+  void criarCategoria(String nome) {
+    final limpo = nome.trim();
+    if (limpo.isEmpty) return;
+    final id = 'minha:${limpo.toLowerCase()}';
+    if (todas.every((c) => c.id != id)) {
+      _proprias = [..._proprias, Categoria(id, limpo, [limpo], propria: true)];
+      _salvarProprias();
+    }
+    if (!_ligadas.contains(id)) _salvarLigadas([..._ligadas, id]);
+  }
+
+  void apagarCategoria(String id) {
+    _proprias = [for (final c in _proprias) if (c.id != id) c];
+    _salvarProprias();
+    _salvarLigadas([for (final x in _ligadas) if (x != id) x]);
+  }
+
+  Modo modoPara(ItemVideo v) => switch (_abrirEm) {
+        AbrirEm.video => Modo.video,
+        AbrirEm.audio => Modo.audio,
+        AbrirEm.automatico => pareceMusica(v) ? Modo.audio : Modo.video,
+      };
+
+  void _salvarProprias() => _p.setStringList('categoriasProprias',
+      [for (final c in _proprias) jsonEncode(c.paraJson())]);
+
+  void _salvarLigadas(List<String> v) =>
+      _mudar(() => _ligadas = v, _p.setStringList('categorias', v));
+
+  void _mudar(VoidCallback f, Future<bool> _) {
+    f();
+    notifyListeners();
+  }
+}
+
+/// Favoritos, histórico e buscas recentes, salvos no aparelho.
+class Biblioteca extends ChangeNotifier {
+  Biblioteca(this._p)
+      : _favoritos = _ler(_p, 'favoritos'),
+        _historico = _ler(_p, 'historico'),
+        _buscas = _p.getStringList('buscas') ?? const [];
+
+  final SharedPreferences _p;
+  List<ItemVideo> _favoritos;
+  List<ItemVideo> _historico;
+  List<String> _buscas;
+
+  static const _maximoDeHistorico = 200;
+  static const _maximoDeBuscas = 12;
+
+  List<ItemVideo> get favoritos => _favoritos;
+  List<ItemVideo> get historico => _historico;
+  List<String> get buscas => _buscas;
+
+  bool ehFavorito(String id) => _favoritos.any((v) => v.id == id);
+
+  void alternarFavorito(ItemVideo v) {
+    _favoritos = ehFavorito(v.id)
+        ? [for (final x in _favoritos) if (x.id != v.id) x]
+        : [v, ..._favoritos];
+    _gravar('favoritos', _favoritos);
+  }
+
+  void registrar(ItemVideo v) {
+    _historico = [v, ..._historico.where((x) => x.id != v.id)]
+        .take(_maximoDeHistorico)
+        .toList();
+    _gravar('historico', _historico);
+  }
+
+  void limparHistorico() {
+    _historico = const [];
+    _gravar('historico', _historico);
+  }
+
+  void lembrarBusca(String termo) {
+    _buscas =
+        [termo, ..._buscas.where((b) => b != termo)].take(_maximoDeBuscas).toList();
+    _p.setStringList('buscas', _buscas);
+    notifyListeners();
+  }
+
+  void esquecerBusca(String termo) {
+    _buscas = [for (final b in _buscas) if (b != termo) b];
+    _p.setStringList('buscas', _buscas);
+    notifyListeners();
+  }
+
+  void _gravar(String chave, List<ItemVideo> lista) {
+    _p.setStringList(chave, [for (final v in lista) jsonEncode(v.paraJson())]);
+    notifyListeners();
+  }
+
+  static List<ItemVideo> _ler(SharedPreferences p, String chave) => [
+        for (final j in p.getStringList(chave) ?? const <String>[])
+          ItemVideo.deJson(jsonDecode(j) as Map<String, Object?>)
+      ];
+}

@@ -1,0 +1,276 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../dados/fonte_de_videos.dart';
+import '../dados/textos.dart';
+import '../estado/anno.dart';
+import '../tema/tema.dart';
+import 'basicos.dart';
+import 'capa.dart';
+import 'movimento.dart';
+
+String detalhesDe(ItemVideo v) {
+  final quando = dataEmPortugues(v.dataTexto);
+  return quando == null ? v.canal : '${v.canal}, $quando';
+}
+
+Future<void> abrirNoYoutube(String id) => launchUrl(
+    Uri.parse('https://www.youtube.com/watch?v=$id'),
+    mode: LaunchMode.externalApplication);
+
+class LinhaDeVideo extends StatelessWidget {
+  const LinhaDeVideo(this.video,
+      {super.key, required this.onTap, this.compacta = false});
+
+  final ItemVideo video;
+  final VoidCallback onTap;
+  final bool compacta;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Cores.de(context);
+    final largura = compacta ? 104.0 : 138.0;
+    return Apertavel(
+      onTap: onTap,
+      onLongPress: () => abrirOpcoes(context, video),
+      garantirToque: false,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+            horizontal: compacta ? 24 : Medidas.margem, vertical: 7),
+        child: Row(children: [
+          SizedBox(
+            width: largura,
+            height: largura * 9 / 16 + 2,
+            child: Stack(fit: StackFit.expand, children: [
+              Capa(video, canto: compacta ? 16 : Medidas.cantoMenor),
+              if (video.duracao != null)
+                Positioned(
+                  right: 6,
+                  bottom: 6,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                        color: const Color(0xC7000000),
+                        borderRadius: BorderRadius.circular(8)),
+                    child: Text(tempo(video.duracao!),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ),
+            ]),
+          ),
+          const SizedBox(width: Medidas.vao),
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(video.titulo,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Letras.item),
+                  const SizedBox(height: 3),
+                  Text(detalhesDe(video),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Letras.detalhe.copyWith(color: c.textoSuave)),
+                ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Cartão quadrado da área "Para ouvir".
+class CartaoDeMusica extends StatelessWidget {
+  const CartaoDeMusica(this.video, {super.key, required this.onTap});
+
+  final ItemVideo video;
+  final VoidCallback onTap;
+
+  static const largura = 146.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Cores.de(context);
+    return Apertavel(
+      onTap: onTap,
+      onLongPress: () => abrirOpcoes(context, video),
+      garantirToque: false,
+      child: SizedBox(
+        width: largura,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: largura,
+            height: largura,
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Medidas.canto),
+                boxShadow: sombraDeCapa(c)),
+            child: Capa(video, canto: Medidas.canto),
+          ),
+          const SizedBox(height: 12),
+          Text(video.titulo,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Letras.item),
+          const SizedBox(height: 2),
+          Text(video.canal,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Letras.detalhe.copyWith(color: c.textoSuave)),
+        ]),
+      ),
+    );
+  }
+}
+
+class CartaoDeDestaque extends StatelessWidget {
+  const CartaoDeDestaque(this.video, {super.key, required this.onTap});
+
+  final ItemVideo video;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Medidas.margem),
+        child: Apertavel(
+          onTap: onTap,
+          onLongPress: () => abrirOpcoes(context, video),
+          garantirToque: false,
+          child: Container(
+            height: 252,
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Medidas.cantoGrande),
+                boxShadow: sombraDeCapa(Cores.de(context))),
+            child: Stack(fit: StackFit.expand, children: [
+              Capa(video, grande: true, canto: Medidas.cantoGrande),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(Medidas.cantoGrande),
+                  gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [.34, 1],
+                      colors: [Color(0x00000000), Color(0xD6000000)]),
+                ),
+              ),
+              Positioned(
+                left: 20,
+                right: 18,
+                bottom: 18,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(video.titulo,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Letras.secao.copyWith(
+                                  color: Colors.white, height: 1.18)),
+                          const SizedBox(height: 5),
+                          Text(detalhesDe(video),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Letras.detalhe
+                                  .copyWith(color: const Color(0xFFE2E2E4))),
+                        ]),
+                  ),
+                  const SizedBox(width: 14),
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: const BoxDecoration(
+                        color: Colors.white, shape: BoxShape.circle),
+                    child: const Icon(Icons.play_arrow_rounded,
+                        color: Color(0xFF111111), size: 32),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Segurar um vídeo abre isto.
+Future<void> abrirOpcoes(BuildContext context, ItemVideo v) {
+  final anno = Anno.de(context);
+  final favorito = anno.biblioteca.ehFavorito(v.id);
+  return abrirFolha<void>(
+    context,
+    'Opções',
+    Builder(
+      builder: (context) {
+        void fechar(VoidCallback f) {
+          Navigator.pop(context);
+          f();
+        }
+
+        return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
+                child: Text(v.titulo,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Letras.secao),
+              ),
+              _Opcao(
+                  favorito
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  favorito ? 'Tirar dos favoritos' : 'Favoritar',
+                  () => fechar(() => anno.biblioteca.alternarFavorito(v))),
+              if (anno.reprodutor.atual.value != null)
+                _Opcao(Icons.playlist_add_rounded, 'Tocar a seguir',
+                    () => fechar(() => anno.reprodutor.tocarASeguir(v))),
+              if (v.canalId != null)
+                _Opcao(
+                    Icons.account_circle_outlined,
+                    'Ver ${v.canal}',
+                    () => fechar(() {
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                          anno.canal.value = (id: v.canalId!, nome: v.canal);
+                        })),
+              _Opcao(Icons.open_in_new_rounded, 'Abrir no YouTube',
+                  () => fechar(() => abrirNoYoutube(v.id))),
+            ]);
+      },
+    ),
+  );
+}
+
+class _Opcao extends StatelessWidget {
+  const _Opcao(this.icone, this.texto, this.onTap);
+
+  final IconData icone;
+  final String texto;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Apertavel(
+        onTap: onTap,
+        garantirToque: false,
+        child: SizedBox(
+          height: 52,
+          child: Row(children: [
+            const SizedBox(width: 6),
+            Icon(icone, size: 24),
+            const SizedBox(width: 16),
+            Expanded(
+                child: Text(texto,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Letras.botao)),
+          ]),
+        ),
+      );
+}

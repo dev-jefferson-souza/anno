@@ -2,14 +2,14 @@ name: APK
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: apk
+  group: apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -34,7 +34,14 @@ jobs:
           python3 ferramentas/ajustar_android.py
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
+      - run: flutter test --update-goldens
+      - name: Guardar as fotos das telas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: telas
+          path: test/telas/
+          if-no-files-found: ignore
       - name: Usar sempre a mesma assinatura
         env:
           CHAVE: ${{ secrets.ANNO_CHAVE }}
@@ -47,6 +54,7 @@ jobs:
           fi
       - run: flutter build apk --release --target-platform android-arm64 --build-number ${{ github.run_number }}
       - name: Publicar o APK
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -1,22 +1,30 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app.dart';
+import 'dados/catalogo_youtube.dart';
 import 'dados/fonte_explode.dart';
 import 'diagnostico.dart';
+import 'estado/anno.dart';
+import 'estado/guardado.dart';
 import 'player/tocador.dart';
-import 'telas/tela_de_teste.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   Logger.root.level = Level.WARNING;
   Logger.root.onRecord.listen((r) => anotar('${r.loggerName}: ${r.message}'));
 
-  final fonte = FonteExplode();
+  final guardado = await SharedPreferences.getInstance();
+  final biblioteca = Biblioteca(guardado);
   final tocador = await AudioService.init(
-    builder: () => Tocador(fonte),
+    builder: () => Tocador(FonteExplode()),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'dev.jefferson.videos.tocando',
       androidNotificationChannelName: 'Tocando agora',
@@ -24,27 +32,12 @@ Future<void> main() async {
       androidStopForegroundOnPause: false,
     ),
   );
-  runApp(AnnoApp(fonte: fonte, tocador: tocador));
-}
+  tocador.aoTocar = biblioteca.registrar;
 
-class AnnoApp extends StatelessWidget {
-  const AnnoApp({super.key, required this.fonte, required this.tocador});
-
-  final FonteExplode fonte;
-  final Tocador tocador;
-
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'Anno',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          brightness: Brightness.dark,
-          scaffoldBackgroundColor: Colors.black,
-          colorScheme: const ColorScheme.dark(
-            primary: Color(0xFFFF4A57),
-            surface: Colors.black,
-          ),
-        ),
-        home: TelaDeTeste(fonte: fonte, tocador: tocador),
-      );
+  runApp(AnnoApp(Anno(
+    ajustes: Ajustes(guardado),
+    biblioteca: biblioteca,
+    catalogo: CatalogoYoutube(),
+    reprodutor: tocador,
+  )));
 }

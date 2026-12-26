@@ -2,17 +2,18 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../dados/fonte_de_videos.dart';
 import '../diagnostico.dart';
-
-enum Modo { audio, video }
+import 'reprodutor.dart';
 
 /// Junta o player com a notificação e a tela de bloqueio.
-class Tocador extends BaseAudioHandler with SeekHandler {
+class Tocador extends BaseAudioHandler
+    with SeekHandler
+    implements Reprodutor {
   Tocador(this._fonte) {
     _ligarEventos();
     unawaited(_prepararSessao());
@@ -22,23 +23,42 @@ class Tocador extends BaseAudioHandler with SeekHandler {
   final player = Player(
     configuration: const PlayerConfiguration(title: 'Anno'),
   );
-  late final imagem = VideoController(player);
+  late final imagemDoPlayer = VideoController(player);
 
+  @override
   final modo = ValueNotifier(Modo.audio);
+  @override
   final atual = ValueNotifier<ItemVideo?>(null);
+  @override
+  final fila = ValueNotifier<List<ItemVideo>>(const []);
+  @override
   final carregando = ValueNotifier(false);
+  @override
   final erro = ValueNotifier<String?>(null);
+  @override
+  final tocando = ValueNotifier(false);
+  @override
+  final posicao = ValueNotifier(Duration.zero);
+  @override
+  final duracao = ValueNotifier(Duration.zero);
+
+  /// Avisa quando algo novo começa, para o histórico.
+  void Function(ItemVideo item)? aoTocar;
 
   Faixas? _faixas;
-  List<ItemVideo> _fila = const [];
 
   /// Cada pedido novo invalida o anterior, para toques rápidos não se cruzarem.
   int _pedido = 0;
   bool _pausadoPelaSessao = false;
 
-  Future<void> tocar(ItemVideo item, List<ItemVideo> fila) async {
-    _fila = fila;
+  @override
+  Future<void> tocar(ItemVideo item, List<ItemVideo> fila, {Modo? modo}) async {
+    this.fila.value = List.unmodifiable(fila);
+    if (modo != null) this.modo.value = modo;
     final meu = ++_pedido;
+    aoTocar?.call(item);
+    posicao.value = Duration.zero;
+    duracao.value = item.duracao ?? Duration.zero;
     atual.value = item;
     erro.value = null;
     carregando.value = true;
@@ -63,6 +83,34 @@ class Tocador extends BaseAudioHandler with SeekHandler {
     }
   }
 
+  @override
+  void completarFila(List<ItemVideo> itens) {
+    final ids = {for (final v in fila.value) v.id};
+    final novos = [
+      for (final v in itens)
+        if (ids.add(v.id)) v
+    ];
+    if (novos.isNotEmpty) fila.value = [...fila.value, ...novos];
+  }
+
+  @override
+  void tocarASeguir(ItemVideo item) {
+    final agora = atual.value;
+    if (agora == null || agora.id == item.id) return;
+    final lista = [...fila.value]..removeWhere((v) => v.id == item.id);
+    lista.insert(lista.indexWhere((v) => v.id == agora.id) + 1, item);
+    fila.value = lista;
+  }
+
+  @override
+  Widget imagem({bool comControles = false}) => Video(
+        controller: imagemDoPlayer,
+        fill: const Color(0xFF000000),
+        controls: comControles ? AdaptiveVideoControls : NoVideoControls,
+        pauseUponEnteringBackgroundMode: false,
+      );
+
+  @override
   Future<void> trocarModo(Modo novo) async {
     if (modo.value == novo) return;
     modo.value = novo;
@@ -138,10 +186,15 @@ class Tocador extends BaseAudioHandler with SeekHandler {
   Future<void> skipToPrevious() => _pular(-1);
 
   Future<void> _pular(int passo) async {
-    final i = _fila.indexWhere((v) => v.id == atual.value?.id);
+    final lista = fila.value;
+    final i = lista.indexWhere((v) => v.id == atual.value?.id);
+    // Voltar no meio da faixa recomeça, como nos outros players.
+    if (passo < 0 && (i <= 0 || player.state.position.inSeconds > 4)) {
+      return seek(Duration.zero);
+    }
     final alvo = i + passo;
-    if (i < 0 || alvo < 0 || alvo >= _fila.length) return;
-    await tocar(_fila[alvo], _fila);
+    if (i < 0 || alvo >= lista.length) return;
+    await tocar(lista[alvo], lista);
   }
 
   Future<void> _prepararSessao() async {
@@ -167,9 +220,13 @@ class Tocador extends BaseAudioHandler with SeekHandler {
   }
 
   void _ligarEventos() {
-    player.stream.playing.listen((_) => _publicar());
+    player.stream.playing.listen((v) {
+      tocando.value = v;
+      _publicar();
+    });
     player.stream.buffering.listen((_) => _publicar());
     player.stream.duration.listen((d) {
+      if (d > Duration.zero) duracao.value = d;
       final m = mediaItem.value;
       if (m != null && d > Duration.zero) {
         mediaItem.add(m.copyWith(duration: d));
@@ -180,6 +237,7 @@ class Tocador extends BaseAudioHandler with SeekHandler {
     player.stream.position.listen((p) {
       if (p.inSeconds == ultimo) return;
       ultimo = p.inSeconds;
+      posicao.value = p;
       _publicar();
     });
     player.stream.completed.listen((fim) {

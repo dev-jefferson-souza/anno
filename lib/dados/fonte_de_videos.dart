@@ -8,6 +8,8 @@ class ItemVideo {
     required this.capa,
     this.duracao,
     this.dataTexto,
+    this.canalId,
+    this.musica = false,
   });
 
   final String id;
@@ -16,6 +18,44 @@ class ItemVideo {
   final Uri capa;
   final Duration? duracao;
   final String? dataTexto;
+  final String? canalId;
+
+  /// Veio de uma área de música. Decide o modo Automático.
+  final bool musica;
+
+  ItemVideo comoMusica() => ItemVideo(
+        id: id,
+        titulo: titulo,
+        canal: canal,
+        capa: capa,
+        duracao: duracao,
+        dataTexto: dataTexto,
+        canalId: canalId,
+        musica: true,
+      );
+
+  Map<String, Object?> paraJson() => {
+        'id': id,
+        'titulo': titulo,
+        'canal': canal,
+        'capa': '$capa',
+        'segundos': duracao?.inSeconds,
+        'canalId': canalId,
+        'musica': musica,
+      };
+
+  /// A data relativa não é salva: "há 9 anos" envelhece errado.
+  static ItemVideo deJson(Map<String, Object?> j) => ItemVideo(
+        id: j['id']! as String,
+        titulo: j['titulo']! as String,
+        canal: j['canal']! as String,
+        capa: Uri.parse(j['capa']! as String),
+        duracao: j['segundos'] == null
+            ? null
+            : Duration(seconds: j['segundos']! as int),
+        canalId: j['canalId'] as String?,
+        musica: j['musica'] == true,
+      );
 }
 
 class Faixa {

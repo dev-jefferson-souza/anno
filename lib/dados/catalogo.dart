@@ -1,0 +1,37 @@
+import 'filtro_ano.dart';
+import 'fonte_de_videos.dart';
+
+enum Ordem {
+  relevancia('Relevância'),
+  maisVistos('Mais vistos'),
+  curtos('Curtos'),
+  longos('Longos');
+
+  const Ordem(this.nome);
+  final String nome;
+}
+
+class Pagina<T> {
+  const Pagina(this.itens, [this.proxima]);
+
+  final List<T> itens;
+  final Future<Pagina<T>> Function()? proxima;
+}
+
+class Comentario {
+  const Comentario(this.autor, this.texto, this.quando);
+
+  final String autor;
+  final String texto;
+  final String quando;
+}
+
+/// Tudo que não é tocar: busca, sugestões, relacionados, canal e comentários.
+abstract interface class Catalogo {
+  Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
+      {Ordem ordem = Ordem.relevancia});
+  Future<List<String>> sugestoes(String inicio);
+  Future<List<ItemVideo>> relacionados(ItemVideo item, Periodo periodo);
+  Future<Pagina<ItemVideo>> canal(String id, String nome, Periodo periodo);
+  Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo periodo);
+}

@@ -1,0 +1,42 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import '../dados/fonte_de_videos.dart';
+
+enum Modo { audio, video }
+
+/// O que as telas enxergam do player.
+abstract interface class Reprodutor {
+  ValueListenable<ItemVideo?> get atual;
+  ValueListenable<List<ItemVideo>> get fila;
+  ValueListenable<Modo> get modo;
+  ValueListenable<bool> get tocando;
+  ValueListenable<bool> get carregando;
+  ValueListenable<Duration> get posicao;
+  ValueListenable<Duration> get duracao;
+  ValueListenable<String?> get erro;
+
+  Future<void> tocar(ItemVideo item, List<ItemVideo> fila, {Modo? modo});
+
+  /// Põe no fim da fila o que ainda não está nela.
+  void completarFila(List<ItemVideo> itens);
+
+  /// Põe logo depois do que está tocando.
+  void tocarASeguir(ItemVideo item);
+
+  Future<void> trocarModo(Modo novo);
+  Future<void> play();
+  Future<void> pause();
+  Future<void> seek(Duration position);
+  Future<void> skipToNext();
+  Future<void> skipToPrevious();
+
+  Widget imagem({bool comControles = false});
+}
+
+/// O que ainda vai tocar depois do atual.
+List<ItemVideo> proximos(Reprodutor r) {
+  final fila = r.fila.value;
+  final i = fila.indexWhere((v) => v.id == r.atual.value?.id);
+  return i < 0 ? const [] : fila.sublist(i + 1);
+}
