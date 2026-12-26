@@ -12,9 +12,7 @@ import 'imagem.dart';
 import 'reprodutor.dart';
 
 /// Junta o player com a notificação e a tela de bloqueio.
-class Tocador extends BaseAudioHandler
-    with SeekHandler
-    implements Reprodutor {
+class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   Tocador(this._fonte) {
     _ligarEventos();
     unawaited(_prepararSessao());

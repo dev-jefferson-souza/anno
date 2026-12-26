@@ -78,8 +78,8 @@ class _Falsa implements Camada {
   Future<void> soltar() async => solta = true;
 }
 
-Faixa _f(int altura) => Faixa(Uri.parse('https://x.test/$altura'), '$altura',
-    altura: altura);
+Faixa _f(int altura) =>
+    Faixa(Uri.parse('https://x.test/$altura'), '$altura', altura: altura);
 
 void main() {
   test('correção: nada, ajuste leve ou pulo', () {
