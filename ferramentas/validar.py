@@ -25,7 +25,7 @@ def rodar(*comando):
     if programa is None:
         print(f"Não achei o programa: {comando[0]}")
         return False
-    return subprocess.run([programa, *comando[1:]], cwd=RAIZ).returncode == 0
+    return subprocess.run([programa, *comando[1:]], cwd=RAIZ, check=False).returncode == 0
 
 
 def etapa(nome, *comando):
@@ -72,7 +72,8 @@ def preparar_android():
             shutil.rmtree(destino)
         shutil.copytree(base / "android", destino)
     ajuste = subprocess.run(
-        [sys.executable, "ferramentas/ajustar_android.py"], cwd=RAIZ)
+        [sys.executable, "ferramentas/ajustar_android.py"], cwd=RAIZ,
+        check=False)
     if ajuste.returncode != 0:
         return False
     selo.write_text(marca())
