@@ -757,8 +757,9 @@ class Recomendador {
       sementes.putIfAbsent(simples(v.canal), () => v);
     }
     final escolhidas = sementes.values.toList()..shuffle(_sorte);
-    final grupos = await Future.wait(
-        escolhidas.take(2).map((v) => parecidos(v, p, outros: 1, variar: true)));
+    final grupos = await Future.wait(escolhidas
+        .take(2)
+        .map((v) => parecidos(v, p, outros: 1, variar: true)));
     final vistos = {for (final v in _biblioteca.historico.take(60)) v.id};
     final saida = <ItemVideo>[];
     final maior = grupos.fold(0, (m, g) => max(m, g.length));

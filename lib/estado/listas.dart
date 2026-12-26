@@ -215,8 +215,7 @@ class EstadoDoInicio extends ChangeNotifier {
     if (escolhida != null) {
       final c = escolhida;
       if (_ajustes.maisVistos) {
-        final nova =
-            listaDeVideos(() => _recomendador.maisVistos(c, _periodo));
+        final nova = listaDeVideos(() => _recomendador.maisVistos(c, _periodo));
         await trocar(nova, () => _maisVistos[c.id] = nova);
       } else {
         final nova = _nova(c);
