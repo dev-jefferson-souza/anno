@@ -242,6 +242,33 @@ void main() {
     await b.foto('player_audio_rolado');
   });
 
+  testWidgets('"Para ouvir" não anda sozinha ao rolar o início', (t) async {
+    final b = await Bancada.montar(t);
+    final tela = find.byKey(const PageStorageKey('tudo'));
+    ScrollPosition faixa() => t
+        .state<ScrollableState>(find
+            .descendant(
+                of: tela,
+                matching: find.byWidgetPredicate((w) =>
+                    w is Scrollable && w.axisDirection == AxisDirection.right))
+            .first)
+        .position;
+    Future<void> descerEVoltar() async {
+      await t.drag(tela, const Offset(0, -1500));
+      await b.assentar();
+      expect(find.text('Para ouvir'), findsNothing);
+      await t.drag(tela, const Offset(0, 1500));
+      await b.assentar();
+    }
+
+    await descerEVoltar();
+    expect(faixa().pixels, 0);
+    // E onde a pessoa deixou, fica.
+    faixa().jumpTo(120);
+    await descerEVoltar();
+    expect(faixa().pixels, 120);
+  });
+
   testWidgets('playlist: cria pelo vídeo, ordena, tira e apaga', (t) async {
     final b = await Bancada.montar(t);
     await t.longPress(find.text('Jocelyn Flores (Audio)'));
