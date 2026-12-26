@@ -15,7 +15,6 @@ class TelaDeFavoritos extends StatefulWidget {
 }
 
 class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
-  
   final _memoria = <Object>{};
 
   @override
