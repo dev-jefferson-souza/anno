@@ -3,15 +3,27 @@ import 'package:flutter/material.dart';
 import '../tema/tema.dart';
 import 'movimento.dart';
 
-List<BoxShadow> sombraAlta(Cores c) =>
-    [BoxShadow(color: c.sombra, blurRadius: 36, offset: const Offset(0, 14))];
+List<BoxShadow> _luz(Cores c, double forca) => [
+      if (c.brilho.a > 0)
+        BoxShadow(
+            color: c.brilho,
+            blurRadius: 14 * forca,
+            offset: Offset(-4 * forca, -5 * forca)),
+    ];
+
+/// Peças que flutuam: dock, folhas e botões do player.
+List<BoxShadow> sombraAlta(Cores c) => [
+      ..._luz(c, 1),
+      BoxShadow(color: c.sombra, blurRadius: 32, offset: const Offset(0, 14)),
+    ];
 
 List<BoxShadow> sombraDeCapa(Cores c) => [
+      ..._luz(c, 1.2),
       BoxShadow(
           color: c.sombra,
-          blurRadius: 24,
-          spreadRadius: -8,
-          offset: const Offset(0, 14))
+          blurRadius: 26,
+          spreadRadius: -4,
+          offset: const Offset(0, 14)),
     ];
 
 /// Badge de categoria, filtro ou opção.

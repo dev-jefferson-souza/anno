@@ -87,4 +87,34 @@ void main() {
     expect(r[1].duracao, const Duration(hours: 1));
     expect(lerRelacionados(null), isEmpty);
   });
+
+  test('busca dentro do canal: vídeos e continuação', () {
+    final r = lerBuscaNoCanal({
+      'contents': [
+        {
+          'videoRenderer': {
+            'videoId': 'v1',
+            'title': {
+              'runs': [
+                {'text': 'Um '},
+                {'text': 'vídeo'}
+              ]
+            },
+            'publishedTimeText': {'simpleText': 'há 9 anos'},
+          }
+        },
+        {
+          'continuationItemRenderer': {
+            'continuationEndpoint': {
+              'continuationCommand': {'token': 'MAIS'}
+            }
+          }
+        }
+      ]
+    });
+    expect(r.itens.single.titulo, 'Um vídeo');
+    expect(r.proxima, 'MAIS');
+    final item = r.itens.single.doCanal('UC1', 'Dona');
+    expect((item.canal, item.canalId), ('Dona', 'UC1'));
+  });
 }

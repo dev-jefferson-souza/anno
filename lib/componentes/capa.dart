@@ -45,7 +45,7 @@ class Capa extends StatelessWidget {
   }
 }
 
-/// Cor escura tirada da capa, para o reprodutor flutuante.
+/// Cor tirada da capa, escura no tema escuro e clara no claro.
 class TomDaCapa extends StatefulWidget {
   const TomDaCapa({super.key, required this.video, required this.builder});
 
@@ -57,13 +57,21 @@ class TomDaCapa extends StatefulWidget {
 }
 
 class _TomDaCapaState extends State<TomDaCapa> {
-  static const _padrao = Color(0xFF2B2B31);
+  Brightness _brilho = Brightness.dark;
+  Color get _padrao => _brilho == Brightness.dark
+      ? const Color(0xFF2B2B31)
+      : const Color(0xFFFFFFFF);
+  String get _chave => '${widget.video.id}${_brilho.name}';
   static final _prontos = <String, Color>{};
-  late Color _tom = _prontos[widget.video.id] ?? _padrao;
+  Color? _tom;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final novo = Theme.of(context).brightness;
+    if (_tom != null && novo == _brilho) return;
+    _brilho = novo;
+    _tom = _prontos[_chave] ?? _padrao;
     _calcular();
   }
 
@@ -74,20 +82,20 @@ class _TomDaCapaState extends State<TomDaCapa> {
   }
 
   Future<void> _calcular() async {
-    final id = widget.video.id;
-    if (!_prontos.containsKey(id)) {
+    final chave = _chave;
+    if (!_prontos.containsKey(chave)) {
       try {
         final e = await ColorScheme.fromImageProvider(
             provider: Capa.imagem(widget.video, grande: false),
-            brightness: Brightness.dark);
+            brightness: _brilho);
         if (_prontos.length > 60) _prontos.clear();
-        _prontos[id] = e.primaryContainer;
+        _prontos[chave] = e.primaryContainer;
       } catch (_) {
         return;
       }
     }
-    if (mounted && widget.video.id == id) {
-      setState(() => _tom = _prontos[id] ?? _padrao);
+    if (mounted && _chave == chave) {
+      setState(() => _tom = _prontos[chave] ?? _padrao);
     }
   }
 
@@ -95,6 +103,6 @@ class _TomDaCapaState extends State<TomDaCapa> {
   Widget build(BuildContext context) => TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: _tom),
         duration: const Duration(milliseconds: 420),
-        builder: (context, cor, _) => widget.builder(context, cor ?? _tom),
+        builder: (context, cor, _) => widget.builder(context, cor ?? _tom ?? _padrao),
       );
 }

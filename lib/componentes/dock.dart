@@ -80,26 +80,26 @@ class _Flutuante extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: Letras.item
-                                          .copyWith(color: Colors.white)),
+                                          .copyWith(color: c.texto)),
                                   Text(v.canal,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: Letras.detalhe.copyWith(
-                                          color: const Color(0xFFDCDCE0))),
+                                          color: c.textoDoFlutuante)),
                                 ]),
                           ),
                         ]),
                       ),
                     ),
                   ),
-                  const BotaoTocar(lado: 48, tamanho: 30),
+                  BotaoTocar(lado: 48, tamanho: 30, cor: c.texto),
                   BotaoRedondo(
                       icone: Icons.skip_next_rounded,
                       rotulo: 'Próximo',
                       lado: 44,
                       tamanho: 28,
                       fundo: Colors.transparent,
-                      cor: Colors.white,
+                      cor: c.texto,
                       onTap: r.skipToNext),
                   const SizedBox(width: 6),
                 ]),
@@ -116,8 +116,8 @@ class _Flutuante extends StatelessWidget {
                             borderRadius: BorderRadius.circular(3),
                             child: LinearProgressIndicator(
                               minHeight: 3,
-                              color: Colors.white,
-                              backgroundColor: const Color(0x38FFFFFF),
+                              color: c.texto,
+                              backgroundColor: c.trilho,
                               value: d <= 0
                                   ? 0
                                   : (r.posicao.value.inMilliseconds / d)
@@ -139,10 +139,15 @@ class _Flutuante extends StatelessWidget {
 
 /// Tocar e pausar, com espera enquanto carrega.
 class BotaoTocar extends StatelessWidget {
-  const BotaoTocar({super.key, required this.lado, required this.tamanho});
+  const BotaoTocar(
+      {super.key,
+      required this.lado,
+      required this.tamanho,
+      this.cor = Colors.white});
 
   final double lado;
   final double tamanho;
+  final Color cor;
 
   @override
   Widget build(BuildContext context) {
@@ -156,8 +161,7 @@ class BotaoTocar extends StatelessWidget {
             child: Center(
               child: SizedBox.square(
                 dimension: tamanho * .7,
-                child: const CircularProgressIndicator(
-                    strokeWidth: 2.6, color: Colors.white),
+                child: CircularProgressIndicator(strokeWidth: 2.6, color: cor),
               ),
             ),
           );
@@ -169,7 +173,7 @@ class BotaoTocar extends StatelessWidget {
           lado: lado,
           tamanho: tamanho,
           fundo: Colors.transparent,
-          cor: Colors.white,
+          cor: cor,
           onTap: toca ? r.pause : r.play,
         );
       },

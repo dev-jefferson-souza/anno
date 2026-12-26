@@ -11,6 +11,41 @@ import '../dados/fonte_de_videos.dart';
 import '../player/reprodutor.dart';
 import '../tema/tema.dart';
 
+/// O carrossel fica menor quando a lista rola. É o mesmo, só em outra escala,
+/// então nada pisca nem entra de novo.
+class CapasQueEncolhem extends StatelessWidget {
+  const CapasQueEncolhem(this.r, {super.key, required this.pequenas});
+
+  final Reprodutor r;
+  final bool pequenas;
+
+  static const _pequeno = 96.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final lado = min(252.0, MediaQuery.sizeOf(context).height * .27);
+    const sobra = 16.0;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: pequenas ? _pequeno / lado : 1),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 420),
+      curve: Movimento.curva,
+      child: CarrosselDeCapas(r, lado: lado),
+      builder: (context, escala, filho) => SizedBox(
+        height: (lado + sobra) * escala,
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: lado + sobra,
+          maxHeight: lado + sobra,
+          child: Transform.scale(
+              scale: escala, alignment: Alignment.topCenter, child: filho),
+        ),
+      ),
+    );
+  }
+}
+
 /// Capas da fila lado a lado. Passar o dedo troca a música.
 class CarrosselDeCapas extends StatefulWidget {
   const CarrosselDeCapas(this.r, {super.key, required this.lado});
@@ -155,13 +190,7 @@ class _Disco extends StatelessWidget {
           height: lado,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(lado * .13),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x99000000),
-                  blurRadius: 40,
-                  spreadRadius: -8,
-                  offset: Offset(0, 20))
-            ],
+            boxShadow: sombraDeCapa(Cores.de(context)),
           ),
           child: Capa(v, grande: true, canto: lado * .13),
         ),

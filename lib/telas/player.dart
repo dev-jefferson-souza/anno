@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -102,14 +103,12 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
                     curve: Movimento.curva,
                     alignment: Alignment.topCenter,
                     child: TrocaAnimada(
-                      chave: '${r.modo.value} $_rolou',
+                      // Só trocar entre vídeo e áudio anima a entrada. Rolar
+                      // a lista apenas encolhe a capa.
+                      chave: r.modo.value,
                       child: r.modo.value == Modo.video
                           ? _Arte(v, r)
-                          : CarrosselDeCapas(r,
-                              lado: _rolou
-                                  ? 96
-                                  : min(252,
-                                      MediaQuery.sizeOf(context).height * .27)),
+                          : CapasQueEncolhem(r, pequenas: _rolou),
                     ),
                   ),
                 ),
@@ -214,13 +213,7 @@ class _Arte extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
-          boxShadow: const [
-            BoxShadow(
-                color: Color(0x80000000),
-                blurRadius: 36,
-                spreadRadius: -8,
-                offset: Offset(0, 18))
-          ],
+          boxShadow: sombraDeCapa(Cores.de(context)),
         ),
         child: Stack(fit: StackFit.expand, children: [
           Capa(v, grande: true, key: ValueKey(v.id)),
@@ -459,10 +452,18 @@ class _Controles extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Letras.folha.copyWith(height: 1.18)),
               const SizedBox(height: 4),
-              Text(detalhesDe(v),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 15, color: c.textoSuave)),
+              Apertavel(
+                onTap: () => unawaited(
+                    abrirCanal(Anno.de(context), Navigator.of(context), v)),
+                rotulo: 'Ver ${v.canal}',
+                garantirToque: false,
+                child: ExcludeSemantics(
+                  child: Text(detalhesDe(v),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15, color: c.textoSuave)),
+                ),
+              ),
             ]),
           ),
           ListenableBuilder(
@@ -512,13 +513,7 @@ class _Controles extends StatelessWidget {
                   color: c.acao,
                   borderRadius: BorderRadius.circular(38),
                   border: Border.all(color: const Color(0x33FFFFFF)),
-                  boxShadow: const [
-                    BoxShadow(
-                        color: Color(0x73000000),
-                        blurRadius: 26,
-                        spreadRadius: -6,
-                        offset: Offset(0, 14))
-                  ],
+                  boxShadow: sombraAlta(c),
                 ),
                 child: const BotaoTocarLargo(),
               )),

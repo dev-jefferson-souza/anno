@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,6 +76,10 @@ class CatalogoFalso implements Catalogo {
   @override
   Future<Pagina<ItemVideo>> canal(String id, String nome, Periodo p) async =>
       Pagina(outros);
+
+  @override
+  Future<({String id, String nome})?> donoDe(ItemVideo item) async =>
+      (id: 'dono', nome: item.canal);
 
   @override
   Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo p) async =>
@@ -250,6 +255,22 @@ class Bancada {
     await assentar();
   }
 
-  Future<void> foto(String nome) =>
-      expectLater(find.byType(AnnoApp), matchesGoldenFile('telas/$nome.png'));
+  /// Com as sombras de verdade. O teste costuma trocá-las por blocos.
+  Future<void> foto(String nome) async {
+    Future<void> sombras(bool reais) async {
+      debugDisableShadows = !reais;
+      void repintar(RenderObject o) {
+        o.markNeedsPaint();
+        o.visitChildren(repintar);
+      }
+
+      repintar(t.renderObject(find.byType(AnnoApp)));
+      await t.pump();
+    }
+
+    await sombras(true);
+    await expectLater(
+        find.byType(AnnoApp), matchesGoldenFile('telas/$nome.png'));
+    await sombras(false);
+  }
 }
