@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  formatacao:
+    name: Formatação
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/flutter
+      - name: Conferir o formato
+        run: |
+          dart format lib test test_rede
+          if ! git diff --exit-code; then
+            echo "::error::Rode 'dart format lib test test_rede' e envie de novo. O que muda está acima."
+            exit 1
+          fi
+
+  analise:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/flutter
+      - run: flutter analyze --fatal-infos --fatal-warnings
+      - name: Lint dos scripts em Python
+        run: pipx run ruff==0.14.5 check ferramentas
+      - name: Lint dos workflows
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.8/scripts/download-actionlint.bash) 1.7.8
+          ./actionlint -color
+
+  testes:
+    name: Testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/flutter
+      - run: flutter test --update-goldens --coverage
+      - name: Resumo da cobertura
+        run: |
+          awk -F: '/^LF:/{t+=$2} /^LH:/{c+=$2} END{printf "Cobertura das linhas: %.0f%%\n", 100*c/t}' \
+            coverage/lcov.info | tee -a "$GITHUB_STEP_SUMMARY"
+      # Fotos das telas, para conferir o visual sem instalar.
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: telas
+          path: test/telas/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Guardar as fotos numa branch à parte
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          [ -d test/telas ] || exit 0
+          cd test/telas && git init -qb fotos-das-telas && git add -f .
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Fotos de $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" fotos-das-telas
+
+  compila:
+    name: Compila o Android
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/flutter
+        with:
+          android: "true"
+      - run: flutter build apk --release --target-platform android-arm64

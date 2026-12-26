@@ -1,0 +1,17 @@
+# Consulta o YouTube de verdade e mostra o que o app recomendaria.
+name: Amostra das recomendações
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  amostra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/flutter
+      - run: flutter test test_rede --reporter expanded

@@ -14,7 +14,7 @@ App pessoal em Flutter, para Android (APK) e iPhone (IPA via SideStore), que mos
 - A busca confia nas datas de `before:` e `after:` e não abre mais vídeo por vídeo.
 - O som é sempre a base do player. A imagem entra por cima, em baixa, e sobe sozinha até 720p. A pessoa pode fixar até 1080p.
 - As recomendações saem de `lib/recomendar/`. Para mudar quem está em alta em cada época, edite `em_alta.dart`.
-- Para conferir as recomendações com o YouTube de verdade, use `[amostra]` no texto do commit.
+- Para conferir as recomendações com o YouTube de verdade, rode **Actions > Amostra das recomendações**.
 
 ## Como trabalhar neste plano
 

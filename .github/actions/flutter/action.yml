@@ -1,0 +1,30 @@
+name: Preparar o Flutter
+description: Instala a versão do projeto, com cache, e baixa as dependências.
+
+inputs:
+  android:
+    description: Gera também a pasta android/ e instala o Java.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      if: inputs.android == 'true'
+      with:
+        distribution: temurin
+        java-version: "17"
+    - uses: subosito/flutter-action@v2
+      with:
+        channel: stable
+        flutter-version: 3.50.4
+        cache: true
+    - name: Gerar a pasta android
+      if: inputs.android == 'true'
+      shell: bash
+      run: |
+        flutter create --no-pub --platforms=android --org dev.jefferson --project-name videos "$RUNNER_TEMP/base"
+        cp -r "$RUNNER_TEMP/base/android" android
+        python3 ferramentas/ajustar_android.py
+    - run: flutter pub get
+      shell: bash
