@@ -44,6 +44,7 @@ class Ajustes extends ChangeNotifier {
             AbrirEm.values, _p.getString('abrirEm'), AbrirEm.automatico),
         _qualidade = _p.getInt('qualidade') ?? 0,
         _pularSemMusica = _p.getBool('pularSemMusica') ?? true,
+        _maisVistos = _p.getBool('maisVistos') ?? false,
         _periodo = Periodo(_p.getInt('ano') ?? 2017,
             somente: _p.getBool('somente') ?? false,
             origem: Origem.values.asNameMap()[_p.getString('origem')] ??
@@ -62,6 +63,7 @@ class Ajustes extends ChangeNotifier {
   AbrirEm _abrirEm;
   int _qualidade;
   bool _pularSemMusica;
+  bool _maisVistos;
   Periodo _periodo;
   List<String> _ligadas;
   List<Categoria> _proprias;
@@ -90,6 +92,11 @@ class Ajustes extends ChangeNotifier {
 
   set qualidade(int v) =>
       _mudar(() => _qualidade = v, _p.setInt('qualidade', v));
+
+  /// Dentro de uma categoria, ordena por visualizações.
+  bool get maisVistos => _maisVistos;
+  set maisVistos(bool v) =>
+      _mudar(() => _maisVistos = v, _p.setBool('maisVistos', v));
 
   /// No modo áudio, pula conversa e silêncio dos clipes.
   bool get pularSemMusica => _pularSemMusica;

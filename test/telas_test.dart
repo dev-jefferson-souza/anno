@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:videos/componentes/basicos.dart';
 import 'package:videos/componentes/toque_duplo.dart';
 import 'package:videos/dados/filtro_ano.dart';
 import 'package:videos/dados/fonte_de_videos.dart';
+import 'package:videos/dados/novidades.dart';
 import 'package:videos/estado/guardado.dart';
 import 'package:videos/player/reprodutor.dart';
 import 'package:videos/telas/player_audio.dart';
@@ -376,6 +378,21 @@ void main() {
     await b.foto('fim_da_lista');
   });
 
+  testWidgets('mais vistos: só dentro da categoria, e fica salvo', (t) async {
+    final b = await Bancada.montar(t);
+    expect(find.text('Mais vistos'), findsNothing);
+    await b.tocarEm(find.text('Games').first);
+    await b.tocarEm(find.text('Mais vistos'));
+    expect(b.anno.ajustes.maisVistos, isTrue);
+    Etiqueta aba(String t) => b.t.widget(
+        find.ancestor(of: find.text(t), matching: find.byType(Etiqueta)));
+    expect(aba('Mais vistos').ativa, isTrue);
+    expect(aba('Recomendados').ativa, isFalse);
+    expect(find.textContaining('GTA V'), findsWidgets);
+    await b.foto('mais_vistos');
+    expect(Ajustes(await SharedPreferences.getInstance()).maisVistos, isTrue);
+  });
+
   testWidgets('tema claro', (t) async {
     final b = await Bancada.montar(t, guardado: {'escuro': false});
     await b.anno.tocar(musicas[1], musicas);
@@ -408,10 +425,10 @@ void main() {
     final b = await Bancada.montar(t);
     await b.tocarEm(find.bySemanticsLabel('Ajustes'));
     expect(find.text('O que mudou'), findsOneWidget);
-    expect(find.textContaining('Versão 0.3.0'), findsOneWidget);
+    expect(find.textContaining('Versão $versaoDoApp'), findsOneWidget);
     await b.tocarEm(find.text('O que mudou'));
     await b.foto('novidades');
-    expect(find.text('v0.3.0'), findsOneWidget);
+    expect(find.text('v$versaoDoApp'), findsOneWidget);
     expect(find.text('v0.2.0'), findsOneWidget);
     expect(find.text('v0.1.0'), findsOneWidget);
   });

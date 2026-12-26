@@ -135,6 +135,7 @@ class EstadoDoInicio extends ChangeNotifier {
   /// Muda a cada abertura do app, para a Home variar.
   int _sorteio = Random().nextInt(1000);
   final _porCategoria = <String, ListaPaginada<ItemVideo>>{};
+  final _maisVistos = <String, ListaPaginada<ItemVideo>>{};
   ListaPaginada<ItemVideo>? _recomendados;
   Set<String> _base = const {};
 
@@ -149,6 +150,9 @@ class EstadoDoInicio extends ChangeNotifier {
   ListaPaginada<ItemVideo> lista(Categoria c) => _porCategoria[c.id] ??=
       listaDeVideos(() => _recomendador.daCategoria(c, _periodo, _sorteio,
           porRodada: 2, minimo: c.ehMusica ? 5 : 4));
+
+  ListaPaginada<ItemVideo> maisVistos(Categoria c) => _maisVistos[c.id] ??=
+      listaDeVideos(() => _recomendador.maisVistos(c, _periodo));
 
   /// Sai do que a pessoa viu e favoritou. `null` enquanto não há nada.
   ListaPaginada<ItemVideo>? get recomendados {
@@ -192,6 +196,7 @@ class EstadoDoInicio extends ChangeNotifier {
   void _limpar() {
     // Quem ainda mostra uma lista antiga solta sozinho na próxima montagem.
     _porCategoria.clear();
+    _maisVistos.clear();
     _recomendados = null;
   }
 

@@ -44,17 +44,28 @@ class Consulta {
   final int leva;
   final int pagina;
 
-  Consulta pedaco({required int pula, required int leva, int? pagina}) =>
+  Consulta pedaco(
+          {required int pula, required int leva, int? pagina, Ordem? ordem}) =>
       Consulta(termo,
           exige: exige,
           musica: musica,
-          ordem: ordem,
+          ordem: ordem ?? this.ordem,
           reforco: reforco,
           garantida: garantida,
           deQuem: deQuem,
           pula: pula,
           leva: leva,
           pagina: pagina ?? this.pagina);
+}
+
+/// Uma busca por visualizações, com o que já chegou e ainda não saiu.
+class _FonteOrdenada {
+  _FonteOrdenada(this.q);
+
+  final Consulta q;
+  List<ItemVideo> espera = [];
+  Future<Pagina<ItemVideo>> Function()? proxima;
+  bool acabou = false;
 }
 
 /// Decide o que mostrar. Não conhece o YouTube, só o [Catalogo].
@@ -509,6 +520,90 @@ class Recomendador {
             ? null
             : () => _rodada(plano, i, p, vistas, musica: musica, jogo: jogo));
   }
+
+  /// Do mais visto ao menos visto, sem gosto nem sorteio.
+  ///
+  /// Junta poucas buscas já ordenadas pelo YouTube: umas abertas e umas de
+  /// quem estava em alta. Assim a ordem vale na lista toda, e não por leva.
+  Future<Pagina<ItemVideo>> maisVistos(Categoria c, Periodo p) {
+    final base = _base(c, p, 0)
+        .where((q) => q.exige == null || _biblioteca.gostoDe(q.exige!) >= 0);
+    final termos = <String>{};
+    final fontes = [
+      for (final q in [
+        ...base.where((q) => q.exige == null).take(3),
+        ...base.where((q) => q.exige != null).take(4),
+      ])
+        if (termos.add(q.termo))
+          _FonteOrdenada(q.pedaco(pula: 0, leva: 99, ordem: Ordem.maisVistos)),
+    ];
+    return _juntar(fontes, p, {},
+        musica: c.ehMusica || (c.propria && generoDe(c.nome) != null),
+        jogo: c.id == 'games');
+  }
+
+  Future<Pagina<ItemVideo>> _juntar(
+      List<_FonteOrdenada> fontes, Periodo p, Set<String> vistas,
+      {required bool musica, required bool jogo}) async {
+    final agora = DateTime.now();
+    final itens = <ItemVideo>[];
+    for (var volta = 0; volta < _rodadasPorLeva && itens.length < 8; volta++) {
+      // Só dá para saber o próximo mais visto com todas abertas.
+      final abrir = [
+        for (final f in fontes)
+          if (f.espera.isEmpty && !f.acabou) f
+      ];
+      Object? falha;
+      await Future.wait(abrir.map((f) async {
+        try {
+          final r = await (f.proxima?.call() ??
+              _catalogo.buscar(f.q.termo, p, ordem: f.q.ordem));
+          f
+            ..espera =
+                (_melhores(r.itens, f.q, p, agora, jogo: jogo).keys.toList()
+                  ..sort(_porVistas))
+            ..proxima = r.proxima
+            ..acabou = r.proxima == null;
+        } catch (e) {
+          falha = e;
+          // Uma busca ruim não derruba as outras. Uma pausa vale para todas.
+          if (e is! EmDescanso) f.acabou = true;
+        }
+      }));
+      if (falha != null &&
+          (falha is EmDescanso || abrir.length == fontes.length) &&
+          fontes.every((f) => f.espera.isEmpty)) {
+        if (itens.isEmpty) {
+          for (final f in abrir) {
+            if (f.proxima == null) f.acabou = false;
+          }
+          throw falha!;
+        }
+        break;
+      }
+      final leva = <ItemVideo>[];
+      final certos = <String>{};
+      while (fontes.every((f) => f.espera.isNotEmpty || f.acabou)) {
+        final com = fontes.where((f) => f.espera.isNotEmpty);
+        if (com.isEmpty) break;
+        final f = com.reduce(
+            (a, b) => _porVistas(a.espera.first, b.espera.first) <= 0 ? a : b);
+        final v = f.espera.removeAt(0);
+        if (!vistas.add(chaveDaFaixa(v))) continue;
+        leva.add(v);
+        if (f.q.deQuem) certos.add(v.id);
+      }
+      itens.addAll(await _daOrigem(leva, p, certos: certos));
+    }
+    return Pagina(
+        itens,
+        fontes.every((f) => f.acabou && f.espera.isEmpty)
+            ? null
+            : () => _juntar(fontes, p, vistas, musica: musica, jogo: jogo));
+  }
+
+  static int _porVistas(ItemVideo a, ItemVideo b) =>
+      (b.visualizacoes ?? 0).compareTo(a.visualizacoes ?? 0);
 
   Future<List<ItemVideo>> _ler(Consulta q, Periodo p) async {
     var r = await _catalogo.buscar(q.termo, p, ordem: q.ordem);

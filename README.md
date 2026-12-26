@@ -23,6 +23,7 @@ App pessoal em Flutter, para Android, com iPhone nos planos. Sem conta, sem serv
 - Recomendações de quem estava em alta em cada época, por gênero, ajustadas ao que você ouve e favorita.
 - Filtro de origem no Início e em "A seguir": tudo, só do Brasil ou em inglês.
 - Recomendações ajustáveis: mais ou menos de cada gênero, artista ou canal, e um botão para recomeçar do zero.
+- Dentro da categoria, ordem por recomendação ou pelos mais vistos.
 - Quinze categorias, mais as que você criar. Segure e arraste para mudar a ordem.
 - Busca com sugestões, filtros e histórico, e a página de cada canal dentro do período.
 - Comentários da época, só leitura.
