@@ -192,6 +192,9 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   }
 
   @override
+  void moverNaFila(int de, int para) => fila.value = filaMovida(this, de, para);
+
+  @override
   void tocarASeguir(ItemVideo item) {
     final agora = atual.value;
     if (agora == null || agora.id == item.id) return;
@@ -271,6 +274,14 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
 
   final _engasgos = <DateTime>[];
 
+  /// Até onde a internet aguentou há pouco. Sem isto, cada vídeo começaria
+  /// alto e engasgaria de novo.
+  ({int altura, DateTime ate})? _aguenta;
+  int get _teto {
+    final a = _aguenta;
+    return a != null && DateTime.now().isBefore(a.ate) ? a.altura : 720;
+  }
+
   /// Pouca coisa adiantada no áudio, para pular música não gastar dados.
   Future<void> _folga(bool video) async {
     final n = player.platform;
@@ -279,25 +290,22 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     }
   }
 
-  /// Entra na menor qualidade, que abre quase na hora, e sobe depois. A
-  /// primeira segue passando enquanto a outra carrega.
+  /// Entra direto na qualidade certa. Até ela chegar, a capa fica no lugar e o
+  /// som segue. A menor só entra se a certa falhar.
   Future<void> _ligarImagem(int meu) async {
     final f = _faixas!;
-    final a = alturaPara(qualidades.value, qualidadeEscolhida.value);
+    final a =
+        alturaPara(qualidades.value, qualidadeEscolhida.value, teto: _teto);
     final alvo = f.videos.where((v) => v.altura == a).firstOrNull;
     if (alvo == null) return _reabrir();
     bool vale() => meu == _pedido && modo.value == Modo.video;
     final relogio = Stopwatch()..start();
     try {
-      final primeira = f.videos.first;
-      if (!_imagem.ligada && primeira.altura != alvo.altura) {
-        if (!await _imagem.mostrar(primeira)) return;
-        anotar('Imagem em ${primeira.altura}p depois de '
-            '${relogio.elapsedMilliseconds} ms');
-      }
-      if (!vale()) return;
-      if (await _imagem.mostrar(alvo)) {
-        anotar('Imagem em ${alvo.altura}p depois de '
+      final menor = f.videos.first;
+      final entrou = await _imagem.entrar(alvo,
+          reserva: menor.altura == alvo.altura ? null : menor);
+      if (entrou != null) {
+        anotar('Imagem em ${entrou.altura}p depois de '
             '${relogio.elapsedMilliseconds} ms');
       }
     } catch (e) {
@@ -323,6 +331,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   Future<void> mudarQualidade(int altura) async {
     qualidadeEscolhida.value = altura;
     _engasgos.clear();
+    _aguenta = null;
     if (_somNaBase && modo.value == Modo.video && _faixas != null) {
       await _ligarImagem(_pedido);
     }
@@ -341,6 +350,10 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     final menor = _faixas?.videos.where((v) => v.altura < em).lastOrNull;
     if (menor == null) return;
     anotar('Internet lenta: descendo para ${menor.altura}p');
+    _aguenta = (
+      altura: menor.altura,
+      ate: agora.add(const Duration(minutes: 10)),
+    );
     unawaited(_imagem.mostrar(menor).catchError((Object e) {
       anotar('Não desceu: $e');
       return false;

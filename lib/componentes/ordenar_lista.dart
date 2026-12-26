@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -19,6 +20,9 @@ class ListaOrdenavel<T> extends StatefulWidget {
     required this.nome,
     this.topo,
     this.padding = EdgeInsets.zero,
+    this.depois = const [],
+    this.beira = Medidas.reservaDoDock,
+    this.aoSegurar,
   });
 
   final List<T> itens;
@@ -29,6 +33,16 @@ class ListaOrdenavel<T> extends StatefulWidget {
   final String Function(T) nome;
   final Widget? topo;
   final EdgeInsets padding;
+
+  /// O que vem embaixo, na mesma rolagem.
+  final List<Widget> depois;
+
+  /// Altura embaixo em que arrastar faz a lista andar.
+  final double beira;
+
+  /// Com isto, segurar a linha também arrasta. É chamado quando a pessoa
+  /// segura e solta sem sair do lugar.
+  final void Function(T)? aoSegurar;
 
   @override
   State<ListaOrdenavel<T>> createState() => _ListaOrdenavelState<T>();
@@ -43,11 +57,47 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
   double _dedo = 0;
   Timer? _borda;
 
+  /// Segurou e saiu do lugar. Senão, era para ver as opções.
+  bool _andou = false;
+
+  /// A fila pode mudar no meio do arraste, quando a música acaba.
+  @override
+  void didUpdateWidget(ListaOrdenavel<T> antiga) {
+    super.didUpdateWidget(antiga);
+    final de = _de;
+    if (de == null) return;
+    if (de >= widget.itens.length ||
+        widget.id(widget.itens[de]) != widget.id(antiga.itens[de])) {
+      _borda?.cancel();
+      _de = null;
+      _anda = 0;
+    }
+  }
+
   @override
   void dispose() {
     _borda?.cancel();
     _rolagem.dispose();
     super.dispose();
+  }
+
+  void _pegar(int i, Offset dedo) {
+    HapticFeedback.mediumImpact();
+    _dedo = dedo.dy;
+    setState(() {
+      _de = _para = i;
+      _anda = 0;
+    });
+    _borda?.cancel();
+    _borda = Timer.periodic(
+        const Duration(milliseconds: 16), (_) => _rolarNaBorda());
+  }
+
+  void _levar(Offset dedo) {
+    if (_de == null) return;
+    final dy = dedo.dy - _dedo;
+    _dedo = dedo.dy;
+    _mexer(dy);
   }
 
   void _mexer(double dy) => setState(() {
@@ -68,9 +118,9 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
     final caixa = _quadro.currentContext?.findRenderObject() as RenderBox?;
     if (caixa == null || _de == null || !_rolagem.hasClients) return;
     final y = caixa.globalToLocal(Offset(0, _dedo)).dy;
-    final passo = y < 70
+    final passo = y < min(70, caixa.size.height * .2)
         ? -9.0
-        : (y > caixa.size.height - Medidas.reservaDoDock ? 9.0 : 0.0);
+        : (y > caixa.size.height - widget.beira ? 9.0 : 0.0);
     if (passo == 0) return;
     final p = _rolagem.position;
     final antes = p.pixels;
@@ -100,6 +150,28 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
     return 0;
   }
 
+  Widget _segurar(int i, T x) {
+    final aoSegurar = widget.aoSegurar;
+    if (aoSegurar == null) return widget.linha(x);
+    return GestureDetector(
+      excludeFromSemantics: true,
+      onLongPressStart: (d) {
+        _andou = false;
+        _pegar(i, d.globalPosition);
+      },
+      onLongPressMoveUpdate: (d) {
+        if (d.offsetFromOrigin.dy.abs() > 8) _andou = true;
+        if (_andou) _levar(d.globalPosition);
+      },
+      onLongPressEnd: (_) {
+        _soltar();
+        if (!_andou) aoSegurar(x);
+      },
+      onLongPressCancel: _soltar,
+      child: widget.linha(x),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = Cores.de(context);
@@ -117,7 +189,7 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
               final x = widget.itens[i];
               final este = i == _de;
               final linha = Row(children: [
-                Expanded(child: widget.linha(x)),
+                Expanded(child: _segurar(i, x)),
                 Semantics(
                   container: true,
                   label: 'Mover ${widget.nome(x)}',
@@ -128,24 +200,17 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
                     if (i < widget.itens.length - 1)
                       const CustomSemanticsAction(label: 'Descer'): () =>
                           widget.aoMover(i, i + 1),
+                    if (widget.aoSegurar != null)
+                      const CustomSemanticsAction(label: 'Opções'): () =>
+                          widget.aoSegurar!(x),
                   },
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     excludeFromSemantics: true,
                     onVerticalDragStart: (d) {
-                      HapticFeedback.mediumImpact();
-                      _dedo = d.globalPosition.dy;
-                      setState(() {
-                        _de = _para = i;
-                        _anda = 0;
-                      });
-                      _borda = Timer.periodic(const Duration(milliseconds: 16),
-                          (_) => _rolarNaBorda());
+                      _pegar(i, d.globalPosition);
                     },
-                    onVerticalDragUpdate: (d) {
-                      _dedo = d.globalPosition.dy;
-                      _mexer(d.delta.dy);
-                    },
+                    onVerticalDragUpdate: (d) => _levar(d.globalPosition),
                     onVerticalDragEnd: (_) => _soltar(),
                     onVerticalDragCancel: _soltar,
                     child: SizedBox(
@@ -176,6 +241,7 @@ class _ListaOrdenavelState<T> extends State<ListaOrdenavel<T>> {
             },
           ),
         ),
+        ...widget.depois,
       ],
     );
   }

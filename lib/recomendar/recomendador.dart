@@ -745,6 +745,23 @@ class Recomendador {
     return _daOrigem(_semRepetirId(ordenar(notas)), p, certos: certos);
   }
 
+  /// Parecidos sem fim: quando acabam os de [item], segue pelos parecidos do
+  /// que já apareceu, um canal diferente por vez.
+  Future<Pagina<ItemVideo>> emSequencia(ItemVideo item, Periodo p) =>
+      _sequencia([item], {simples(item.canal)}, p);
+
+  Future<Pagina<ItemVideo>> _sequencia(
+      List<ItemVideo> sementes, Set<String> canais, Periodo p) async {
+    final itens = await parecidos(sementes.first, p);
+    final novas = [
+      for (final v in itens)
+        if (canais.add(simples(v.canal))) v
+    ];
+    final proximas = [...sementes.skip(1), ...novas.take(3)];
+    return Pagina(
+        itens, proximas.isEmpty ? null : () => _sequencia(proximas, canais, p));
+  }
+
   /// "Para você": parte do que foi visto e favoritado.
   Future<List<ItemVideo>> paraVoce(Periodo p) async {
     final sementes = <String, ItemVideo>{};

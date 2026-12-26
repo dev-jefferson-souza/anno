@@ -9,7 +9,8 @@ import '../diagnostico.dart';
 
 /// Um vídeo mudo, que segue o som de outro player.
 abstract interface class Camada {
-  Future<void> preparar(Faixa f, Duration onde);
+  /// Com [pressa], aparece com menos vídeo guardado e desiste mais cedo.
+  Future<void> preparar(Faixa f, Duration onde, {bool pressa = false});
   Future<void> play();
   Future<void> pause();
   Future<void> seek(Duration onde);
@@ -93,14 +94,32 @@ class Imagem {
   @visibleForTesting
   Future<Duration> som() => _mestre.onde();
 
+  /// Entra direto em [alvo]. Só se ela falhar, e não houver imagem nenhuma,
+  /// tenta a [reserva]. Devolve a que entrou, ou `null` se outro pedido passou
+  /// na frente.
+  Future<Faixa?> entrar(Faixa alvo, {Faixa? reserva}) async {
+    final meu = _pedido + 1;
+    try {
+      return await mostrar(alvo, pressa: !ligada && reserva != null)
+          ? alvo
+          : null;
+    } catch (e) {
+      if (meu != _pedido) return null;
+      if (ligada || reserva == null) rethrow;
+      anotar('${alvo.altura}p não entrou, tentando ${reserva.altura}p: $e');
+      return await mostrar(reserva) ? reserva : null;
+    }
+  }
+
   /// `false` se outro pedido passou na frente.
-  Future<bool> mostrar(Faixa f) async {
+  Future<bool> mostrar(Faixa f, {bool pressa = false}) async {
     final meu = ++_pedido;
     if (altura.value == f.altura) return true;
     final nova = _criar();
     try {
       final inicio = await _mestre.onde();
-      await nova.preparar(f, _mestre.tocando ? inicio + _folga : inicio);
+      await nova.preparar(f, _mestre.tocando ? inicio + _folga : inicio,
+          pressa: pressa);
       if (meu != _pedido) {
         await nova.soltar();
         return false;
@@ -295,7 +314,7 @@ class CamadaMediaKit implements Camada {
   bool get esperando => _player.state.buffering;
 
   @override
-  Future<void> preparar(Faixa f, Duration onde) async {
+  Future<void> preparar(Faixa f, Duration onde, {bool pressa = false}) async {
     final controle = _controle;
     final nativo = _player.platform;
     if (nativo is NativePlayer) {
@@ -304,14 +323,15 @@ class CamadaMediaKit implements Camada {
     }
     await _player.open(Media('${f.url}', start: onde), play: false);
     await controle.waitUntilFirstFrameRendered
-        .timeout(const Duration(seconds: 15));
+        .timeout(Duration(seconds: pressa ? 8 : 15));
     // Alguns segundos guardados, para não engasgar logo depois de aparecer.
+    final minimo = pressa ? const Duration(seconds: 1) : _minimo;
     for (var i = 0; i < 80; i++) {
       final s = _player.state;
       final guardado = s.buffer - s.position;
       final noFim =
-          s.duration > Duration.zero && s.duration - s.buffer < _minimo;
-      if (guardado >= _minimo || noFim) break;
+          s.duration > Duration.zero && s.duration - s.buffer < minimo;
+      if (guardado >= minimo || noFim) break;
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
   }

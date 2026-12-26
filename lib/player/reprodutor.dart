@@ -40,6 +40,9 @@ abstract interface class Reprodutor {
   /// Põe logo depois do que está tocando.
   void tocarASeguir(ItemVideo item);
 
+  /// Muda a ordem do que ainda vai tocar. Zero é o próximo.
+  void moverNaFila(int de, int para);
+
   /// Embaralha o que ainda vai tocar.
   void embaralhar();
   void mudarRepeticao(Repetir r);
@@ -62,6 +65,14 @@ List<ItemVideo> proximos(Reprodutor r) {
   final fila = r.fila.value;
   final i = fila.indexWhere((v) => v.id == r.atual.value?.id);
   return i < 0 ? const [] : fila.sublist(i + 1);
+}
+
+/// A fila depois de mover um dos próximos.
+List<ItemVideo> filaMovida(Reprodutor r, int de, int para) {
+  final fila = [...r.fila.value];
+  final antes = fila.length - proximos(r).length;
+  final v = fila.removeAt(antes + de);
+  return fila..insert(antes + para, v);
 }
 
 /// Melhor altura disponível para o que a pessoa pediu (zero: automática).

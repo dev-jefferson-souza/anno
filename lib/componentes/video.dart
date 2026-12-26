@@ -32,7 +32,11 @@ Future<void> compartilhar(ItemVideo v) => SharePlus.instance.share(ShareParams(
 
 class LinhaDeVideo extends StatelessWidget {
   const LinhaDeVideo(this.video,
-      {super.key, required this.onTap, this.compacta = false, this.naPlaylist});
+      {super.key,
+      required this.onTap,
+      this.compacta = false,
+      this.naPlaylist,
+      this.segurar = true});
 
   final ItemVideo video;
   final VoidCallback onTap;
@@ -41,13 +45,18 @@ class LinhaDeVideo extends StatelessWidget {
   /// Dentro de uma playlist, segurar oferece tirar dela.
   final String? naPlaylist;
 
+  /// `false` quando a lista em volta já cuida de quem segura.
+  final bool segurar;
+
   @override
   Widget build(BuildContext context) {
     final c = Cores.de(context);
     final largura = compacta ? 104.0 : 138.0;
     return Apertavel(
       onTap: onTap,
-      onLongPress: () => abrirOpcoes(context, video, naPlaylist: naPlaylist),
+      onLongPress: segurar
+          ? () => abrirOpcoes(context, video, naPlaylist: naPlaylist)
+          : null,
       garantirToque: false,
       child: Padding(
         padding: EdgeInsets.symmetric(

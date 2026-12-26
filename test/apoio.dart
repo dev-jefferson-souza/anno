@@ -180,6 +180,8 @@ class ReprodutorFalso implements Reprodutor {
   }
 
   @override
+  void moverNaFila(int de, int para) => fila.value = filaMovida(this, de, para);
+  @override
   void tocarASeguir(ItemVideo item) {}
   @override
   Future<void> trocarModo(Modo novo) async => modo.value = novo;

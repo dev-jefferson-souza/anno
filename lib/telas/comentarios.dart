@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../componentes/basicos.dart';
 import '../componentes/lista.dart';
 import '../componentes/movimento.dart';
+import '../componentes/tela_toda.dart';
 import '../componentes/video.dart';
 import '../dados/catalogo.dart';
 import '../dados/fonte_de_videos.dart';
@@ -13,68 +14,17 @@ import '../tema/tema.dart';
 
 /// Os comentários na tela toda. O som continua.
 Future<void> abrirComentarios(
-    BuildContext context, ItemVideo v, ListaPaginada<Comentario> lista) {
-  final parado = MediaQuery.disableAnimationsOf(context);
-  return Navigator.of(context).push(PageRouteBuilder<void>(
-    settings: const RouteSettings(name: 'comentarios'),
-    transitionDuration:
-        parado ? Duration.zero : const Duration(milliseconds: 420),
-    reverseTransitionDuration:
-        parado ? Duration.zero : const Duration(milliseconds: 240),
-    pageBuilder: (_, __, ___) => _TelaDosComentarios(v, lista),
-    transitionsBuilder: (_, a, __, filho) => SlideTransition(
-      position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
-          CurvedAnimation(
-              parent: a,
-              curve: Movimento.curva,
-              reverseCurve: Curves.easeInCubic)),
-      child: filho,
-    ),
-  ));
-}
-
-class _TelaDosComentarios extends StatelessWidget {
-  const _TelaDosComentarios(this.v, this.lista);
-
-  final ItemVideo v;
-  final ListaPaginada<Comentario> lista;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 10, 16, 10),
-              child: Row(children: [
-                Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Comentários', style: Letras.folha),
-                        const SizedBox(height: 2),
-                        Text(v.titulo,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Letras.detalhe
-                                .copyWith(color: Cores.de(context).textoSuave)),
-                      ]),
-                ),
-                const SizedBox(width: 12),
-                BotaoRedondo(
-                    icone: Icons.close_fullscreen_rounded,
-                    rotulo: 'Fechar comentários',
-                    tamanho: 21,
-                    onTap: () => Navigator.pop(context)),
-              ]),
-            ),
-            Expanded(
-                child: ListaDeComentarios(v, lista,
-                    embaixo: 30 + MediaQuery.paddingOf(context).bottom)),
-          ]),
-        ),
-      );
-}
+        BuildContext context, ItemVideo v, ListaPaginada<Comentario> lista) =>
+    abrirTelaToda(
+      context,
+      titulo: 'Comentários',
+      fechar: 'Fechar comentários',
+      detalhe: Text(v.titulo),
+      corpo: Builder(
+        builder: (context) => ListaDeComentarios(v, lista,
+            embaixo: 30 + MediaQuery.paddingOf(context).bottom),
+      ),
+    );
 
 /// Usada na metade do player e na tela cheia, com a mesma lista.
 class ListaDeComentarios extends StatelessWidget {

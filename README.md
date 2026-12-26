@@ -31,11 +31,11 @@ App pessoal em Flutter, para Android, com iPhone nos planos. Sem conta, sem serv
 **Ouvir e ver**
 
 - Modo áudio, que baixa só o som, e modo vídeo até 1080p.
-- O vídeo começa na menor qualidade e melhora sem parar a imagem.
+- O vídeo entra direto na qualidade certa para a internet, e trocar de qualidade não para a imagem.
 - No modo áudio, pula conversa e silêncio dos clipes, quando alguém já marcou o trecho no SponsorBlock. Dá para desligar.
 - Toca com a tela apagada, com controles na notificação.
 - Toque duplo no vídeo adianta ou volta 10 segundos, e toques seguidos somam.
-- Fila, repetir, embaralhar, velocidade, timer para dormir e tela cheia.
+- Fila que dá para arrastar e abrir em tela cheia, repetir, embaralhar, velocidade, timer para dormir e tela cheia.
 
 **Guardar**
 

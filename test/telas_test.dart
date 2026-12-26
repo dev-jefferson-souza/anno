@@ -9,6 +9,7 @@ import 'package:videos/dados/fonte_de_videos.dart';
 import 'package:videos/dados/novidades.dart';
 import 'package:videos/estado/guardado.dart';
 import 'package:videos/player/reprodutor.dart';
+import 'package:videos/telas/a_seguir.dart';
 import 'package:videos/telas/player_audio.dart';
 
 import 'apoio.dart';
@@ -491,5 +492,77 @@ void main() {
     expect(find.text('v$versaoDoApp'), findsOneWidget);
     expect(find.text('v0.2.0'), findsOneWidget);
     expect(find.text('v0.1.0'), findsOneWidget);
+  });
+
+  testWidgets('A seguir: segurar e arrastar muda a fila', (t) async {
+    final b = await Bancada.montar(t);
+    await b.anno.tocar(musicas.first, [...musicas, ...outros]);
+    await b.assentar();
+    await b.tocarEm(find.text('XXXTENTACION').last);
+    List<String> fila() => [for (final v in proximos(b.reprodutor)) v.id];
+    expect(fila().take(3), ['1', '2', '3']);
+
+    Future<void> arrastar(Offset de, {required bool segurando}) async {
+      final dedo = await t.startGesture(de);
+      if (segurando) await t.pump(const Duration(milliseconds: 600));
+      for (var i = 0; i < 10; i++) {
+        await dedo.moveBy(const Offset(0, 9));
+        await t.pump(const Duration(milliseconds: 30));
+      }
+      if (segurando) await b.foto('a_seguir_arrastando');
+      await dedo.up();
+      await b.assentar();
+    }
+
+    // Pela linha, segurando.
+    await arrastar(t.getCenter(find.textContaining('Nowadays').first),
+        segurando: true);
+    expect(fila().take(3), ['2', '1', '3']);
+    // E direto pela alça.
+    await arrastar(t.getCenter(find.bySemanticsLabel('Mover XO TOUR Llif3')),
+        segurando: false);
+    expect(fila().take(3), ['1', '2', '3']);
+    expect(b.reprodutor.fila.value.first.id, '0');
+
+    // Segurar e soltar no lugar ainda abre as opções.
+    await t.longPress(find.textContaining('Nowadays').first);
+    await b.assentar();
+    expect(find.text('Compartilhar'), findsOneWidget);
+    expect(fila().take(3), ['1', '2', '3']);
+  });
+
+  testWidgets('A seguir mostra a fila inteira', (t) async {
+    final b = await Bancada.montar(t);
+    final longa = [
+      for (var i = 100; i < 140; i++) item(i, 'Faixa número $i', 'Canal $i')
+    ];
+    await b.anno.tocar(longa.first, longa);
+    await b.assentar();
+    await b.tocarEm(find.text('Canal 100').last);
+    await t.scrollUntilVisible(find.text('Faixa número 139'), 400,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListaASeguir),
+                matching: find.byType(Scrollable))
+            .first,
+        maxScrolls: 60);
+    expect(find.text('Faixa número 139'), findsOneWidget);
+    await b.assentar();
+  });
+
+  testWidgets('A seguir em tela cheia acompanha a música', (t) async {
+    final b = await Bancada.montar(t);
+    await b.anno.tocar(musicas.first, [...musicas, ...outros]);
+    await b.assentar();
+    await b.tocarEm(find.text('XXXTENTACION').last);
+    await b.tocarEm(find.bySemanticsLabel('A seguir em tela cheia'));
+    expect(find.text('Tocando ${musicas.first.titulo}'), findsOneWidget);
+    await b.foto('a_seguir_cheio');
+    await b.reprodutor.skipToNext();
+    await b.assentar();
+    expect(find.text('Tocando ${musicas[1].titulo}'), findsOneWidget);
+    expect(find.text('XO TOUR Llif3'), findsOneWidget);
+    await b.tocarEm(find.bySemanticsLabel('Fechar A seguir'));
+    expect(find.bySemanticsLabel('Fechar player'), findsOneWidget);
   });
 }
