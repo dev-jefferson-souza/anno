@@ -12,13 +12,16 @@ void main() {
     // ignore: invalid_use_of_visible_for_testing_member
     SharedPreferences.setMockInitialValues({});
     final catalogo = CatalogoYoutube();
-    final r = Recomendador(catalogo,
-        Biblioteca(await SharedPreferences.getInstance()));
+    final r = Recomendador(
+        catalogo, Biblioteca(await SharedPreferences.getInstance()));
     try {
       final achado = await catalogo.buscar(
           'xxxtentacion jocelyn flores', const Periodo(2017));
       final video = achado.itens.first;
-      for (final p in [const Periodo(2017), const Periodo(2017, somente: true)]) {
+      for (final p in [
+        const Periodo(2017),
+        const Periodo(2017, somente: true)
+      ]) {
         final c = await catalogo.comentarios(video, p);
         // ignore: avoid_print
         print('AMOSTRA comentários de ${video.titulo}, ${p.rotulo}: '

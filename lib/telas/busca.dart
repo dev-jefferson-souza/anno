@@ -182,12 +182,8 @@ class _TelaDeBuscaState extends State<TelaDeBusca> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(Medidas.margem, 14, 8, 14),
                 child: Row(children: [
-                  Icon(
-                      digitando
-                          ? Icons.search_rounded
-                          : Icons.history_rounded,
-                      size: 22,
-                      color: Cores.de(context).textoSuave),
+                  Icon(digitando ? Icons.search_rounded : Icons.history_rounded,
+                      size: 22, color: Cores.de(context).textoSuave),
                   const SizedBox(width: 14),
                   Expanded(
                       child: Text(linhas[i],

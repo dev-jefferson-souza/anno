@@ -52,8 +52,7 @@ class FonteExplode implements FonteDeVideos {
           'deviceModel': 'RealityDevice17,1',
           'osName': 'visionOS',
           'osVersion': '26.5.23O471',
-          'userAgent':
-              'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) '
+          'userAgent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) '
               'AppleWebKit/605.1.15 (KHTML, like Gecko) '
               'Version/26.0 Safari/605.1.15',
           'hl': 'en',
@@ -76,8 +75,7 @@ class FonteExplode implements FonteDeVideos {
           'deviceModel': 'iPhone16,2',
           'osName': 'iPhone',
           'osVersion': '18.3.2.22D82',
-          'userAgent':
-              'com.google.ios.youtubeproducer/0.147.945 '
+          'userAgent': 'com.google.ios.youtubeproducer/0.147.945 '
               '(iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
           'hl': 'en',
           'timeZone': 'UTC',
@@ -101,7 +99,7 @@ class FonteExplode implements FonteDeVideos {
           'osVersion': '2.4.0',
           'userAgent':
               'Mozilla/5.0 (SMART-TV; Linux; Tizen 2.4.0) AppleWebKit/538.1 '
-              '(KHTML, like Gecko) Version/2.4.0 TV Safari/538.1',
+                  '(KHTML, like Gecko) Version/2.4.0 TV Safari/538.1',
           'hl': 'en',
           'gl': 'US',
           'timeZone': 'UTC',
@@ -132,8 +130,7 @@ class FonteExplode implements FonteDeVideos {
           'clientVersion': '7.20260707.07.00',
           'deviceMake': '',
           'deviceModel': '',
-          'userAgent':
-              'Mozilla/5.0 (ChromiumStylePlatform) '
+          'userAgent': 'Mozilla/5.0 (ChromiumStylePlatform) '
               'Cobalt/25.lts.30.1034943-gold (unlike Gecko), '
               'Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)',
           'hl': 'en',
@@ -220,8 +217,7 @@ class FonteExplode implements FonteDeVideos {
   Future<Faixas> faixas(String id) async {
     final agora = DateTime.now();
     final emCache = _cacheFaixas[id];
-    if (emCache != null &&
-        agora.difference(emCache.salvoEm) < _validadeCache) {
+    if (emCache != null && agora.difference(emCache.salvoEm) < _validadeCache) {
       anotar('Faixas de $id do cache (${emCache.faixas.origem})');
       return emCache.faixas;
     }
@@ -298,10 +294,9 @@ class FonteExplode implements FonteDeVideos {
   Faixas _escolher(yt.StreamManifest m, String origem) {
     // Prefere faixas diretas (sem fragmentos); se não houver, cai para HLS.
     final audios = m.audioOnly.where((a) => a.fragments.isEmpty).toList()
-      ..sort((a, b) =>
-          a.bitrate.bitsPerSecond.compareTo(b.bitrate.bitsPerSecond));
-    final cabem =
-        audios.where((a) => a.bitrate.bitsPerSecond <= _audioIdeal);
+      ..sort(
+          (a, b) => a.bitrate.bitsPerSecond.compareTo(b.bitrate.bitsPerSecond));
+    final cabem = audios.where((a) => a.bitrate.bitsPerSecond <= _audioIdeal);
     final yt.AudioStreamInfo? audioEscolhido = cabem.isNotEmpty
         ? cabem.last
         : (audios.isNotEmpty ? audios.first : _escolherHlsAudio(m));
@@ -362,8 +357,8 @@ class FonteExplode implements FonteDeVideos {
 
   yt.HlsAudioStreamInfo? _escolherHlsAudio(yt.StreamManifest m) {
     final lista = m.hls.whereType<yt.HlsAudioStreamInfo>().toList()
-      ..sort((a, b) =>
-          a.bitrate.bitsPerSecond.compareTo(b.bitrate.bitsPerSecond));
+      ..sort(
+          (a, b) => a.bitrate.bitsPerSecond.compareTo(b.bitrate.bitsPerSecond));
     if (lista.isEmpty) return null;
     final cabem = lista.where((a) => a.bitrate.bitsPerSecond <= _audioIdeal);
     return cabem.isNotEmpty ? cabem.last : lista.first;

@@ -67,8 +67,8 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
       }
       return Pagina(r);
     });
-    _lidos = ListaPaginada(() => anno.catalogo.comentarios(v, p),
-        (c) => '${c.autor}${c.texto}');
+    _lidos = ListaPaginada(
+        () => anno.catalogo.comentarios(v, p), (c) => '${c.autor}${c.texto}');
   }
 
   @override
@@ -150,8 +150,7 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
             child: r.modo.value == Modo.audio
                 ? Text('Só áudio, menos dados',
                     textAlign: TextAlign.center,
-                    style:
-                        Letras.detalhe.copyWith(fontWeight: FontWeight.w600))
+                    style: Letras.detalhe.copyWith(fontWeight: FontWeight.w600))
                 : _Qualidade(r),
           ),
           BotaoRedondo(
@@ -167,7 +166,12 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
         shaderCallback: (area) => const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            stops: [0, .03, .88, 1],
+            stops: [
+              0,
+              .03,
+              .88,
+              1
+            ],
             colors: [
               Color(0x00000000),
               Color(0xFF000000),
@@ -183,8 +187,9 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
           },
           child: TrocaAnimada(
             chave: '${v.id} $_comentarios',
-            child:
-                _comentarios ? _Comentarios(v, _lidos!) : _ASeguir(_relacionados!),
+            child: _comentarios
+                ? _Comentarios(v, _lidos!)
+                : _ASeguir(_relacionados!),
           ),
         ),
       );
@@ -224,16 +229,16 @@ class _Arte extends StatelessWidget {
                 q == null ? const SizedBox.shrink() : r.imagem(),
           ),
           Positioned(
-              right: 6,
-              bottom: 6,
-              child: BotaoRedondo(
-                  icone: Icons.fullscreen_rounded,
-                  rotulo: 'Tela cheia',
-                  lado: 40,
-                  fundo: const Color(0x73000000),
-                  cor: Colors.white,
-                  onTap: () => _telaCheia(context)),
-            ),
+            right: 6,
+            bottom: 6,
+            child: BotaoRedondo(
+                icone: Icons.fullscreen_rounded,
+                rotulo: 'Tela cheia',
+                lado: 40,
+                fundo: const Color(0x73000000),
+                cor: Colors.white,
+                onTap: () => _telaCheia(context)),
+          ),
         ]),
       ),
     );
@@ -247,7 +252,8 @@ class _Arte extends StatelessWidget {
       await Navigator.of(context).push(PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => ColoredBox(
             color: Colors.black, child: r.imagem(comControles: true)),
-        transitionsBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: f),
+        transitionsBuilder: (_, a, __, f) =>
+            FadeTransition(opacity: a, child: f),
       ));
     }
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -302,8 +308,8 @@ class _ASeguir extends StatelessWidget {
                     ordem: i,
                     child: LinhaDeVideo(v,
                         compacta: true,
-                        onTap: () =>
-                            Anno.de(context).tocar(v, [v, ...outros.where((x) => x.id != v.id)])),
+                        onTap: () => Anno.de(context).tocar(
+                            v, [v, ...outros.where((x) => x.id != v.id)])),
                   ),
               ],
               if (seguir.isEmpty && outros.isEmpty && !relacionados.carregando)
@@ -427,8 +433,7 @@ class _Inicial extends StatelessWidget {
         decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: _cores[nome.hashCode.abs() % _cores.length]),
-        child: Text(
-            limpo.isEmpty ? '?' : limpo.characters.first.toUpperCase(),
+        child: Text(limpo.isEmpty ? '?' : limpo.characters.first.toUpperCase(),
             style: const TextStyle(
                 color: Colors.white,
                 fontSize: 14,
@@ -454,19 +459,18 @@ class _Controles extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(v.titulo,
-                      maxLines: baixo ? 1 : 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Letras.folha.copyWith(height: 1.18)),
-                  const SizedBox(height: 4),
-                  Text(detalhesDe(v),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 15, color: c.textoSuave)),
-                ]),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(v.titulo,
+                  maxLines: baixo ? 1 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Letras.folha.copyWith(height: 1.18)),
+              const SizedBox(height: 4),
+              Text(detalhesDe(v),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, color: c.textoSuave)),
+            ]),
           ),
           ListenableBuilder(
             listenable: b,
@@ -493,8 +497,7 @@ class _Controles extends StatelessWidget {
                   child: Row(children: [
                     Expanded(
                         child: Text('Não consegui tocar este.',
-                            style: Letras.detalhe
-                                .copyWith(color: c.destaque))),
+                            style: Letras.detalhe.copyWith(color: c.destaque))),
                     Etiqueta(
                         texto: 'Abrir no YouTube',
                         ativa: false,
@@ -511,26 +514,26 @@ class _Controles extends StatelessWidget {
           Expanded(
               flex: 126,
               child: Container(
-            height: baixo ? 64 : 76,
-            decoration: BoxDecoration(
-              color: c.acao,
-              borderRadius: BorderRadius.circular(38),
-              border: Border.all(color: const Color(0x33FFFFFF)),
-              boxShadow: const [
-                BoxShadow(
-                    color: Color(0x73000000),
-                    blurRadius: 26,
-                    spreadRadius: -6,
-                    offset: Offset(0, 14))
-              ],
-            ),
-            child: const BotaoTocarLargo(),
-          )),
+                height: baixo ? 64 : 76,
+                decoration: BoxDecoration(
+                  color: c.acao,
+                  borderRadius: BorderRadius.circular(38),
+                  border: Border.all(color: const Color(0x33FFFFFF)),
+                  boxShadow: const [
+                    BoxShadow(
+                        color: Color(0x73000000),
+                        blurRadius: 26,
+                        spreadRadius: -6,
+                        offset: Offset(0, 14))
+                  ],
+                ),
+                child: const BotaoTocarLargo(),
+              )),
           const SizedBox(width: 14),
           Expanded(
               flex: 92,
-              child: _Lateral(
-                  Icons.skip_next_rounded, 'Próximo', r.skipToNext)),
+              child:
+                  _Lateral(Icons.skip_next_rounded, 'Próximo', r.skipToNext)),
         ]),
         SizedBox(height: baixo ? 4 : 14),
         _Progresso(r, c),
@@ -570,9 +573,7 @@ class BotaoTocarLargo extends StatelessWidget {
                           scale: a,
                           child: FadeTransition(opacity: a, child: f)),
                       child: Icon(
-                          toca
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
+                          toca ? Icons.pause_rounded : Icons.play_arrow_rounded,
                           key: ValueKey(toca),
                           size: 44,
                           color: Colors.white),
@@ -649,8 +650,7 @@ class _ProgressoState extends State<_Progresso> {
               value: total < 1 ? 0 : onde.clamp(0, total).toDouble(),
               semanticFormatterCallback: (x) =>
                   tempo(Duration(milliseconds: x.round())),
-              onChanged:
-                  total < 1 ? null : (x) => setState(() => _arrasto = x),
+              onChanged: total < 1 ? null : (x) => setState(() => _arrasto = x),
               onChangeEnd: (x) async {
                 await r.seek(Duration(milliseconds: x.round()));
                 if (mounted) setState(() => _arrasto = null);
@@ -734,8 +734,8 @@ class _Qualidade extends StatelessWidget {
                     color: c.elevada, borderRadius: BorderRadius.circular(18)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(texto,
-                      style: Letras.detalhe
-                          .copyWith(fontWeight: FontWeight.w600)),
+                      style:
+                          Letras.detalhe.copyWith(fontWeight: FontWeight.w600)),
                   Icon(Icons.keyboard_arrow_down_rounded,
                       size: 20,
                       color: podeTrocar ? c.textoSuave : Colors.transparent),

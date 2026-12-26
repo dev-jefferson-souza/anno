@@ -228,8 +228,7 @@ class _Menu extends StatelessWidget {
                             padding: const EdgeInsets.only(left: 8),
                             child: ExcludeSemantics(
                               child: Text(nome,
-                                  style: Letras.botao
-                                      .copyWith(color: c.fundo)),
+                                  style: Letras.botao.copyWith(color: c.fundo)),
                             ),
                           )
                         : const SizedBox.shrink(),

@@ -31,8 +31,8 @@ class _TelaDoCanalState extends State<TelaDoCanal> {
         final p = anno.ajustes.periodo;
         if (_chave != p.rotulo) {
           _chave = p.rotulo;
-          _lista = listaDeVideos(() =>
-              anno.catalogo.canal(widget.canal.id, widget.canal.nome, p));
+          _lista = listaDeVideos(
+              () => anno.catalogo.canal(widget.canal.id, widget.canal.nome, p));
         }
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(height: MediaQuery.paddingOf(context).top + 10),

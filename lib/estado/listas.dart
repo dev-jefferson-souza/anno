@@ -112,9 +112,8 @@ class EstadoDoInicio extends ChangeNotifier {
     notifyListeners();
   }
 
-  ListaPaginada<ItemVideo> lista(Categoria c) =>
-      _porCategoria[c.id] ??= listaDeVideos(
-          () => _recomendador.daCategoria(c, _periodo, _sorteio));
+  ListaPaginada<ItemVideo> lista(Categoria c) => _porCategoria[c.id] ??=
+      listaDeVideos(() => _recomendador.daCategoria(c, _periodo, _sorteio));
 
   /// Sai do que a pessoa viu e favoritou. `null` enquanto não há nada.
   ListaPaginada<ItemVideo>? get recomendados {

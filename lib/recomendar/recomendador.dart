@@ -13,7 +13,10 @@ import 'ordenar.dart';
 /// Uma busca que o recomendador vai fazer.
 class Consulta {
   const Consulta(this.termo,
-      {this.exige, this.musica = false, this.ordem = Ordem.relevancia, this.reforco = 0});
+      {this.exige,
+      this.musica = false,
+      this.ordem = Ordem.relevancia,
+      this.reforco = 0});
 
   final String termo;
 
@@ -43,8 +46,10 @@ class Recomendador {
         if (e.de <= p.ano && e.ate >= p.ano) e
     ];
     if (p.somente) return noAuge;
-    final passados = [for (final e in todos) if (e.ate < p.ano) e]
-      ..sort((a, b) => b.ate.compareTo(a.ate));
+    final passados = [
+      for (final e in todos)
+        if (e.ate < p.ano) e
+    ]..sort((a, b) => b.ate.compareTo(a.ate));
     return [...noAuge, ...passados];
   }
 
@@ -160,8 +165,7 @@ class Recomendador {
     final variam = nomes.skip(4).take(14).toList()..shuffle(Random(sorteio));
     return [
       for (final e in [...nomes.take(4), ...variam])
-        Consulta(
-            e.busca == null ? '${e.nome}$extra' : '${e.nome} ${e.busca}',
+        Consulta(e.busca == null ? '${e.nome}$extra' : '${e.nome} ${e.busca}',
             exige: e.nome),
       ...geral,
     ];
@@ -220,8 +224,8 @@ class Recomendador {
         itens,
         acabou
             ? null
-            : () => _rodada(plano, proximo, p,
-                reserva: reserva, musica: musica));
+            : () =>
+                _rodada(plano, proximo, p, reserva: reserva, musica: musica));
   }
 
   /// Título com "trap" não basta: aula de "shin trap" não é música.
@@ -275,8 +279,7 @@ class Recomendador {
         ..shuffle(_sorte);
       consultas.addAll(colegas.take(outros).map((a) => _doArtista(a, gosto)));
     } else {
-      final jogo =
-          jogosEmAlta.where((j) => fala(item, j.nome)).firstOrNull;
+      final jogo = jogosEmAlta.where((j) => fala(item, j.nome)).firstOrNull;
       consultas.add(jogo != null && !musica
           ? Consulta('${jogo.nome} gameplay', exige: jogo.nome)
           : Consulta(assunto(item), musica: musica));
@@ -290,8 +293,7 @@ class Recomendador {
             if (_biblioteca.escondido(v.id) || (musica && !_ehMusica(v))) {
               continue;
             }
-            notas[musica ? v.comoMusica() : v] =
-                nota(v, p, agora, reforco: 1);
+            notas[musica ? v.comoMusica() : v] = nota(v, p, agora, reforco: 1);
           }
         } catch (e) {
           anotar('Relacionados de ${item.id} falhou: $e');
@@ -338,7 +340,10 @@ class Recomendador {
 
   static List<ItemVideo> _semRepetirId(List<ItemVideo> l) {
     final ids = <String>{};
-    return [for (final v in l) if (ids.add(v.id)) v];
+    return [
+      for (final v in l)
+        if (ids.add(v.id)) v
+    ];
   }
 
   /// Em "Artista - Faixa" é o artista. No resto, o canal.

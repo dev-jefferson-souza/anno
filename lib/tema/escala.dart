@@ -30,8 +30,8 @@ class Escala extends StatelessWidget {
               padding: mq.padding / fator,
               viewPadding: mq.viewPadding / fator,
               viewInsets: mq.viewInsets / fator,
-              textScaler: mq.textScaler
-                  .clamp(minScaleFactor: .9, maxScaleFactor: 1.3),
+              textScaler:
+                  mq.textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.3),
             ),
             child: child,
           ),

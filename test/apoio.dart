@@ -40,7 +40,8 @@ final musicas = [
   item(3, 'HUMBLE.', 'Kendrick Lamar'),
 ];
 final outros = [
-  item(4, 'Cuphead: passando da primeira ilha sem perder nenhuma vida, parte 1'),
+  item(
+      4, 'Cuphead: passando da primeira ilha sem perder nenhuma vida, parte 1'),
   item(5, 'Hollow Knight: começo da jornada'),
   item(6, 'Rocket League: melhores gols'),
   item(7, 'Minecraft: a primeira noite'),
@@ -79,8 +80,8 @@ class CatalogoFalso implements Catalogo {
   Future<Pagina<Comentario>> comentarios(ItemVideo item, Periodo p) async =>
       const Pagina([
         Comentario('@ana', 'Botei no repeat e não consigo parar.', 'há 9 anos'),
-        Comentario('@leo', 'Quem mais veio pela indicação de um amigo?',
-            'há 9 anos'),
+        Comentario(
+            '@leo', 'Quem mais veio pela indicação de um amigo?', 'há 9 anos'),
       ]);
 }
 
@@ -96,9 +97,11 @@ class ReprodutorFalso implements Reprodutor {
   @override
   final ValueNotifier<bool> carregando = ValueNotifier(false);
   @override
-  final ValueNotifier<Duration> posicao = ValueNotifier(const Duration(seconds: 46));
+  final ValueNotifier<Duration> posicao =
+      ValueNotifier(const Duration(seconds: 46));
   @override
-  final ValueNotifier<Duration> duracao = ValueNotifier(const Duration(seconds: 119));
+  final ValueNotifier<Duration> duracao =
+      ValueNotifier(const Duration(seconds: 119));
   @override
   final ValueNotifier<String?> erro = ValueNotifier(null);
 
@@ -244,6 +247,6 @@ class Bancada {
     await assentar();
   }
 
-  Future<void> foto(String nome) => expectLater(
-      find.byType(AnnoApp), matchesGoldenFile('telas/$nome.png'));
+  Future<void> foto(String nome) =>
+      expectLater(find.byType(AnnoApp), matchesGoldenFile('telas/$nome.png'));
 }

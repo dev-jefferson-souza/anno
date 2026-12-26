@@ -20,7 +20,8 @@ List<ItemVideo> lerRelacionados(Object? pagina) {
   ]);
   final saida = <ItemVideo>[];
   void ler(Object? x) {
-    for (final y in _lista(pegar(x, const ['itemSectionRenderer', 'contents']))) {
+    for (final y
+        in _lista(pegar(x, const ['itemSectionRenderer', 'contents']))) {
       ler(y);
     }
     final v = _novo(pegar(x, const ['lockupViewModel'])) ??
@@ -43,8 +44,8 @@ ItemVideo? _novo(Object? v) {
   final meta = pegar(v, const ['metadata', 'lockupMetadataViewModel']);
   final titulo = _texto(pegar(meta, const ['title']));
   final partes = [
-    for (final linha in _lista(pegar(meta,
-        const ['metadata', 'contentMetadataViewModel', 'metadataRows'])))
+    for (final linha in _lista(pegar(
+        meta, const ['metadata', 'contentMetadataViewModel', 'metadataRows'])))
       for (final p in _lista(pegar(linha, const ['metadataParts'])))
         _texto(pegar(p, const ['text'])) ?? ''
   ];

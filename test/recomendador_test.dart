@@ -44,7 +44,8 @@ class _SoJiuJitsu extends CatalogoFalso {
           {Ordem ordem = Ordem.relevancia}) async =>
       Pagina([
         v('Rafael Mendes | Guard Passing Options Using the Shin Trap',
-            'ART OF JIU JITSU', vistas: 900000, minutos: 8),
+            'ART OF JIU JITSU',
+            vistas: 900000, minutos: 8),
         v('Gucci Gang (Official Music Video)', 'LilPumpVEVO', vistas: 100),
       ]);
 }
@@ -107,9 +108,7 @@ void main() {
     final plano = r.plano(categoriasPadrao.first, so, 0);
     expect(plano.first.exige, 'Lil Skies');
     // O gênero favorito aparece mais no começo.
-    final trap = {
-      for (final a in generos.first.artistas) a.nome
-    };
+    final trap = {for (final a in generos.first.artistas) a.nome};
     expect(plano.take(3).every((q) => trap.contains(q.exige)), isTrue);
   });
 

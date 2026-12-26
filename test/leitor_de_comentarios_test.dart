@@ -50,7 +50,8 @@ void main() {
 
   test('resposta estranha não estoura', () {
     expect(lerComentarios({}).itens, isEmpty);
-    expect(lerComentarios({'onResponseReceivedEndpoints': 'x'}).proxima, isNull);
+    expect(
+        lerComentarios({'onResponseReceivedEndpoints': 'x'}).proxima, isNull);
     expect(enderecoDosComentarios(null), isNull);
   });
 

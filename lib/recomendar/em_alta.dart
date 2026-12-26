@@ -24,7 +24,11 @@ class Genero {
 }
 
 const generos = <Genero>[
-  Genero('trap', ['trap', 'soundcloud', 'mumble rap'], [
+  Genero('trap', [
+    'trap',
+    'soundcloud',
+    'mumble rap'
+  ], [
     EmAlta('XXXTENTACION', 2016, 2019),
     EmAlta('Lil Uzi Vert', 2016, 2021),
     EmAlta('Travis Scott', 2015, 2026),
@@ -56,7 +60,12 @@ const generos = <Genero>[
     EmAlta('Yeat', 2021, 2026),
     EmAlta('Ken Carson', 2021, 2026),
   ]),
-  Genero('emo', ['emo', 'emo rap', 'sad rap', 'sad'], [
+  Genero('emo', [
+    'emo',
+    'emo rap',
+    'sad rap',
+    'sad'
+  ], [
     EmAlta('Lil Peep', 2015, 2018),
     EmAlta('XXXTENTACION', 2016, 2019),
     EmAlta('Juice WRLD', 2018, 2021),
@@ -71,7 +80,12 @@ const generos = <Genero>[
     EmAlta('My Chemical Romance', 2004, 2011),
     EmAlta('Paramore', 2007, 2014),
   ]),
-  Genero('rap', ['rap', 'hip hop', 'hip-hop', 'rap gringo'], [
+  Genero('rap', [
+    'rap',
+    'hip hop',
+    'hip-hop',
+    'rap gringo'
+  ], [
     EmAlta('Kendrick Lamar', 2012, 2026),
     EmAlta('Drake', 2010, 2024),
     EmAlta('J. Cole', 2011, 2024),
@@ -118,7 +132,11 @@ const generos = <Genero>[
     EmAlta('Veigh', 2021, 2026),
     EmAlta('Wiu', 2020, 2024),
   ]),
-  Genero('funk', ['funk', 'baile funk', 'funk br'], [
+  Genero('funk', [
+    'funk',
+    'baile funk',
+    'funk br'
+  ], [
     EmAlta('MC Kevinho', 2016, 2020),
     EmAlta('MC Livinho', 2014, 2019),
     EmAlta('MC Fioti', 2017, 2018),
@@ -138,7 +156,11 @@ const generos = <Genero>[
     EmAlta('MC Ryan SP', 2020, 2026),
     EmAlta('MC IG', 2020, 2026),
   ]),
-  Genero('sertanejo', ['sertanejo', 'modao', 'sofrencia'], [
+  Genero('sertanejo', [
+    'sertanejo',
+    'modao',
+    'sofrencia'
+  ], [
     EmAlta('Marília Mendonça', 2015, 2022),
     EmAlta('Henrique e Juliano', 2013, 2026),
     EmAlta('Jorge e Mateus', 2007, 2022),
@@ -153,7 +175,9 @@ const generos = <Genero>[
     EmAlta('Victor e Leo', 2007, 2014),
     EmAlta('Ana Castela', 2021, 2026),
   ]),
-  Genero('pop', ['pop'], [
+  Genero('pop', [
+    'pop'
+  ], [
     EmAlta('Ed Sheeran', 2011, 2022),
     EmAlta('Bruno Mars', 2010, 2018),
     EmAlta('Dua Lipa', 2016, 2024),
@@ -176,7 +200,12 @@ const generos = <Genero>[
     EmAlta('Olivia Rodrigo', 2021, 2024),
     EmAlta('Sabrina Carpenter', 2023, 2026),
   ]),
-  Genero('eletronica', ['eletronica', 'edm', 'house', 'dubstep'], [
+  Genero('eletronica', [
+    'eletronica',
+    'edm',
+    'house',
+    'dubstep'
+  ], [
     EmAlta('Alok', 2016, 2022),
     EmAlta('The Chainsmokers', 2014, 2019),
     EmAlta('Marshmello', 2015, 2020),
@@ -193,7 +222,13 @@ const generos = <Genero>[
     EmAlta('Daft Punk', 2005, 2014),
     EmAlta('Fred again', 2021, 2025),
   ]),
-  Genero('rock', ['rock', 'metal', 'rock alternativo', 'alternativo', 'indie'], [
+  Genero('rock', [
+    'rock',
+    'metal',
+    'rock alternativo',
+    'alternativo',
+    'indie'
+  ], [
     EmAlta('Imagine Dragons', 2012, 2022),
     EmAlta('Twenty One Pilots', 2015, 2021),
     EmAlta('Arctic Monkeys', 2006, 2019),
@@ -211,7 +246,10 @@ const generos = <Genero>[
     EmAlta('Tame Impala', 2012, 2021),
     EmAlta('Måneskin', 2021, 2023),
   ]),
-  Genero('kpop', ['kpop', 'k-pop'], [
+  Genero('kpop', [
+    'kpop',
+    'k-pop'
+  ], [
     EmAlta('BTS', 2015, 2022),
     EmAlta('BLACKPINK', 2016, 2023),
     EmAlta('EXO', 2013, 2018),
@@ -222,7 +260,11 @@ const generos = <Genero>[
     EmAlta('Stray Kids', 2019, 2026),
     EmAlta('NewJeans', 2022, 2024),
   ]),
-  Genero('reggaeton', ['reggaeton', 'latina', 'latino'], [
+  Genero('reggaeton', [
+    'reggaeton',
+    'latina',
+    'latino'
+  ], [
     EmAlta('J Balvin', 2014, 2021),
     EmAlta('Maluma', 2015, 2020),
     EmAlta('Ozuna', 2016, 2020),

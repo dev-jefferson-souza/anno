@@ -25,8 +25,7 @@ class Aparece extends StatefulWidget {
   State<Aparece> createState() => _ApareceState();
 }
 
-class _ApareceState extends State<Aparece>
-    with SingleTickerProviderStateMixin {
+class _ApareceState extends State<Aparece> with SingleTickerProviderStateMixin {
   AnimationController? _c;
   late CurvedAnimation _curva;
   bool _pronto = false;
@@ -37,9 +36,8 @@ class _ApareceState extends State<Aparece>
     if (_pronto) return;
     _pronto = true;
     final chave = widget.chave;
-    final nova = widget.memoria == null ||
-        chave == null ||
-        widget.memoria!.add(chave);
+    final nova =
+        widget.memoria == null || chave == null || widget.memoria!.add(chave);
     if (!nova || MediaQuery.disableAnimationsOf(context)) return;
     final espera = Movimento.passo *
         widget.ordem.clamp(0, Movimento.passosMaximos).toInt();
@@ -92,8 +90,7 @@ class TrocaAnimada extends StatefulWidget {
 
 class _TrocaAnimadaState extends State<TrocaAnimada>
     with SingleTickerProviderStateMixin {
-  late final _c =
-      AnimationController(vsync: this, duration: Movimento.saida);
+  late final _c = AnimationController(vsync: this, duration: Movimento.saida);
   late Object _chave = widget.chave;
   late Widget _filho = widget.child;
 
