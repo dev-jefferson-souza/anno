@@ -6,12 +6,33 @@ import '../componentes/basicos.dart';
 import '../componentes/lista.dart';
 import '../componentes/movimento.dart';
 import '../componentes/ordenar_lista.dart';
+import '../componentes/tela_toda.dart';
 import '../componentes/video.dart';
 import '../dados/fonte_de_videos.dart';
 import '../estado/anno.dart';
 import '../estado/listas.dart';
 import '../player/reprodutor.dart';
 import '../tema/tema.dart';
+
+/// A fila na tela toda. Acompanha a música: quando troca, [relacionados] diz
+/// quais são os da nova.
+Future<void> abrirASeguir(BuildContext context,
+    ListaPaginada<ItemVideo> Function(ItemVideo) relacionados) {
+  final atual = Anno.de(context).reprodutor.atual;
+  Widget comAtual(Widget Function(ItemVideo v) monta) =>
+      ValueListenableBuilder<ItemVideo?>(
+        valueListenable: atual,
+        builder: (_, v, __) => v == null ? const SizedBox.shrink() : monta(v),
+      );
+  return abrirTelaToda(
+    context,
+    titulo: 'A seguir',
+    fechar: 'Fechar A seguir',
+    detalhe: comAtual((v) => Text('Tocando ${v.titulo}')),
+    corpo: comAtual((v) =>
+        TrocaAnimada(chave: v.id, child: ListaASeguir(relacionados(v)))),
+  );
+}
 
 /// A fila, que dá para arrastar, e os recomendados embaixo dela.
 class ListaASeguir extends StatelessWidget {
@@ -88,7 +109,8 @@ class ListaASeguir extends StatelessWidget {
               itemBuilder: (context, _) {
                 _pedirMais();
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 30),
+                  padding: EdgeInsets.only(
+                      bottom: 30 + MediaQuery.viewPaddingOf(context).bottom),
                   child: outros.isEmpty && relacionados.carregando
                       ? Column(children: [
                           for (var i = 0; i < 3; i++)

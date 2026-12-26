@@ -550,4 +550,20 @@ void main() {
     expect(find.text('Faixa número 139'), findsOneWidget);
     await b.assentar();
   });
+
+  testWidgets('A seguir em tela cheia acompanha a música', (t) async {
+    final b = await Bancada.montar(t);
+    await b.anno.tocar(musicas.first, [...musicas, ...outros]);
+    await b.assentar();
+    await b.tocarEm(find.text('XXXTENTACION').last);
+    await b.tocarEm(find.bySemanticsLabel('A seguir em tela cheia'));
+    expect(find.text('Tocando ${musicas.first.titulo}'), findsOneWidget);
+    await b.foto('a_seguir_cheio');
+    await b.reprodutor.skipToNext();
+    await b.assentar();
+    expect(find.text('Tocando ${musicas[1].titulo}'), findsOneWidget);
+    expect(find.text('XO TOUR Llif3'), findsOneWidget);
+    await b.tocarEm(find.bySemanticsLabel('Fechar A seguir'));
+    expect(find.bySemanticsLabel('Fechar player'), findsOneWidget);
+  });
 }

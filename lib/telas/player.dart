@@ -130,19 +130,20 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
                         discreta: true,
                         onTap: () => setState(() => _comentarios = true)),
                     const Spacer(),
-                    TrocaAnimada(
-                      chave: _comentarios,
-                      child: _comentarios
-                          ? BotaoRedondo(
-                              icone: Icons.open_in_full_rounded,
-                              rotulo: 'Comentários em tela cheia',
-                              lado: 40,
-                              tamanho: 20,
-                              fundo: c.escolhaDiscreta,
-                              onTap: () => unawaited(
-                                  abrirComentarios(context, v, _lidos!)))
-                          : const SizedBox(height: 40),
-                    ),
+                    BotaoRedondo(
+                        icone: Icons.open_in_full_rounded,
+                        rotulo: _comentarios
+                            ? 'Comentários em tela cheia'
+                            : 'A seguir em tela cheia',
+                        lado: 40,
+                        tamanho: 20,
+                        fundo: c.escolhaDiscreta,
+                        onTap: () => unawaited(_comentarios
+                            ? abrirComentarios(context, v, _lidos!)
+                            : abrirASeguir(context, (v) {
+                                _preparar(anno, v);
+                                return _relacionados!;
+                              }))),
                   ]),
                 ),
                 Expanded(child: _lista(v, r)),
