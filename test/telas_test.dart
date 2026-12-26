@@ -492,4 +492,42 @@ void main() {
     expect(find.text('v0.2.0'), findsOneWidget);
     expect(find.text('v0.1.0'), findsOneWidget);
   });
+
+  testWidgets('A seguir: segurar e arrastar muda a fila', (t) async {
+    final b = await Bancada.montar(t);
+    await b.anno.tocar(musicas.first, [...musicas, ...outros]);
+    await b.assentar();
+    await b.tocarEm(find.text('XXXTENTACION').last);
+    List<String> fila() => [for (final v in proximos(b.reprodutor)) v.id];
+    expect(fila().take(3), ['1', '2', '3']);
+
+    Future<void> arrastar(Offset de, {required bool segurando}) async {
+      final dedo = await t.startGesture(de);
+      if (segurando) await t.pump(const Duration(milliseconds: 600));
+      for (var i = 0; i < 10; i++) {
+        await dedo.moveBy(const Offset(0, 9));
+        await t.pump(const Duration(milliseconds: 30));
+      }
+      if (segurando) await b.foto('a_seguir_arrastando');
+      await dedo.up();
+      await b.assentar();
+    }
+
+    // Pela linha, segurando.
+    await arrastar(t.getCenter(find.textContaining('Nowadays').first),
+        segurando: true);
+    expect(fila().take(3), ['2', '1', '3']);
+    // E direto pela alça.
+    await arrastar(
+        t.getCenter(find.bySemanticsLabel('Mover XO TOUR Llif3')),
+        segurando: false);
+    expect(fila().take(3), ['1', '2', '3']);
+    expect(b.reprodutor.fila.value.first.id, '0');
+
+    // Segurar e soltar no lugar ainda abre as opções.
+    await t.longPress(find.textContaining('Nowadays').first);
+    await b.assentar();
+    expect(find.text('Compartilhar'), findsOneWidget);
+    expect(fila().take(3), ['1', '2', '3']);
+  });
 }

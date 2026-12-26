@@ -16,6 +16,7 @@ import '../estado/anno.dart';
 import '../estado/listas.dart';
 import '../player/reprodutor.dart';
 import '../tema/tema.dart';
+import 'a_seguir.dart';
 import 'comentarios.dart';
 import 'player_audio.dart';
 import 'tela_cheia.dart';
@@ -206,7 +207,7 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
             chave: '${v.id} $_comentarios',
             child: _comentarios
                 ? ListaDeComentarios(v, _lidos!)
-                : _ASeguir(_relacionados!),
+                : ListaASeguir(_relacionados!),
           ),
         ),
       );
@@ -262,65 +263,6 @@ class _Arte extends StatelessWidget {
         transitionsBuilder: (_, a, __, f) =>
             FadeTransition(opacity: a, child: f),
       ));
-}
-
-class _ASeguir extends StatelessWidget {
-  const _ASeguir(this.relacionados);
-
-  final ListaPaginada<ItemVideo> relacionados;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = Anno.de(context).reprodutor;
-    relacionados.garantir();
-    return ListenableBuilder(
-      listenable: Listenable.merge([r.fila, relacionados]),
-      builder: (context, _) {
-        final seguir = proximos(r).take(20).toList();
-        final naFila = {for (final v in r.fila.value) v.id};
-        final outros = [
-          for (final v in relacionados.itens)
-            if (!naFila.contains(v.id)) v
-        ];
-        return ListView(
-            padding: const EdgeInsets.only(top: 4, bottom: 30),
-            children: [
-              for (final (i, v) in seguir.indexed)
-                Aparece(
-                  key: ValueKey('fila ${v.id}'),
-                  memoria: relacionados.memoria,
-                  chave: 'fila ${v.id}',
-                  ordem: i,
-                  child: LinhaDeVideo(v,
-                      compacta: true,
-                      // Dentro da fila o modo escolhido na tela continua.
-                      onTap: () => r.tocar(v, r.fila.value)),
-                ),
-              if (relacionados.carregando)
-                for (var i = 0; i < 3; i++)
-                  const LinhaCarregando(compacta: true),
-              if (outros.isNotEmpty) ...[
-                const Padding(
-                    padding: EdgeInsets.fromLTRB(24, 18, 24, 6),
-                    child: Text('Recomendados', style: Letras.secao)),
-                for (final (i, v) in outros.indexed)
-                  Aparece(
-                    key: ValueKey('rec ${v.id}'),
-                    memoria: relacionados.memoria,
-                    chave: 'rec ${v.id}',
-                    ordem: i,
-                    child: LinhaDeVideo(v,
-                        compacta: true,
-                        onTap: () => Anno.de(context).tocar(
-                            v, [v, ...outros.where((x) => x.id != v.id)])),
-                  ),
-              ],
-              if (seguir.isEmpty && outros.isEmpty && !relacionados.carregando)
-                const Aviso('Nada na fila.'),
-            ]);
-      },
-    );
-  }
 }
 
 class _Controles extends StatelessWidget {

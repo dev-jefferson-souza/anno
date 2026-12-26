@@ -192,6 +192,10 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   }
 
   @override
+  void moverNaFila(int de, int para) =>
+      fila.value = filaMovida(this, de, para);
+
+  @override
   void tocarASeguir(ItemVideo item) {
     final agora = atual.value;
     if (agora == null || agora.id == item.id) return;

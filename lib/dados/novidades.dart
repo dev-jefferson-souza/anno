@@ -28,6 +28,7 @@ const historicoDeVersoes = <NotaDeVersao>[
     data: 'Dezembro 2026',
     mudancas: [
       'Puxar o Início para atualizar agora traz outros vídeos.',
+      'Em A seguir, segure e arraste para mudar a ordem.',
       'De áudio para vídeo, a imagem entra direto na qualidade automática.',
     ],
   ),
