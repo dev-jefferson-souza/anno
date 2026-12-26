@@ -223,6 +223,8 @@ class CatalogoGuardado implements Catalogo {
     );
   }
 
+  static final _data = RegExp(r'^\{"em":(\d+)');
+
   static bool _ehChaveTemporaria(String k) =>
       k.startsWith(_prefixo) ||
       k.startsWith(_prefixoCanal) ||
@@ -231,8 +233,9 @@ class CatalogoGuardado implements Catalogo {
   Future<void> _limpar() async {
     final chaves = _p.getKeys().where(_ehChaveTemporaria).toList();
     if (chaves.length < _maximo) return;
+    // A data é o começo do texto. Abrir centenas de listas travaria a tela.
     int idade(String k) =>
-        (jsonDecode(_p.getString(k)!) as Map<String, Object?>)['em']! as int;
+        int.tryParse(_data.firstMatch(_p.getString(k)!)?.group(1) ?? '') ?? 0;
     final porIdade = {for (final k in chaves) k: idade(k)};
     chaves.sort((a, b) => porIdade[a]!.compareTo(porIdade[b]!));
     for (final k in chaves.take(_maximo ~/ 3)) {

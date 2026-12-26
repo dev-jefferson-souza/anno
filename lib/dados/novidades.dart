@@ -29,6 +29,8 @@ const historicoDeVersoes = <NotaDeVersao>[
     mudancas: [
       'Dentro de cada categoria, escolha entre Recomendados e Mais vistos.',
       'Ícone novo.',
+      'Comentários em tela cheia, com curtidas, fotos e respostas.',
+      'Rolagem mais lisa enquanto o app busca vídeos.',
       'Gasta menos bateria com o som pausado e com o player de áudio aberto.',
     ],
   ),

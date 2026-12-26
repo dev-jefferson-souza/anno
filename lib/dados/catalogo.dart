@@ -23,7 +23,17 @@ class Pagina<T> {
 }
 
 class Comentario {
-  const Comentario(this.autor, this.texto, this.quando, {this.incerto = false});
+  const Comentario(
+    this.autor,
+    this.texto,
+    this.quando, {
+    this.incerto = false,
+    this.curtidas = '',
+    this.foto,
+    this.doCanal = false,
+    this.tokenDasRespostas,
+    this.respostas,
+  });
 
   final String autor;
   final String texto;
@@ -31,6 +41,30 @@ class Comentario {
 
   /// Pode ser do comecinho do ano seguinte.
   final bool incerto;
+
+  /// Como o YouTube escreve, "852 mil". É o número de hoje.
+  final String curtidas;
+  final Uri? foto;
+
+  /// Escrito por quem publicou o vídeo.
+  final bool doCanal;
+
+  /// Onde buscar as respostas, se houver.
+  final String? tokenDasRespostas;
+
+  /// Busca as respostas do período. `null` se ninguém respondeu.
+  final Future<Pagina<Comentario>> Function()? respostas;
+
+  Comentario comData(String quando,
+          {required bool incerto,
+          Future<Pagina<Comentario>> Function()? respostas}) =>
+      Comentario(autor, texto, quando,
+          incerto: incerto,
+          curtidas: curtidas,
+          foto: foto,
+          doCanal: doCanal,
+          tokenDasRespostas: tokenDasRespostas,
+          respostas: respostas);
 }
 
 /// Tudo que não é tocar: busca, sugestões, relacionados, canal e comentários.

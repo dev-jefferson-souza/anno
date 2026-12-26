@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:convert';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt;
@@ -46,6 +49,30 @@ class _EmPortugues extends yt.YoutubeHttpClient {
     }
   }
 
+  /// Respostas inteiras, à espera de quem pediu.
+  final _cruas = <int, Uint8List>{};
+  int _numero = 0;
+
+  /// A biblioteca abriria aqui mesmo um JSON de centenas de KB, travando a
+  /// rolagem. Entrega a ela só um número, e o texto é lido em outra linha.
+  @override
+  Future<http.Response> post(Uri url,
+      {Map<String, String>? headers,
+      Object? body,
+      Encoding? encoding,
+      bool validate = false}) async {
+    final r = await super.post(url,
+        headers: headers, body: body, encoding: encoding, validate: validate);
+    if (r.statusCode != 200) return r;
+    final n = ++_numero;
+    _cruas[n] = r.bodyBytes;
+    return http.Response('{"$_marca":$n}', 200, request: r.request);
+  }
+
+  static const _marca = 'annoResposta';
+
+  Uint8List? retirar(Json resposta) => _cruas.remove(resposta[_marca]);
+
   EmDescanso _recusou() {
     final e = _descanso.recusou();
     anotar('O YouTube pediu calma. Sem pedidos por ${e.falta.inSeconds} s');
@@ -58,7 +85,7 @@ class CatalogoYoutube implements Catalogo {
   late final _yt = yt.YoutubeExplode(httpClient: _http);
 
   /// Páginas já abertas. Servem a relacionados, comentários e data.
-  final _paginas = <String, Future<Json>>{};
+  final _paginas = <String, Future<PaginaDoVideo>>{};
 
   /// Identificador de sessão devolvido pelo próprio YouTube. Reenviar evita
   /// parecer um cliente novo a cada pedido.
@@ -73,10 +100,13 @@ class CatalogoYoutube implements Catalogo {
   Future<Pagina<ItemVideo>> buscar(String termo, Periodo periodo,
       {Ordem ordem = Ordem.relevancia}) async {
     final relogio = Stopwatch()..start();
-    final resposta = await _pedir({
-      'query': periodo.aplicarNaBusca(termo),
-      'params': _filtro(ordem),
-    }, acao: 'search');
+    final resposta = await _pedir(
+        lerBusca,
+        {
+          'query': periodo.aplicarNaBusca(termo),
+          'params': _filtro(ordem),
+        },
+        acao: 'search');
     final p = _paginaDeBusca(resposta, periodo);
     anotar('Busca "$termo", ${periodo.rotulo}: ${p.itens.length} em '
         '${relogio.elapsedMilliseconds} ms');
@@ -87,7 +117,7 @@ class CatalogoYoutube implements Catalogo {
   Future<Pagina<ItemVideo>> continuarBusca(
       String continuacao, Periodo periodo) async {
     final resposta =
-        await _pedir({'continuation': continuacao}, acao: 'search');
+        await _pedir(lerBusca, {'continuation': continuacao}, acao: 'search');
     return _paginaDeBusca(resposta, periodo);
   }
 
@@ -98,9 +128,9 @@ class CatalogoYoutube implements Catalogo {
         Ordem.longos => 'EgIYAg==',
       };
 
-  Pagina<ItemVideo> _paginaDeBusca(Json resposta, Periodo periodo) {
+  Pagina<ItemVideo> _paginaDeBusca(
+      ({List<ItemVideo> itens, String? proxima}) lido, Periodo periodo) {
     final agora = DateTime.now();
-    final lido = lerBusca(resposta);
     final proxima = lido.proxima;
     return Pagina(
       [
@@ -157,7 +187,7 @@ class CatalogoYoutube implements Catalogo {
     if (periodo.somente) return const [];
     final agora = DateTime.now();
     return [
-      for (final v in lerRelacionados(await _abrir(item.id)))
+      for (final v in (await _abrir(item.id)).relacionados)
         if (periodo.decidir(v.dataTexto, agora) == Decisao.dentro) v,
     ];
   }
@@ -167,21 +197,23 @@ class CatalogoYoutube implements Catalogo {
       String id, String nome, Periodo periodo) async {
     // A lista do canal vem do mais novo para o mais velho, longe demais do
     // ano escolhido. A busca dentro do canal aceita as datas.
-    final r = await _pedir({
-      'browseId': id,
-      'params': _buscaNoCanal,
-      'query': periodo.aplicarNaBusca('').trim(),
-    }, acao: 'browse');
+    final r = await _pedir(
+        lerBuscaNoCanal,
+        {
+          'browseId': id,
+          'params': _buscaNoCanal,
+          'query': periodo.aplicarNaBusca('').trim(),
+        },
+        acao: 'browse');
     return _doCanal(r, id, nome, periodo);
   }
 
   /// Abre o canal já na aba de busca.
   static const _buscaNoCanal = 'EgZzZWFyY2jyBgQKAloA';
 
-  Pagina<ItemVideo> _doCanal(
-      Json resposta, String id, String nome, Periodo periodo) {
+  Pagina<ItemVideo> _doCanal(({List<ItemVideo> itens, String? proxima}) r,
+      String id, String nome, Periodo periodo) {
     final agora = DateTime.now();
-    final r = lerBuscaNoCanal(resposta);
     final proxima = r.proxima;
     anotar('Canal $nome, ${periodo.rotulo}: ${r.itens.length} vídeos');
     return Pagina(
@@ -193,7 +225,8 @@ class CatalogoYoutube implements Catalogo {
       proxima == null
           ? null
           : () async => _doCanal(
-              await _pedir({'continuation': proxima}, acao: 'browse'),
+              await _pedir(lerBuscaNoCanal, {'continuation': proxima},
+                  acao: 'browse'),
               id,
               nome,
               periodo),
@@ -203,28 +236,33 @@ class CatalogoYoutube implements Catalogo {
 
   @override
   Future<({String id, String nome})?> donoDe(ItemVideo item) async =>
-      lerDono(await _abrir(item.id));
+      (await _abrir(item.id)).dono;
 
   /// Abre o canal em "Sobre". O país vem num segundo pedaço.
   static const _sobreOCanal = 'EgVhYm91dPIGBAoCEgA%3D';
 
   @override
   Future<String> paisDoCanal(String canalId) async {
-    final pagina = await _pedir({'browseId': canalId, 'params': _sobreOCanal},
+    final (:pais, :continuacoes) = await _pedir(
+        _lerSobre, {'browseId': canalId, 'params': _sobreOCanal},
         acao: 'browse');
-    final direto = lerPais(pagina);
-    if (direto != null) return direto;
+    if (pais != null) return pais;
     // Outras listas do canal também têm continuação. A do "Sobre" é a última.
-    final sobre = lerContinuacoes(pagina).lastOrNull;
+    final sobre = continuacoes.lastOrNull;
     if (sobre == null) return '';
-    return lerPais(await _pedir({'continuation': sobre}, acao: 'browse')) ?? '';
+    final segunda =
+        await _pedir(_lerSobre, {'continuation': sobre}, acao: 'browse');
+    return segunda.pais ?? '';
   }
+
+  static ({String? pais, List<String> continuacoes}) _lerSobre(Json r) =>
+      (pais: lerPais(r), continuacoes: lerContinuacoes(r));
 
   @override
   Future<Pagina<Comentario>> comentarios(
       ItemVideo item, Periodo periodo) async {
     // O leitor da biblioteca parou no formato antigo. Este lê o atual.
-    final inicio = enderecoDosComentarios(await _abrir(item.id));
+    final inicio = (await _abrir(item.id)).comentarios;
     if (inicio == null) {
       anotar('Comentários de ${item.id}: desativados ou não encontrados');
       return const Pagina([]);
@@ -238,17 +276,13 @@ class CatalogoYoutube implements Catalogo {
     var lidos = 0;
     String? proxima = endereco;
     for (var i = 0; i < _levasPorVez && proxima != null; i++) {
-      final leva = lerComentarios(await _pedir({'continuation': proxima}));
+      final leva = await _pedir(lerComentarios, {'continuation': proxima});
       lidos += leva.itens.length;
       for (final c in leva.itens) {
-        // O YouTube só diz "há 8 anos". Entra primeiro o que quase com
-        // certeza é da época; o que encosta na virada só completa.
-        final chance = periodo.chance(c.quando, DateTime.now());
-        if (chance <= 0) continue;
-        final certo = chance >= .5;
-        (certo ? bons : quase).add(Comentario(
-            c.autor, c.texto, dataEmPortugues(c.quando) ?? c.quando,
-            incerto: !certo));
+        // Entra primeiro o que quase com certeza é da época; o que encosta na
+        // virada só completa.
+        final x = _daEpoca(c, periodo);
+        if (x != null) (x.incerto ? quase : bons).add(x);
       }
       proxima = leva.proxima;
       if (bons.length >= 12) break;
@@ -260,18 +294,45 @@ class CatalogoYoutube implements Catalogo {
     return Pagina(todos, resto == null ? null : () => _levas(resto, periodo));
   }
 
+  /// O YouTube só diz "há 8 anos". `null` é de fora do período.
+  Comentario? _daEpoca(Comentario c, Periodo periodo) {
+    final chance = periodo.chance(c.quando, DateTime.now());
+    if (chance <= 0) return null;
+    final token = c.tokenDasRespostas;
+    return c.comData(
+      dataEmPortugues(c.quando) ?? c.quando,
+      incerto: chance < .5,
+      respostas: token == null ? null : () => _respostas(token, periodo),
+    );
+  }
+
+  Future<Pagina<Comentario>> _respostas(String token, Periodo periodo) async {
+    final leva = await _pedir(lerRespostas, {'continuation': token});
+    final proxima = leva.proxima;
+    return Pagina(
+      [
+        for (final c in leva.itens)
+          if (_daEpoca(c, periodo) case final x?) x
+      ],
+      proxima == null ? null : () => _respostas(proxima, periodo),
+    );
+  }
+
   /// O que fica em volta do vídeo: relacionados e comentários. É bem mais
   /// leve que a página inteira.
-  Future<Json> _abrir(String id) {
+  Future<PaginaDoVideo> _abrir(String id) {
     if (_paginas.length > 12) _paginas.remove(_paginas.keys.first);
-    return _paginas[id] ??= _pedir({'videoId': id}).then<Json>((v) => v,
-        onError: (Object e, StackTrace s) {
+    return _paginas[id] ??= _pedir(lerPaginaDoVideo, {'videoId': id})
+        .then<PaginaDoVideo>((v) => v, onError: (Object e, StackTrace s) {
       _paginas.remove(id);
       Error.throwWithStackTrace(e, s);
     });
   }
 
-  Future<Json> _pedir(Json dados, {String acao = 'next'}) async {
+  /// Pede e lê. A leitura acontece em outra linha de execução, então [ler]
+  /// precisa ser uma função solta, sem nada desta classe.
+  Future<T> _pedir<T>(T Function(Json) ler, Json dados,
+      {String acao = 'next'}) async {
     final resposta = await _naFila(() => _http.sendPost(
           acao,
           {
@@ -292,8 +353,23 @@ class CatalogoYoutube implements Catalogo {
             if (_visitorData != null) 'X-Goog-Visitor-Id': _visitorData!,
           },
         ));
-    final visitor = pegar(resposta, const ['responseContext', 'visitorData']);
-    if (visitor is String && visitor.isNotEmpty) _visitorData ??= visitor;
-    return resposta;
+    final crua = _http.retirar(resposta);
+    final (lido, visitor) = crua == null
+        ? (ler(resposta), _visitante(resposta))
+        : await _lerFora(crua, ler);
+    if (visitor != null) _visitorData ??= visitor;
+    return lido;
   }
+
+  static String? _visitante(Json r) {
+    final v = pegar(r, const ['responseContext', 'visitorData']);
+    return v is String && v.isNotEmpty ? v : null;
+  }
+
+  static Future<(T, String?)> _lerFora<T>(
+          Uint8List crua, T Function(Json) ler) =>
+      Isolate.run(() {
+        final r = jsonDecode(utf8.decode(crua)) as Json;
+        return (ler(r), _visitante(r));
+      });
 }

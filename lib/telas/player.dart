@@ -16,6 +16,7 @@ import '../estado/anno.dart';
 import '../estado/listas.dart';
 import '../player/reprodutor.dart';
 import '../tema/tema.dart';
+import 'comentarios.dart';
 import 'player_audio.dart';
 import 'tela_cheia.dart';
 
@@ -127,6 +128,20 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
                         ativa: _comentarios,
                         discreta: true,
                         onTap: () => setState(() => _comentarios = true)),
+                    const Spacer(),
+                    TrocaAnimada(
+                      chave: _comentarios,
+                      child: _comentarios
+                          ? BotaoRedondo(
+                              icone: Icons.open_in_full_rounded,
+                              rotulo: 'Comentários em tela cheia',
+                              lado: 40,
+                              tamanho: 20,
+                              fundo: c.escolhaDiscreta,
+                              onTap: () => unawaited(
+                                  abrirComentarios(context, v, _lidos!)))
+                          : const SizedBox(height: 40),
+                    ),
                   ]),
                 ),
                 Expanded(child: _lista(v, r)),
@@ -190,7 +205,7 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
           child: TrocaAnimada(
             chave: '${v.id} $_comentarios',
             child: _comentarios
-                ? _Comentarios(v, _lidos!)
+                ? ListaDeComentarios(v, _lidos!)
                 : _ASeguir(_relacionados!),
           ),
         ),
@@ -304,129 +319,6 @@ class _ASeguir extends StatelessWidget {
                 const Aviso('Nada na fila.'),
             ]);
       },
-    );
-  }
-}
-
-class _Comentarios extends StatelessWidget {
-  const _Comentarios(this.v, this.lista);
-
-  final ItemVideo v;
-  final ListaPaginada<Comentario> lista;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Cores.de(context);
-    lista.garantir();
-    return ListenableBuilder(
-      listenable: lista,
-      builder: (context, _) => ListView(
-          padding: const EdgeInsets.only(top: 4, bottom: 30),
-          children: [
-            if (lista.itens.any((x) => x.incerto))
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 2, 24, 6),
-                child: Text(
-                    'O YouTube só informa o ano aproximado. Alguns podem ser '
-                    'do ano seguinte.',
-                    style: Letras.detalhe.copyWith(color: c.textoSuave)),
-              ),
-            for (final (i, x) in lista.itens.indexed)
-              Aparece(
-                key: ValueKey('${x.autor}${x.texto}'),
-                memoria: lista.memoria,
-                chave: '${x.autor}${x.texto}',
-                ordem: i % 20,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 9),
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _Inicial(x.autor),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                    x.quando.isEmpty
-                                        ? x.autor
-                                        : '${x.autor}, ${x.quando}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Letras.detalhe
-                                        .copyWith(color: c.textoSuave)),
-                                const SizedBox(height: 2),
-                                Text(x.texto,
-                                    style: const TextStyle(
-                                        fontSize: 15, height: 1.35)),
-                              ]),
-                        ),
-                      ]),
-                ),
-              ),
-            if (lista.carregando)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-            if (lista.erro != null)
-              Aviso(erroAmigavel(lista.erro!),
-                  acao: 'Tentar de novo', aoAgir: lista.recarregar),
-            if (lista.vazia && !lista.temMais)
-              const Aviso('Não achei comentários desse período.'),
-            if (!lista.carregando && lista.comecou)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  if (lista.temMais)
-                    Etiqueta(
-                        texto: 'Carregar mais',
-                        ativa: false,
-                        onTap: lista.mais),
-                  Etiqueta(
-                      texto: 'Comentar no YouTube',
-                      ativa: false,
-                      onTap: () => abrirNoYoutube(v.id)),
-                ]),
-              ),
-          ]),
-    );
-  }
-}
-
-class _Inicial extends StatelessWidget {
-  const _Inicial(this.nome);
-
-  final String nome;
-
-  static const _cores = [
-    Color(0xFF7A3B4E),
-    Color(0xFF2F5B70),
-    Color(0xFF4D5A2E),
-    Color(0xFF6B4A23),
-    Color(0xFF514080),
-    Color(0xFF2C6156),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final limpo = nome.replaceFirst('@', '').trim();
-    return ExcludeSemantics(
-      child: Container(
-        width: 34,
-        height: 34,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: _cores[nome.hashCode.abs() % _cores.length]),
-        child: Text(limpo.isEmpty ? '?' : limpo.characters.first.toUpperCase(),
-            style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w600)),
-      ),
     );
   }
 }

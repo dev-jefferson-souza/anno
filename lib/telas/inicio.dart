@@ -318,6 +318,9 @@ class _ParaOuvir extends StatelessWidget {
           SizedBox(
             height: 246,
             child: ListView.separated(
+              // Sem chave própria, dividiria a posição guardada com a lista da
+              // tela e voltaria rolada até o fim.
+              key: PageStorageKey('ouvir ${identityHashCode(lista)}'),
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
               padding: const EdgeInsets.symmetric(horizontal: Medidas.margem),

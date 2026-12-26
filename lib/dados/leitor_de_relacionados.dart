@@ -232,3 +232,16 @@ List<String> lerContinuacoes(Object? x) {
   ler(x);
   return saida.toList();
 }
+
+/// O que interessa da página de um vídeo.
+typedef PaginaDoVideo = ({
+  List<ItemVideo> relacionados,
+  String? comentarios,
+  ({String id, String nome})? dono,
+});
+
+PaginaDoVideo lerPaginaDoVideo(Json r) => (
+      relacionados: lerRelacionados(r),
+      comentarios: enderecoDosComentarios(r),
+      dono: lerDono(r),
+    );
