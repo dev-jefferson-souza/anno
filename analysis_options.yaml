@@ -1,1 +1,7 @@
 include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # O Flutter está movendo o Material para um pacote à parte. Trocar quando
+    # as bibliotecas de player acompanharem.
+    deprecated_member_use: ignore

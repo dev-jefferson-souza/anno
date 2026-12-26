@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import '../componentes/basicos.dart';
 import '../componentes/capa.dart';
-import '../componentes/dock.dart';
 import '../componentes/lista.dart';
 import '../componentes/movimento.dart';
 import '../componentes/video.dart';

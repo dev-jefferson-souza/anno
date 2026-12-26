@@ -86,21 +86,21 @@ class CatalogoFalso implements Catalogo {
 
 class ReprodutorFalso implements Reprodutor {
   @override
-  final atual = ValueNotifier<ItemVideo?>(null);
+  final ValueNotifier<ItemVideo?> atual = ValueNotifier(null);
   @override
-  final fila = ValueNotifier<List<ItemVideo>>(const []);
+  final ValueNotifier<List<ItemVideo>> fila = ValueNotifier(const []);
   @override
-  final modo = ValueNotifier(Modo.audio);
+  final ValueNotifier<Modo> modo = ValueNotifier(Modo.audio);
   @override
-  final tocando = ValueNotifier(false);
+  final ValueNotifier<bool> tocando = ValueNotifier(false);
   @override
-  final carregando = ValueNotifier(false);
+  final ValueNotifier<bool> carregando = ValueNotifier(false);
   @override
-  final posicao = ValueNotifier(const Duration(seconds: 46));
+  final ValueNotifier<Duration> posicao = ValueNotifier(const Duration(seconds: 46));
   @override
-  final duracao = ValueNotifier(const Duration(seconds: 119));
+  final ValueNotifier<Duration> duracao = ValueNotifier(const Duration(seconds: 119));
   @override
-  final erro = ValueNotifier<String?>(null);
+  final ValueNotifier<String?> erro = ValueNotifier(null);
 
   @override
   Future<void> tocar(ItemVideo item, List<ItemVideo> fila, {Modo? modo}) async {

@@ -26,21 +26,21 @@ class Tocador extends BaseAudioHandler
   late final imagemDoPlayer = VideoController(player);
 
   @override
-  final modo = ValueNotifier(Modo.audio);
+  final ValueNotifier<Modo> modo = ValueNotifier(Modo.audio);
   @override
-  final atual = ValueNotifier<ItemVideo?>(null);
+  final ValueNotifier<ItemVideo?> atual = ValueNotifier(null);
   @override
-  final fila = ValueNotifier<List<ItemVideo>>(const []);
+  final ValueNotifier<List<ItemVideo>> fila = ValueNotifier(const []);
   @override
-  final carregando = ValueNotifier(false);
+  final ValueNotifier<bool> carregando = ValueNotifier(false);
   @override
-  final erro = ValueNotifier<String?>(null);
+  final ValueNotifier<String?> erro = ValueNotifier(null);
   @override
-  final tocando = ValueNotifier(false);
+  final ValueNotifier<bool> tocando = ValueNotifier(false);
   @override
-  final posicao = ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> posicao = ValueNotifier(Duration.zero);
   @override
-  final duracao = ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> duracao = ValueNotifier(Duration.zero);
 
   /// Avisa quando algo novo começa, para o histórico.
   void Function(ItemVideo item)? aoTocar;

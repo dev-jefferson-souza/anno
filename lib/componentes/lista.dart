@@ -29,8 +29,8 @@ class SliverDeVideos extends StatelessWidget {
                     acao: 'Tentar de novo', aoAgir: lista.recarregar)
                 : lista.vazia
                     ? Aviso(vazio)
-                    : const Column(children: [
-                        for (var i = 0; i < 6; i++) LinhaCarregando()
+                    : Column(children: [
+                        for (var i = 0; i < 6; i++) const LinhaCarregando()
                       ]),
           );
         }
