@@ -10,6 +10,16 @@ import 'listas.dart';
 /// Canal aberto por cima das abas.
 typedef CanalAberto = ({String id, String nome});
 
+/// As partes de "Sua lista".
+enum SecaoDaLista {
+  favoritos('Favoritos'),
+  playlists('Playlists'),
+  historico('Histórico');
+
+  const SecaoDaLista(this.nome);
+  final String nome;
+}
+
 /// Tudo que as telas usam, num lugar só.
 class Anno {
   Anno({
@@ -31,6 +41,9 @@ class Anno {
   late final EstadoDoInicio inicio;
 
   final aba = ValueNotifier(0);
+
+  /// Fica aqui para voltar de uma playlist ao mesmo lugar.
+  SecaoDaLista secao = SecaoDaLista.favoritos;
   final canal = ValueNotifier<CanalAberto?>(null);
 
   /// Id da playlist aberta. O canal pode abrir por cima dela.

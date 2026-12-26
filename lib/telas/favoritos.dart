@@ -7,15 +7,6 @@ import '../estado/anno.dart';
 import '../tema/tema.dart';
 import 'playlists.dart';
 
-enum _Aba {
-  favoritos('Favoritos'),
-  playlists('Playlists'),
-  historico('Histórico');
-
-  const _Aba(this.nome);
-  final String nome;
-}
-
 class TelaDeFavoritos extends StatefulWidget {
   const TelaDeFavoritos({super.key});
 
@@ -24,7 +15,7 @@ class TelaDeFavoritos extends StatefulWidget {
 }
 
 class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
-  _Aba _aba = _Aba.favoritos;
+  
   final _memoria = <Object>{};
 
   @override
@@ -34,7 +25,7 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
     return ListenableBuilder(
       listenable: b,
       builder: (context, _) {
-        final historico = _aba == _Aba.historico;
+        final historico = anno.secao == SecaoDaLista.historico;
         final itens = historico ? b.historico : b.favoritos;
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(height: MediaQuery.paddingOf(context).top + 14),
@@ -48,12 +39,12 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(Medidas.margem, 10, 12, 8),
               child: Row(children: [
-                for (final a in _Aba.values) ...[
+                for (final a in SecaoDaLista.values) ...[
                   if (a.index > 0) const SizedBox(width: 8),
                   Etiqueta(
                       texto: a.nome,
-                      ativa: a == _aba,
-                      onTap: () => setState(() => _aba = a)),
+                      ativa: a == anno.secao,
+                      onTap: () => setState(() => anno.secao = a)),
                 ],
                 const Spacer(),
                 if (historico && b.historico.isNotEmpty)
@@ -68,8 +59,8 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
           ),
           Expanded(
             child: TrocaAnimada(
-              chave: '$_aba ${itens.isEmpty}',
-              child: _aba == _Aba.playlists
+              chave: '${anno.secao} ${itens.isEmpty}',
+              child: anno.secao == SecaoDaLista.playlists
                   ? const ListaDePlaylists()
                   : itens.isEmpty
                       ? Align(
@@ -85,7 +76,7 @@ class _TelaDeFavoritosState extends State<TelaDeFavoritos> {
                           itemBuilder: (context, i) => Aparece(
                             key: ValueKey(itens[i].id),
                             memoria: _memoria,
-                            chave: '$_aba ${itens[i].id}',
+                            chave: '${anno.secao} ${itens[i].id}',
                             ordem: i,
                             child: LinhaDeVideo(itens[i],
                                 onTap: () => anno.tocar(itens[i], itens)),
