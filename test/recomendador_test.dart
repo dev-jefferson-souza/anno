@@ -520,6 +520,34 @@ void main() {
       expect(eco.termos.length, 1);
     });
   });
+
+  group('mais vistos', () {
+    test('a ordem vale na lista toda, mesmo com várias buscas', () async {
+      final c = _PorVistas();
+      final r = Recomendador(c, await biblioteca());
+      var p = await r.maisVistos(categoriasPadrao[1], so);
+      final todos = [...p.itens];
+      while (p.proxima != null) {
+        p = await p.proxima!();
+        todos.addAll(p.itens);
+      }
+      final vistas = [for (final v in todos) v.visualizacoes!];
+      expect(vistas, [...vistas]..sort((a, b) => b.compareTo(a)));
+      expect(vistas.length, greaterThan(20));
+      expect(vistas.toSet().length, vistas.length);
+      expect(c.ordens, {Ordem.maisVistos});
+      expect(c.termos.length, lessThanOrEqualTo(7));
+    });
+
+    test('pausa do YouTube: avisa e continua do mesmo ponto', () async {
+      final c = _PorVistas()..falha = EmDescanso(const Duration(minutes: 1));
+      final r = Recomendador(c, await biblioteca());
+      await expectLater(
+          r.maisVistos(categoriasPadrao[1], so), throwsA(isA<EmDescanso>()));
+      c.falha = null;
+      expect((await r.maisVistos(categoriasPadrao[1], so)).itens, isNotEmpty);
+    });
+  });
 }
 
 class _ComContinuacao extends CatalogoFalso {
@@ -573,32 +601,4 @@ class _ContadorLento extends CatalogoFalso {
     canaisPedidos++;
     return Pagina([v('Do canal', nome)]);
   }
-
-  group('mais vistos', () {
-    test('a ordem vale na lista toda, mesmo com várias buscas', () async {
-      final c = _PorVistas();
-      final r = Recomendador(c, await biblioteca());
-      var p = await r.maisVistos(categoriasPadrao[1], so);
-      final todos = [...p.itens];
-      while (p.proxima != null) {
-        p = await p.proxima!();
-        todos.addAll(p.itens);
-      }
-      final vistas = [for (final v in todos) v.visualizacoes!];
-      expect(vistas, [...vistas]..sort((a, b) => b.compareTo(a)));
-      expect(vistas.length, greaterThan(20));
-      expect(vistas.toSet().length, vistas.length);
-      expect(c.ordens, {Ordem.maisVistos});
-      expect(c.termos.length, lessThanOrEqualTo(7));
-    });
-
-    test('pausa do YouTube: avisa e continua do mesmo ponto', () async {
-      final c = _PorVistas()..falha = EmDescanso(const Duration(minutes: 1));
-      final r = Recomendador(c, await biblioteca());
-      await expectLater(
-          r.maisVistos(categoriasPadrao[1], so), throwsA(isA<EmDescanso>()));
-      c.falha = null;
-      expect((await r.maisVistos(categoriasPadrao[1], so)).itens, isNotEmpty);
-    });
-  });
 }
