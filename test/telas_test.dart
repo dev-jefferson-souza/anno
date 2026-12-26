@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:videos/componentes/toque_duplo.dart';
 import 'package:videos/dados/filtro_ano.dart';
 import 'package:videos/dados/fonte_de_videos.dart';
 import 'package:videos/estado/guardado.dart';
@@ -86,6 +87,51 @@ void main() {
     final b = await Bancada.montar(t);
     await b.tocarEm(find.textContaining('GTA V').first);
     expect(b.reprodutor.modo.value, Modo.video);
+  });
+
+  testWidgets('toque duplo adianta, volta e soma os seguidos', (t) async {
+    final b = await Bancada.montar(t);
+    await b.tocarEm(find.textContaining('GTA V').first);
+    if (find.byType(ToqueDuplo).evaluate().isEmpty) {
+      await b.tocarEm(find.textContaining('GTA V').last);
+    }
+    Future<void> toques(int quantos, double lado) async {
+      final area = t.getRect(find.byType(ToqueDuplo));
+      final ponto = Offset(area.left + area.width * lado, area.center.dy);
+      for (var i = 0; i < quantos; i++) {
+        await t.tapAt(ponto);
+        await t.pump(const Duration(milliseconds: 90));
+      }
+    }
+
+    int segundos() => b.reprodutor.posicao.value.inSeconds;
+    expect(segundos(), 46);
+    await toques(1, .75);
+    await b.assentar();
+    expect(segundos(), 46, reason: 'um toque só não pula');
+    await toques(2, .75);
+    expect(segundos(), 56);
+    await toques(2, .75);
+    expect(segundos(), 76);
+    await t.pump(const Duration(milliseconds: 250));
+    expect(find.text('30 s'), findsWidgets);
+    await b.foto('toque_duplo');
+    await b.assentar();
+    await toques(2, .25);
+    expect(segundos(), 66);
+    await b.assentar();
+    // Não passa do fim nem do começo.
+    await toques(9, .75);
+    expect(segundos(), 118);
+    await b.assentar();
+
+    await b.tocarEm(find.bySemanticsLabel('Tela cheia'));
+    await toques(2, .25);
+    expect(segundos(), 108);
+    await t.pump(const Duration(milliseconds: 250));
+    await b.foto('toque_duplo_cheia');
+    await b.assentar();
+    expect(find.bySemanticsLabel('Sair da tela cheia'), findsOneWidget);
   });
 
   testWidgets('busca com sugestões e resultado', (t) async {
