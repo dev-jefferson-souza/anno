@@ -122,18 +122,25 @@ ListaPaginada<ItemVideo> listaDeVideos(
 
 /// O que o Início mostra. Refaz tudo quando o período muda.
 class EstadoDoInicio extends ChangeNotifier {
-  EstadoDoInicio(this._recomendador, this._ajustes, this._biblioteca)
-      : _periodo = _ajustes.periodo {
+  EstadoDoInicio(this._recomendador, this._ajustes, this._biblioteca,
+      {DateTime Function()? agora})
+      : _periodo = _ajustes.periodo,
+        _sorteio = sorteioDoDia((agora ?? DateTime.now)()) {
     _ajustes.addListener(_conferir);
   }
+
+  /// Mesma semente ao longo do dia: reabrir o app aproveita o cache sem
+  /// refazer buscas. Puxar para atualizar troca na hora.
+  static int sorteioDoDia(DateTime data) =>
+      (data.year * 400 + data.month * 32 + data.day) % 1000;
 
   final Recomendador _recomendador;
   final Ajustes _ajustes;
   final Biblioteca _biblioteca;
+  final _aleatorio = Random();
   Periodo _periodo;
 
-  /// Muda a cada abertura do app, para a Home variar.
-  int _sorteio = Random().nextInt(1000);
+  int _sorteio;
 
   /// Liga na primeira vez que a pessoa atualiza.
   bool _variar = false;
@@ -158,7 +165,7 @@ class EstadoDoInicio extends ChangeNotifier {
 
   ListaPaginada<ItemVideo> _nova(Categoria c) =>
       listaDeVideos(() => _recomendador.daCategoria(c, _periodo, _sorteio,
-          porRodada: 2, minimo: c.ehMusica ? 5 : 4, variar: _variar));
+          porRodada: 1, minimo: c.ehMusica ? 5 : 4, variar: _variar));
 
   ListaPaginada<ItemVideo> maisVistos(Categoria c) => _maisVistos[c.id] ??=
       listaDeVideos(() => _recomendador.maisVistos(c, _periodo));
@@ -199,7 +206,7 @@ class EstadoDoInicio extends ChangeNotifier {
         for (final v in l.itens) v.id,
       for (final v in _recomendados?.itens ?? const <ItemVideo>[]) v.id,
     ]);
-    _sorteio = Random().nextInt(1000);
+    _sorteio = (_sorteio + 1 + _aleatorio.nextInt(999)) % 1000;
     _variar = true;
 
     var mudou = false;

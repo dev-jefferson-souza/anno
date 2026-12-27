@@ -27,6 +27,7 @@ const historicoDeVersoes = <NotaDeVersao>[
     versao: '0.4.2',
     data: 'Dezembro 2026',
     mudancas: [
+      'Menos pedidos ao YouTube ao abrir o app e aviso claro quando a rede pede verificação.',
       '"Não quero ver isso" tira o vídeo na hora, com opção de desfazer.',
     ],
   ),

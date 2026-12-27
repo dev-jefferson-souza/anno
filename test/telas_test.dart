@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:videos/componentes/basicos.dart';
 import 'package:videos/componentes/toque_duplo.dart';
+import 'package:videos/componentes/video.dart';
 import 'package:videos/dados/filtro_ano.dart';
 import 'package:videos/dados/fonte_de_videos.dart';
 import 'package:videos/dados/novidades.dart';
@@ -88,15 +89,15 @@ void main() {
 
   testWidgets('game abre em vídeo no Automático', (t) async {
     final b = await Bancada.montar(t);
-    await b.tocarEm(find.textContaining('GTA V').first);
+    await b.tocarEm(find.byType(CartaoDeDestaque));
     expect(b.reprodutor.modo.value, Modo.video);
   });
 
   testWidgets('toque duplo adianta, volta e soma os seguidos', (t) async {
     final b = await Bancada.montar(t);
-    await b.tocarEm(find.textContaining('GTA V').first);
+    await b.tocarEm(find.byType(CartaoDeDestaque));
     if (find.byType(ToqueDuplo).evaluate().isEmpty) {
-      await b.tocarEm(find.textContaining('GTA V').last);
+      await b.tocarEm(find.text(b.reprodutor.atual.value!.titulo).last);
     }
     Future<void> toques(int quantos, double lado) async {
       final area = t.getRect(find.byType(ToqueDuplo));
@@ -655,9 +656,23 @@ void main() {
     expect(find.text('Outra versão'), findsNothing);
     expect(find.text('Abrir no YouTube'), findsOneWidget);
 
+    // Bloqueio temporário por rede/bot avisa claramente sem "Outra versão".
+    b.reprodutor
+      ..restritoPorIdade.value = false
+      ..verificacaoDeBot.value = true
+      ..erro.value = 'O YouTube pediu verificação nesta rede.';
+    await b.assentar();
+    expect(
+        find.text('O YouTube pediu verificação nesta rede. '
+            'Troque de Wi-Fi ou tente depois.'),
+        findsOneWidget);
+    expect(find.text('Outra versão'), findsNothing);
+    expect(find.text('Abrir no YouTube'), findsOneWidget);
+
     // Erro comum mantém a mensagem antiga, sem "Outra versão".
     b.reprodutor
       ..restritoPorIdade.value = false
+      ..verificacaoDeBot.value = false
       ..erro.value = 'SocketException: sem rede';
     await b.assentar();
     expect(find.text('Não consegui tocar este.'), findsOneWidget);

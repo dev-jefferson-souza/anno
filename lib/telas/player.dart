@@ -312,11 +312,12 @@ class _Controles extends StatelessWidget {
           ),
         ]),
         ListenableBuilder(
-          listenable: Listenable.merge([r.erro, r.restritoPorIdade]),
+          listenable: Listenable.merge(
+              [r.erro, r.restritoPorIdade, r.verificacaoDeBot]),
           builder: (context, _) {
             final e = r.erro.value;
             if (e == null) return const SizedBox.shrink();
-            if (!r.restritoPorIdade.value) {
+            if (!r.restritoPorIdade.value && !r.verificacaoDeBot.value) {
               return Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Row(children: [
@@ -330,6 +331,10 @@ class _Controles extends StatelessWidget {
                 ]),
               );
             }
+            final aviso = r.verificacaoDeBot.value
+                ? 'O YouTube pediu verificação nesta rede. '
+                    'Troque de Wi-Fi ou tente depois.'
+                : 'Este vídeo é restrito por idade.';
             return Padding(
               padding: const EdgeInsets.only(top: 10),
               child: SizedBox(
@@ -337,11 +342,11 @@ class _Controles extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Este vídeo é restrito por idade.',
+                    Text(aviso,
                         style: Letras.detalhe.copyWith(color: c.destaque)),
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 6, children: [
-                      if (pareceMusica(v))
+                      if (r.restritoPorIdade.value && pareceMusica(v))
                         Etiqueta(
                             texto: 'Outra versão',
                             ativa: false,

@@ -122,6 +122,18 @@ bool ehRestritoPorIdade(Object erro) =>
     erro is VideoRestritoPorIdade ||
     '$erro'.toLowerCase().contains('confirm your age');
 
+/// O YouTube pediu verificação de bot nesta rede/IP.
+class VerificacaoDeBot implements Exception {
+  const VerificacaoDeBot();
+
+  @override
+  String toString() => 'O YouTube pediu verificação nesta rede.';
+}
+
+/// Reconhece o bloqueio de bot por IP, sem confundir com restrição por idade.
+bool ehVerificacaoDeBot(Object erro) =>
+    erro is VerificacaoDeBot || '$erro'.toLowerCase().contains('not a bot');
+
 /// Única porta para o YouTube. Nenhuma tela conhece a biblioteca por trás.
 abstract class FonteDeVideos {
   Future<List<ItemVideo>> buscar(String termo, Periodo periodo);

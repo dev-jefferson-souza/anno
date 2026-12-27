@@ -144,11 +144,11 @@ class CatalogoYoutube implements Catalogo {
     );
   }
 
-  // ---- Poucos pedidos por vez, para o YouTube não estranhar
+  // ---- Um pedido por vez, espaçado, para o YouTube não estranhar
 
-  static const _aoMesmoTempo = 2;
+  static const _aoMesmoTempo = 1;
   Duration get _intervalo =>
-      Duration(milliseconds: _http.delicado ? 1500 : 350);
+      Duration(milliseconds: _http.delicado ? 1500 : 750);
   DateTime _ultimo = DateTime(0);
   int _abertos = 0;
   final _espera = Queue<Completer<void>>();

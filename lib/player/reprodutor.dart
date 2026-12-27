@@ -20,6 +20,9 @@ abstract interface class Reprodutor {
 
   /// Verdadeiro quando o erro atual é de verificação de idade no YouTube.
   ValueListenable<bool> get restritoPorIdade;
+
+  /// Verdadeiro quando o YouTube pediu verificação de bot nesta rede.
+  ValueListenable<bool> get verificacaoDeBot;
   ValueListenable<Repetir> get repetir;
   ValueListenable<double> get velocidade;
 

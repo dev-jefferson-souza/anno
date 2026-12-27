@@ -232,6 +232,7 @@ class FonteExplode implements FonteDeVideos {
 
     final ordenados = _ordenarAcessos(agora);
     Object? ultimoErro;
+    var recusasDeBot = 0;
     for (final acesso in ordenados) {
       final relogio = Stopwatch()..start();
       try {
@@ -270,8 +271,17 @@ class FonteExplode implements FonteDeVideos {
         }
         anotar('Acesso "${acesso.nome}" falhou em $id '
             '(${relogio.elapsedMilliseconds} ms): $e');
+        if (ehVerificacaoDeBot(e)) {
+          recusasDeBot++;
+          // Dois clientes seguidos pedindo verificação indicam IP marcado:
+          // insistir nos outros só prolonga o bloqueio.
+          if (recusasDeBot >= 2) {
+            throw const VerificacaoDeBot();
+          }
+        }
       }
     }
+    if (recusasDeBot > 0) throw const VerificacaoDeBot();
     throw StateError('Nenhum acesso ao YouTube funcionou. Último erro: '
         '$ultimoErro');
   }

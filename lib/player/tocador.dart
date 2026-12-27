@@ -54,6 +54,8 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
   @override
   final ValueNotifier<bool> restritoPorIdade = ValueNotifier(false);
   @override
+  final ValueNotifier<bool> verificacaoDeBot = ValueNotifier(false);
+  @override
   final ValueNotifier<bool> tocando = ValueNotifier(false);
   @override
   final ValueNotifier<Duration> posicao = ValueNotifier(Duration.zero);
@@ -183,6 +185,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     atual.value = item;
     erro.value = null;
     restritoPorIdade.value = false;
+    verificacaoDeBot.value = false;
     carregando.value = true;
     _faixas = null;
     _saltos = null;
@@ -270,6 +273,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     carregando.value = true;
     erro.value = null;
     restritoPorIdade.value = false;
+    verificacaoDeBot.value = false;
     try {
       final outra = await _buscarAlternativa(v);
       if (meu != _pedido) return false;
@@ -348,6 +352,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
     final onde = player.state.position;
     erro.value = null;
     restritoPorIdade.value = false;
+    verificacaoDeBot.value = false;
     carregando.value = true;
     try {
       await _abrir(meu, onde);
@@ -487,6 +492,7 @@ class Tocador extends BaseAudioHandler with SeekHandler implements Reprodutor {
 
   void _falhar(Object e, {bool restrito = false}) {
     restritoPorIdade.value = restrito;
+    verificacaoDeBot.value = !restrito && ehVerificacaoDeBot(e);
     erro.value = '$e';
     anotar('ERRO: $e');
     _publicar();
