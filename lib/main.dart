@@ -36,17 +36,26 @@ Future<void> main() async {
   );
   final catalogo = CatalogoYoutube();
   final ajustes = Ajustes(guardado);
-  tocador
-    ..aoTocar = biblioteca.registrar
-    ..qualidadeEscolhida.value = ajustes.qualidade
-    ..pularSemMusica = ajustes.pularSemMusica;
-  ajustes.addListener(() => tocador.pularSemMusica = ajustes.pularSemMusica);
-
-  runApp(AnnoApp(Anno(
+  final anno = Anno(
     ajustes: ajustes,
     biblioteca: biblioteca,
     catalogo: catalogo,
     catalogoDoRecomendador: CatalogoGuardado(catalogo, guardado),
     reprodutor: tocador,
-  )));
+  );
+  tocador
+    ..aoTocar = biblioteca.registrar
+    ..aoRestringirPorIdade = biblioteca.marcarRestritoPorIdade
+    ..buscarOutraVersao = (item, ignorar) {
+      return anno.recomendador.outraVersao(
+        item,
+        ajustes.periodo,
+        ignorar: ignorar,
+      );
+    }
+    ..qualidadeEscolhida.value = ajustes.qualidade
+    ..pularSemMusica = ajustes.pularSemMusica;
+  ajustes.addListener(() => tocador.pularSemMusica = ajustes.pularSemMusica);
+
+  runApp(AnnoApp(anno));
 }

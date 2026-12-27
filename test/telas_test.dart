@@ -625,4 +625,43 @@ void main() {
       expect(find.textContaining('Hollow Knight'), findsWidgets);
     });
   });
+
+  testWidgets('vídeo restrito por idade mostra aviso certo e Outra versão',
+      (t) async {
+    final b = await Bancada.montar(t);
+    await b.anno.tocar(musicas.first, musicas);
+    await b.assentar();
+    await b.tocarEm(find.text('XXXTENTACION').last);
+
+    b.reprodutor
+      ..restritoPorIdade.value = true
+      ..erro.value = 'Vídeo 0 restrito por idade.';
+    await b.assentar();
+    expect(find.text('Este vídeo é restrito por idade.'), findsOneWidget);
+    expect(find.text('Outra versão'), findsOneWidget);
+    expect(find.text('Abrir no YouTube'), findsOneWidget);
+    await b.foto('player_restrito_idade');
+
+    await b.tocarEm(find.text('Outra versão'));
+    expect(b.reprodutor.tentativasDeOutraVersao, 1);
+
+    // Em vídeo que não é música, não oferece "Outra versão".
+    await b.anno.tocar(outros.last, outros);
+    b.reprodutor
+      ..restritoPorIdade.value = true
+      ..erro.value = 'Vídeo 8 restrito por idade.';
+    await b.assentar();
+    expect(find.text('Este vídeo é restrito por idade.'), findsOneWidget);
+    expect(find.text('Outra versão'), findsNothing);
+    expect(find.text('Abrir no YouTube'), findsOneWidget);
+
+    // Erro comum mantém a mensagem antiga, sem "Outra versão".
+    b.reprodutor
+      ..restritoPorIdade.value = false
+      ..erro.value = 'SocketException: sem rede';
+    await b.assentar();
+    expect(find.text('Não consegui tocar este.'), findsOneWidget);
+    expect(find.text('Outra versão'), findsNothing);
+    expect(find.text('Abrir no YouTube'), findsOneWidget);
+  });
 }

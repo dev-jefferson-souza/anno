@@ -180,6 +180,7 @@ class Biblioteca extends ChangeNotifier {
         ],
         _buscas = _p.getStringList('buscas') ?? const [],
         _escondidos = {...?_p.getStringList('escondidos')},
+        _restritos = {...?_p.getStringList('restritosPorIdade')},
         _semPeso = {...?_p.getStringList('semPeso')},
         _gostos = {
           for (final n in _p.getStringList('gostaMais') ?? const <String>[])
@@ -194,18 +195,34 @@ class Biblioteca extends ChangeNotifier {
   List<Playlist> _playlists;
   List<String> _buscas;
   final Set<String> _escondidos;
+  final Set<String> _restritos;
   final Set<String> _semPeso;
   final Map<String, int> _gostos;
 
   static const _maximoDeHistorico = 200;
   static const _maximoDeBuscas = 12;
+  static const _maximoDeRestritos = 500;
 
   List<ItemVideo> get favoritos => _favoritos;
   List<ItemVideo> get historico => _historico;
   List<String> get buscas => _buscas;
+  Set<String> get restritosPorIdade => Set.unmodifiable(_restritos);
 
-  /// "Não quero ver isso": some das recomendações.
-  bool escondido(String id) => _escondidos.contains(id);
+  /// Vídeos que já pediram confirmação de idade. Não entram nas recomendações.
+  bool restritoPorIdade(String id) => _restritos.contains(id);
+
+  void marcarRestritoPorIdade(String id) {
+    if (!_restritos.add(id)) return;
+    while (_restritos.length > _maximoDeRestritos) {
+      _restritos.remove(_restritos.first);
+    }
+    _p.setStringList('restritosPorIdade', _restritos.toList());
+    notifyListeners();
+  }
+
+  /// "Não quero ver isso" ou vídeo restrito por idade: some das recomendações.
+  bool escondido(String id) =>
+      _escondidos.contains(id) || _restritos.contains(id);
 
   void esconder(String id) {
     _escondidos.add(id);

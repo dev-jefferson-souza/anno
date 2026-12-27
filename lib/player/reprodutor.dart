@@ -17,6 +17,9 @@ abstract interface class Reprodutor {
   ValueListenable<Duration> get posicao;
   ValueListenable<Duration> get duracao;
   ValueListenable<String?> get erro;
+
+  /// Verdadeiro quando o erro atual é de verificação de idade no YouTube.
+  ValueListenable<bool> get restritoPorIdade;
   ValueListenable<Repetir> get repetir;
   ValueListenable<double> get velocidade;
 
@@ -33,6 +36,9 @@ abstract interface class Reprodutor {
   ValueListenable<DateTime?> get dormirEm;
 
   Future<void> tocar(ItemVideo item, List<ItemVideo> fila, {Modo? modo});
+
+  /// Cancela o pulo automático e tenta achar outra versão pública da música.
+  Future<bool> tentarOutraVersao();
 
   /// Põe no fim da fila o que ainda não está nela.
   void completarFila(List<ItemVideo> itens);

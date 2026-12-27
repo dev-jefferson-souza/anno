@@ -57,21 +57,14 @@ class _TelaDoPlayerState extends State<TelaDoPlayer> {
   ListaPaginada<Comentario>? _lidos;
 
   void _preparar(Anno anno, ItemVideo v) {
-    if (_id == v.id) return;
+    final rel = anno.relacionadosDe(v);
+    if (_id == v.id && identical(_relacionados, rel)) return;
     _id = v.id;
     _rolou = false;
-    final p = anno.ajustes.periodo;
-    _relacionados = listaDeVideos(() async {
-      final r = await anno.recomendador.emSequencia(v, p);
-      // Mantém a música tocando quando a fila acaba.
-      if (anno.reprodutor.atual.value?.id == v.id &&
-          proximos(anno.reprodutor).length < 3) {
-        anno.reprodutor.completarFila(r.itens.take(8).toList());
-      }
-      return r;
-    });
+    _relacionados = rel;
     _lidos = ListaPaginada(
-        () => anno.catalogo.comentarios(v, p), (c) => '${c.autor}${c.texto}');
+        () => anno.catalogo.comentarios(v, anno.ajustes.periodo),
+        (c) => '${c.autor}${c.texto}');
   }
 
   @override
@@ -318,21 +311,51 @@ class _Controles extends StatelessWidget {
             },
           ),
         ]),
-        ValueListenableBuilder(
-          valueListenable: r.erro,
-          builder: (context, e, _) => e == null
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Row(children: [
-                    Expanded(
-                        child: Text('Não consegui tocar este.',
-                            style: Letras.detalhe.copyWith(color: c.destaque))),
-                    Etiqueta(
-                        texto: 'Abrir no YouTube',
-                        ativa: false,
-                        onTap: () => abrirNoYoutube(v.id)),
-                  ])),
+        ListenableBuilder(
+          listenable: Listenable.merge([r.erro, r.restritoPorIdade]),
+          builder: (context, _) {
+            final e = r.erro.value;
+            if (e == null) return const SizedBox.shrink();
+            if (!r.restritoPorIdade.value) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(children: [
+                  Expanded(
+                      child: Text('Não consegui tocar este.',
+                          style: Letras.detalhe.copyWith(color: c.destaque))),
+                  Etiqueta(
+                      texto: 'Abrir no YouTube',
+                      ativa: false,
+                      onTap: () => abrirNoYoutube(v.id)),
+                ]),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Este vídeo é restrito por idade.',
+                        style: Letras.detalhe.copyWith(color: c.destaque)),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 6, children: [
+                      if (pareceMusica(v))
+                        Etiqueta(
+                            texto: 'Outra versão',
+                            ativa: false,
+                            onTap: () => unawaited(r.tentarOutraVersao())),
+                      Etiqueta(
+                          texto: 'Abrir no YouTube',
+                          ativa: false,
+                          onTap: () => abrirNoYoutube(v.id)),
+                    ]),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
         SizedBox(height: baixo ? 8 : 16),
         Row(children: [

@@ -24,11 +24,19 @@ class _CacheFaixas {
   final DateTime salvoEm;
 }
 
+typedef PedirManifesto = Future<yt.StreamManifest> Function(
+  String id,
+  yt.YoutubeApiClient cliente, {
+  required bool precisaWatchPage,
+});
+
 class FonteExplode implements FonteDeVideos {
-  FonteExplode({yt.YoutubeExplode? cliente})
-      : _yt = cliente ?? yt.YoutubeExplode(jsSolver: SolucionadorQuickJs());
+  FonteExplode({yt.YoutubeExplode? cliente, PedirManifesto? pedirManifesto})
+      : _yt = cliente ?? yt.YoutubeExplode(jsSolver: SolucionadorQuickJs()),
+        _pedirManifesto = pedirManifesto;
 
   final yt.YoutubeExplode _yt;
+  final PedirManifesto? _pedirManifesto;
   final _datas = <String, DateTime?>{};
   final _cacheFaixas = <String, _CacheFaixas>{};
   final _emPausa = <String, DateTime>{};
@@ -227,11 +235,17 @@ class FonteExplode implements FonteDeVideos {
     for (final acesso in ordenados) {
       final relogio = Stopwatch()..start();
       try {
-        final m = await _yt.videos.streams.getManifest(
-          id,
-          ytClients: [acesso.cliente],
-          requireWatchPage: acesso.precisaWatchPage,
-        );
+        final m = _pedirManifesto != null
+            ? await _pedirManifesto(
+                id,
+                acesso.cliente,
+                precisaWatchPage: acesso.precisaWatchPage,
+              )
+            : await _yt.videos.streams.getManifest(
+                id,
+                ytClients: [acesso.cliente],
+                requireWatchPage: acesso.precisaWatchPage,
+              );
         final faixas = _escolher(m, acesso.nome);
         if (faixas.audio == null && faixas.junto == null) {
           throw StateError('nenhuma faixa com áudio');
@@ -245,6 +259,11 @@ class FonteExplode implements FonteDeVideos {
             'junto ${faixas.junto?.descricao ?? "não"}');
         return faixas;
       } catch (e) {
+        if (ehRestritoPorIdade(e)) {
+          anotar('Vídeo $id restrito por idade em "${acesso.nome}" '
+              '(${relogio.elapsedMilliseconds} ms)');
+          throw VideoRestritoPorIdade(id);
+        }
         ultimoErro = e;
         if (_devePausarCliente(e)) {
           _emPausa[acesso.nome] = DateTime.now().add(_duracaoPausa);

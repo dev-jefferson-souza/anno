@@ -99,6 +99,53 @@ String chaveDaFaixa(ItemVideo v) {
   return s.isEmpty ? v.id : s;
 }
 
+/// Mesmo que [chaveDaFaixa], tolerando espaços no nome do canal ("LilPumpVEVO").
+bool mesmaFaixa(ItemVideo a, ItemVideo b) {
+  final ca = chaveDaFaixa(a);
+  final cb = chaveDaFaixa(b);
+  return ca == cb || ca.replaceAll(' ', '') == cb.replaceAll(' ', '');
+}
+
+/// Termo de busca para encontrar áudio ou letra da mesma música.
+String termoParaOutraVersao(ItemVideo v) {
+  final chave = chaveDaFaixa(v);
+  final base = chave == v.id ? v.titulo : chave;
+  return '$base audio';
+}
+
+/// Escolhe outra versão da mesma música, preferindo "- Topic", áudio ou letra.
+ItemVideo? escolherOutraVersao(
+  ItemVideo original,
+  Iterable<ItemVideo> candidatos, {
+  Set<String> ignorar = const {},
+}) {
+  final chave = chaveDaFaixa(original);
+  if (chave == original.id) return null;
+  int notaVersao(ItemVideo v) {
+    final t = simples(v.titulo);
+    var n = 0;
+    if (v.canal.endsWith(' - Topic')) n += 40;
+    if (RegExp(r'\b(audio|lyrics?|letra)\b').hasMatch(t)) n += 25;
+    if (RegExp(r'\b(clean|radio edit)\b').hasMatch(t)) n += 15;
+    if (RegExp(r'\b(official (music )?video|clipe oficial)\b').hasMatch(t)) {
+      n -= 15;
+    }
+    return n;
+  }
+
+  final validos = [
+    for (final c in candidatos)
+      if (c.id != original.id &&
+          !ignorar.contains(c.id) &&
+          ehFaixa(c) &&
+          mesmaFaixa(original, c))
+        c,
+  ];
+  if (validos.isEmpty) return null;
+  validos.sort((a, b) => notaVersao(b).compareTo(notaVersao(a)));
+  return validos.first;
+}
+
 /// Nota de um vídeo: público, proximidade do ano escolhido e reforço.
 double nota(ItemVideo v, Periodo p, DateTime agora, {double reforco = 0}) {
   final vistas = v.visualizacoes;
