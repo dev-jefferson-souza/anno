@@ -9,6 +9,8 @@ import '../dados/fonte_de_videos.dart';
 import '../dados/textos.dart';
 import '../diagnostico.dart';
 import '../estado/anno.dart';
+import '../estado/guardado.dart';
+import '../player/reprodutor.dart';
 import '../recomendar/recomendador.dart';
 import '../telas/playlists.dart';
 import '../tema/tema.dart';
@@ -291,7 +293,7 @@ Future<void> abrirOpcoes(BuildContext context, ItemVideo v,
               _Opcao(Icons.account_circle_outlined, 'Ver ${v.canal}',
                   () => fechar(() => unawaited(abrirCanal(anno, tela, v)))),
               _Opcao(Icons.not_interested_rounded, 'Não quero ver isso',
-                  () => fechar(() => anno.biblioteca.esconder(v.id))),
+                  () => fechar(() => _naoQueroVer(tela.context, anno, v))),
               _Opcao(Icons.open_in_new_rounded, 'Abrir no YouTube',
                   () => fechar(() => abrirNoYoutube(v.id))),
               const SizedBox(height: 10),
@@ -313,6 +315,94 @@ Future<void> abrirOpcoes(BuildContext context, ItemVideo v,
       },
     ),
   );
+}
+
+/// Sai das recomendações e do que ainda vai tocar. O que está tocando termina.
+void _naoQueroVer(BuildContext context, Anno anno, ItemVideo v) {
+  final r = anno.reprodutor;
+  final onde = proximos(r).indexWhere((x) => x.id == v.id);
+  if (onde >= 0) {
+    r.mudarProximos([
+      for (final x in proximos(r))
+        if (x.id != v.id) x
+    ]);
+  }
+  anno.biblioteca.esconder(v.id);
+  avisar(context, 'Fora das recomendações', acao: 'Desfazer', aoAgir: () {
+    anno.biblioteca.mostrarDeNovo(v.id);
+    final agora = proximos(r);
+    if (onde < 0 || r.fila.value.any((x) => x.id == v.id)) return;
+    r.mudarProximos([...agora]..insert(min(onde, agora.length), v));
+  });
+}
+
+/// A linha encolhe até sumir quando a pessoa não quer mais ver o vídeo, e
+/// volta ao mesmo lugar se ela desfizer.
+class SaiSeEsconder extends StatefulWidget {
+  const SaiSeEsconder(this.video, {super.key, required this.child});
+
+  final ItemVideo video;
+  final Widget child;
+
+  @override
+  State<SaiSeEsconder> createState() => _SaiSeEsconderState();
+}
+
+class _SaiSeEsconderState extends State<SaiSeEsconder>
+    with SingleTickerProviderStateMixin {
+  late final _tamanho = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 280));
+  Biblioteca? _biblioteca;
+
+  double get _alvo => _biblioteca!.escondido(widget.video.id) ? 0 : 1;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final b = Anno.de(context).biblioteca;
+    if (b == _biblioteca) return;
+    _biblioteca?.removeListener(_conferir);
+    _biblioteca = b..addListener(_conferir);
+    _tamanho.value = _alvo;
+  }
+
+  @override
+  void didUpdateWidget(SaiSeEsconder antigo) {
+    super.didUpdateWidget(antigo);
+    if (antigo.video.id != widget.video.id) _tamanho.value = _alvo;
+  }
+
+  void _conferir() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _tamanho.value = _alvo;
+    } else {
+      unawaited(_tamanho.animateTo(_alvo, curve: Movimento.curva));
+    }
+  }
+
+  @override
+  void dispose() {
+    _biblioteca?.removeListener(_conferir);
+    _tamanho.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _tamanho,
+        child: widget.child,
+        builder: (context, filho) => switch (_tamanho.value) {
+          0 => const SizedBox.shrink(),
+          final t => ClipRect(
+              clipBehavior: t == 1 ? Clip.none : Clip.hardEdge,
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: t,
+                child: Opacity(opacity: t, child: filho),
+              ),
+            ),
+        },
+      );
 }
 
 class _Opcao extends StatelessWidget {

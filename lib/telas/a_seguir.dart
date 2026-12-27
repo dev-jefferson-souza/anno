@@ -91,16 +91,21 @@ class ListaASeguir extends StatelessWidget {
               itemBuilder: (context, i) {
                 if (i >= outros.length - 4) _pedirMais();
                 final v = outros[i];
-                return Aparece(
-                  key: ValueKey('rec ${v.id}'),
-                  memoria: relacionados.memoria,
-                  chave: 'rec ${v.id}',
-                  ordem: i % 20,
-                  child: LinhaDeVideo(v,
-                      compacta: true,
-                      onTap: () => anno
-                          .tocar(v, [v, ...outros.where((x) => x.id != v.id)])),
-                );
+                return SaiSeEsconder(v,
+                    key: ValueKey('sai ${v.id}'),
+                    child: Aparece(
+                      key: ValueKey('rec ${v.id}'),
+                      memoria: relacionados.memoria,
+                      chave: 'rec ${v.id}',
+                      ordem: i % 20,
+                      child: LinhaDeVideo(v,
+                          compacta: true,
+                          onTap: () => anno.tocar(v, [
+                                v,
+                                ...anno.biblioteca.semEscondidos(
+                                    outros.where((x) => x.id != v.id))
+                              ])),
+                    ));
               },
             ),
             // Só é montado quando a rolagem chega perto do fim.

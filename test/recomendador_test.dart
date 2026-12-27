@@ -604,13 +604,20 @@ void main() {
     Set<String> naTela() => {for (final x in inicio.lista(musica).itens) x.id};
 
     test('traz outros vídeos, mesmo com as buscas iguais', () async {
-      final vistos = <String>{};
-      for (var vez = 0; vez < 4; vez++) {
-        final agora = naTela();
-        expect(agora, isNotEmpty);
-        expect(agora.intersection(vistos), isEmpty, reason: 'vez $vez');
-        vistos.addAll(agora);
-        expect(await inicio.atualizar(), isTrue);
+      // A ordem é sorteada. Repete para não passar por sorte.
+      for (var sorteio = 0; sorteio < 40; sorteio++) {
+        final p = await SharedPreferences.getInstance();
+        final b = Biblioteca(p);
+        inicio = EstadoDoInicio(Recomendador(catalogo, b), Ajustes(p), b);
+        await inicio.lista(musica).recarregar();
+        final vistos = <String>{};
+        for (var vez = 0; vez < 4; vez++) {
+          final agora = naTela();
+          expect(agora, isNotEmpty);
+          expect(agora.intersection(vistos), isEmpty, reason: 'vez $vez');
+          vistos.addAll(agora);
+          expect(await inicio.atualizar(), isTrue);
+        }
       }
     });
 

@@ -12,10 +12,15 @@ import 'video.dart';
 
 /// Vídeos em lista, com carregamento ao chegar perto do fim.
 class SliverDeVideos extends StatelessWidget {
-  const SliverDeVideos(this.lista, {super.key, required this.vazio});
+  const SliverDeVideos(this.lista,
+      {super.key, required this.vazio, this.recomenda = false});
 
   final ListaPaginada<ItemVideo> lista;
   final String vazio;
+
+  /// Lista de recomendação: some com o que a pessoa não quer ver. Na busca e
+  /// no canal foi ela quem pediu, então fica.
+  final bool recomenda;
 
   @override
   Widget build(BuildContext context) {
@@ -48,14 +53,23 @@ class SliverDeVideos extends StatelessWidget {
               WidgetsBinding.instance.addPostFrameCallback((_) => lista.mais());
             }
             final v = itens[i];
-            return Aparece(
+            final linha = Aparece(
               key: ValueKey(v.id),
               memoria: lista.memoria,
               chave: v.id,
               ordem: i % 20,
-              child: LinhaDeVideo(v,
-                  onTap: () => Anno.de(context).tocar(v, lista.itens)),
+              child: LinhaDeVideo(v, onTap: () {
+                final anno = Anno.de(context);
+                anno.tocar(
+                    v,
+                    recomenda
+                        ? anno.biblioteca.semEscondidos(lista.itens)
+                        : lista.itens);
+              }),
             );
+            return recomenda
+                ? SaiSeEsconder(v, key: ValueKey('sai ${v.id}'), child: linha)
+                : linha;
           },
         );
       },

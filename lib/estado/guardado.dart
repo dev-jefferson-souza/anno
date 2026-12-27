@@ -230,6 +230,18 @@ class Biblioteca extends ChangeNotifier {
     notifyListeners();
   }
 
+  void mostrarDeNovo(String id) {
+    if (!_escondidos.remove(id)) return;
+    _p.setStringList('escondidos', _escondidos.toList());
+    notifyListeners();
+  }
+
+  /// Para a fila que sai de uma lista de recomendados.
+  List<ItemVideo> semEscondidos(Iterable<ItemVideo> itens) => [
+        for (final v in itens)
+          if (!escondido(v.id)) v
+      ];
+
   // ---- Gosto
 
   /// O que a pessoa disse: 1 é mais, -1 é menos. Gênero usa "genero:id".

@@ -69,6 +69,7 @@ class TelaDeInicio extends StatelessWidget {
                               maisVistos
                                   ? anno.inicio.maisVistos(escolhida)
                                   : anno.inicio.lista(escolhida),
+                              recomenda: true,
                               vazio: 'Nada de ${escolhida.nome} nesse '
                                   'período. Tente outro ano.'),
                           const SliverToBoxAdapter(
@@ -278,13 +279,15 @@ class _Destaque extends StatelessWidget {
     return ListenableBuilder(
       listenable: lista,
       builder: (context, _) {
-        final v = lista.itens.firstOrNull;
+        final b = Anno.de(context).biblioteca;
+        final v = lista.itens.where((v) => !b.escondido(v.id)).firstOrNull;
         if (v != null) {
           return Aparece(
             memoria: lista.memoria,
             chave: 'destaque',
             child: CartaoDeDestaque(v,
-                onTap: () => Anno.de(context).tocar(v, lista.itens)),
+                onTap: () =>
+                    Anno.de(context).tocar(v, b.semEscondidos(lista.itens))),
           );
         }
         if (lista.erro != null) {
@@ -344,8 +347,8 @@ class _ParaOuvir extends StatelessWidget {
                       chave: 'ouvir ${itens[i].id}',
                       ordem: i,
                       child: CartaoDeMusica(itens[i],
-                          onTap: () =>
-                              Anno.de(context).tocar(itens[i], lista.itens)),
+                          onTap: () => Anno.de(context)
+                              .tocar(itens[i], b.semEscondidos(lista.itens))),
                     ),
             ),
           ),
@@ -394,7 +397,8 @@ class _Secao extends StatelessWidget {
                 chave: 'secao ${v.id}',
                 ordem: i,
                 child: LinhaDeVideo(v,
-                    onTap: () => Anno.de(context).tocar(v, lista.itens)),
+                    onTap: () => Anno.de(context)
+                        .tocar(v, b.semEscondidos(lista.itens))),
               ),
         ]);
       },

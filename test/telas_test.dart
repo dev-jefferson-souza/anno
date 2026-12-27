@@ -566,6 +566,66 @@ void main() {
     expect(find.bySemanticsLabel('Fechar player'), findsOneWidget);
   });
 
+  group('não quero ver isso', () {
+    Future<void> esconder(Bancada b, Finder qual) async {
+      await b.t.longPress(qual);
+      await b.assentar();
+      await b.tocarEm(find.text('Não quero ver isso'));
+    }
+
+    testWidgets('sai da categoria na hora, e desfazer devolve', (t) async {
+      final b = await Bancada.montar(t);
+      b.anno.inicio.categoria = 'games';
+      await b.assentar();
+      final qual = find.textContaining('Hollow Knight');
+      final antes = t.getTopLeft(qual);
+      final vizinho = find.textContaining('Rocket League');
+      final altura = t.getTopLeft(vizinho).dy;
+      await esconder(b, qual);
+      expect(qual, findsNothing);
+      expect(t.getTopLeft(vizinho).dy, lessThan(altura));
+      await b.foto('nao_quero_ver');
+      await b.tocarEm(find.text('Desfazer'));
+      expect(t.getTopLeft(qual), antes);
+      expect(b.anno.biblioteca.escondido('5'), isFalse);
+    });
+
+    testWidgets('sai do destaque do Início', (t) async {
+      final b = await Bancada.montar(t);
+      final v = b.anno.inicio
+          .lista(b.anno.ajustes.ligadas.firstWhere((c) => !c.ehMusica))
+          .itens
+          .first;
+      await esconder(b, find.text(v.titulo).first);
+      expect(find.text(v.titulo), findsNothing);
+    });
+
+    testWidgets('sai de A seguir, da fila e volta ao lugar', (t) async {
+      final b = await Bancada.montar(t);
+      await b.anno.tocar(musicas.first, musicas);
+      await b.assentar();
+      await b.tocarEm(find.text('XXXTENTACION').last);
+      List<String> fila() => [for (final v in b.reprodutor.fila.value) v.id];
+      final antes = fila();
+      await esconder(b, find.text('XO TOUR Llif3').first);
+      expect(find.text('XO TOUR Llif3'), findsNothing);
+      expect(fila(), isNot(contains('2')));
+      await b.tocarEm(find.text('Desfazer'));
+      expect(fila(), antes);
+    });
+
+    testWidgets('continua na busca', (t) async {
+      final b = await Bancada.montar(t);
+      b.anno.biblioteca.esconder('5');
+      await b.assentar();
+      await b.tocarEm(find.bySemanticsLabel('Busca'));
+      await t.enterText(find.byType(TextField), 'minecraft');
+      await b.assentar();
+      await b.tocarEm(find.text('minecraft 2017'));
+      expect(find.textContaining('Hollow Knight'), findsWidgets);
+    });
+  });
+
   testWidgets('vídeo restrito por idade mostra aviso certo e Outra versão',
       (t) async {
     final b = await Bancada.montar(t);
