@@ -27,6 +27,7 @@ const historicoDeVersoes = <NotaDeVersao>[
     versao: '0.4.1',
     data: 'Dezembro 2026',
     mudancas: [
+      'A fila continua se completando sozinha mesmo com o player fechado ou a tela apagada.',
       'Vídeos restritos por idade não travam mais a fila: em música, tenta outra versão e avança sozinho.',
       'Puxar o Início para atualizar agora traz outros vídeos.',
       'Em A seguir, segure e arraste para mudar a ordem.',

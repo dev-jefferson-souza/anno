@@ -168,11 +168,11 @@ class ReprodutorFalso implements Reprodutor {
 
   @override
   Future<void> tocar(ItemVideo item, List<ItemVideo> fila, {Modo? modo}) async {
-    atual.value = item;
     this.fila.value = fila;
     if (modo != null) this.modo.value = modo;
     erro.value = null;
     restritoPorIdade.value = false;
+    atual.value = item;
     tocando.value = true;
   }
 
