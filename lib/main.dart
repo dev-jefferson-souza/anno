@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +18,8 @@ import 'player/tocador.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  iniciarDiagnostico();
+  anotarErros();
   MediaKit.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -58,4 +62,6 @@ Future<void> main() async {
   ajustes.addListener(() => tocador.pularSemMusica = ajustes.pularSemMusica);
 
   runApp(AnnoApp(anno));
+  // Depois da primeira tela, para não atrasar a abertura.
+  WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(lerQuedas()));
 }

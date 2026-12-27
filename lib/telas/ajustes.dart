@@ -28,7 +28,7 @@ class _FolhaDeAjustesState extends State<_FolhaDeAjustes> {
 
   Future<void> _copiar() async {
     await Clipboard.setData(
-        ClipboardData(text: linhasDeDiagnostico.value.join('\n')));
+        ClipboardData(text: textoDoDiagnostico()));
     if (mounted) setState(() => _copiado = true);
   }
 
