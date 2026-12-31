@@ -121,4 +121,28 @@ void main() {
     expect(proximos(reprodutor), isNotEmpty);
     expect(catalogo.pedidosDeRelacionados, 1);
   });
+
+  test('não busca relacionados se o vídeo falhou e não começou a tocar',
+      () async {
+    final (:anno, :catalogo, :reprodutor) = await _montar();
+
+    reprodutor
+      ..fila.value = [musicas.first]
+      ..tocando.value = false
+      ..erro.value = 'O YouTube pediu verificação nesta rede.'
+      ..atual.value = musicas.first;
+    await _esgotarMicrotasks();
+
+    expect(catalogo.pedidosDeRelacionados, 0);
+    expect(proximos(reprodutor), isEmpty);
+
+    // Assim que começa a tocar sem erro, completa a fila normalmente.
+    reprodutor
+      ..erro.value = null
+      ..tocando.value = true;
+    await _esgotarMicrotasks();
+
+    expect(catalogo.pedidosDeRelacionados, 1);
+    expect(proximos(reprodutor), isNotEmpty);
+  });
 }

@@ -724,9 +724,14 @@ class Recomendador {
     } catch (e) {
       anotar('Relacionados de ${item.id} falhou: $e');
     }
-    // Com bastante relacionado, uma busca basta. Pedir demais faz o YouTube
-    // barrar por um tempo.
-    final buscas = notas.length >= 6 ? consultas.take(1) : consultas;
+    // Com bastante relacionado, evita buscas extras. Pedir demais faz o
+    // YouTube barrar a rede por um tempo.
+    final Iterable<Consulta> buscas =
+        p.origem == Origem.todas && notas.length >= 8
+            ? const []
+            : notas.length >= 6
+                ? consultas.take(1)
+                : consultas;
     final certos = <String>{};
     await Future.wait([
       for (final q in buscas)

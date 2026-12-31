@@ -130,6 +130,8 @@ class ReprodutorFalso implements Reprodutor {
   final ValueNotifier<String?> erro = ValueNotifier(null);
   @override
   final ValueNotifier<bool> restritoPorIdade = ValueNotifier(false);
+  @override
+  final ValueNotifier<bool> verificacaoDeBot = ValueNotifier(false);
 
   int tentativasDeOutraVersao = 0;
   Future<bool> Function()? aoTentarOutraVersao;
@@ -172,6 +174,7 @@ class ReprodutorFalso implements Reprodutor {
     if (modo != null) this.modo.value = modo;
     erro.value = null;
     restritoPorIdade.value = false;
+    verificacaoDeBot.value = false;
     atual.value = item;
     tocando.value = true;
   }

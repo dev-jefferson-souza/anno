@@ -35,6 +35,7 @@ class Anno {
             Recomendador(catalogoDoRecomendador ?? catalogo, biblioteca) {
     inicio = EstadoDoInicio(recomendador, ajustes, biblioteca);
     reprodutor.atual.addListener(_aoMudarMusica);
+    reprodutor.tocando.addListener(_aoMudarMusica);
     reprodutor.repetir.addListener(_aoMudarMusica);
   }
 
@@ -77,9 +78,16 @@ class Anno {
   void _aoMudarMusica() => unawaited(_completarFilaSePrecisar());
 
   /// Mantém a música tocando quando a fila acaba, mesmo com o player fechado.
+  /// Só busca depois que o som começa, para não gastar pedidos quando um vídeo
+  /// falha.
   Future<void> _completarFilaSePrecisar() async {
     final v = reprodutor.atual.value;
-    if (v == null || reprodutor.repetir.value != Repetir.nao) return;
+    if (v == null ||
+        !reprodutor.tocando.value ||
+        reprodutor.erro.value != null ||
+        reprodutor.repetir.value != Repetir.nao) {
+      return;
+    }
     if (proximos(reprodutor).length >= 3) return;
     final lista = relacionadosDe(v);
     if (_completouParaAtual) return;
@@ -89,6 +97,8 @@ class Anno {
       await _esperarCarregar(lista);
     }
     if (reprodutor.atual.value?.id != v.id ||
+        !reprodutor.tocando.value ||
+        reprodutor.erro.value != null ||
         reprodutor.repetir.value != Repetir.nao ||
         proximos(reprodutor).length >= 3 ||
         _completouParaAtual ||

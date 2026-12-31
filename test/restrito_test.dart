@@ -82,7 +82,7 @@ void main() {
       expect(chamadas, 1);
     });
 
-    test('FonteExplode ainda tenta todos os acessos em erro de bot ou rede',
+    test('FonteExplode para após duas recusas de bot com VerificacaoDeBot',
         () async {
       var chamadas = 0;
       final fonte = FonteExplode(
@@ -93,8 +93,55 @@ void main() {
       );
       addTearDown(fonte.fechar);
 
+      await expectLater(
+          fonte.faixas('7JGDWKJfgxQ'), throwsA(isA<VerificacaoDeBot>()));
+      expect(chamadas, 2);
+    });
+
+    test('FonteExplode devolve VerificacaoDeBot se resto falhar depois de bot',
+        () async {
+      var chamadas = 0;
+      final fonte = FonteExplode(
+        pedirManifesto: (id, cliente, {required precisaWatchPage}) async {
+          chamadas++;
+          if (chamadas == 1) {
+            throw Exception("Reason: Sign in to confirm you're not a bot");
+          }
+          throw Exception("Video 'wJGcwEv7838' is unavailable");
+        },
+      );
+      addTearDown(fonte.fechar);
+
+      await expectLater(
+          fonte.faixas('wJGcwEv7838'), throwsA(isA<VerificacaoDeBot>()));
+      expect(chamadas, 4);
+    });
+
+    test('FonteExplode ainda tenta todos os acessos em erro comum de rede',
+        () async {
+      var chamadas = 0;
+      final fonte = FonteExplode(
+        pedirManifesto: (id, cliente, {required precisaWatchPage}) async {
+          chamadas++;
+          throw Exception('SocketException: sem rede');
+        },
+      );
+      addTearDown(fonte.fechar);
+
       await expectLater(fonte.faixas('7JGDWKJfgxQ'), throwsStateError);
       expect(chamadas, 4);
+    });
+
+    test('ehVerificacaoDeBot não confunde com confirmação de idade', () {
+      expect(
+        ehVerificacaoDeBot(
+            Exception("Reason: Sign in to confirm you're not a bot")),
+        isTrue,
+      );
+      expect(
+        ehVerificacaoDeBot(Exception('Reason: Sign in to confirm your age')),
+        isFalse,
+      );
     });
   });
 

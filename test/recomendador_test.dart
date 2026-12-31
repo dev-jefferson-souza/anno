@@ -555,6 +555,29 @@ void main() {
       await r.daCategoria(categoriasPadrao[2], so, 0, porRodada: 1, minimo: 1);
       expect(eco.termos.length, 1);
     });
+
+    test('Início mantém a mesma semente no dia para reaproveitar cache', () {
+      expect(
+        EstadoDoInicio.sorteioDoDia(DateTime(2026, 12, 27, 9)),
+        EstadoDoInicio.sorteioDoDia(DateTime(2026, 12, 27, 23)),
+      );
+      expect(
+        EstadoDoInicio.sorteioDoDia(DateTime(2026, 12, 27)),
+        isNot(EstadoDoInicio.sorteioDoDia(DateTime(2026, 12, 28))),
+      );
+    });
+
+    test('parecidos evita buscas extras quando relacionados já bastam',
+        () async {
+      final fonte = _CatalogoComRelacionados(10);
+      final r = Recomendador(fonte, await biblioteca());
+      final itens = await r.parecidos(
+        v('Minecraft: a primeira noite', 'Canal'),
+        const Periodo(2017),
+      );
+      expect(itens, hasLength(greaterThanOrEqualTo(8)));
+      expect(fonte.buscas, 0);
+    });
   });
 
   group('mais vistos', () {
@@ -722,4 +745,16 @@ class _ContadorLento extends CatalogoFalso {
     canaisPedidos++;
     return Pagina([v('Do canal', nome)]);
   }
+}
+
+class _CatalogoComRelacionados extends CatalogoFalso {
+  _CatalogoComRelacionados(this.quantos);
+
+  final int quantos;
+
+  @override
+  Future<List<ItemVideo>> relacionados(ItemVideo item, Periodo p) async => [
+        for (var i = 0; i < quantos; i++)
+          v('Minecraft episódio $i', 'Canal $i'),
+      ];
 }
